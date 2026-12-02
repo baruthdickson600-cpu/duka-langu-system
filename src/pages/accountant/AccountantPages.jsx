@@ -5,6 +5,7 @@ import {usePaidTx,sumTx,txAmt,txMonth,CH_LABEL} from '../../hooks/usePaidTx'
 import {PageHead,GBtn,MonthIn,SumCard} from '../../components/Page';
 import {IC,Stat,Badge,Empty,Input,Sel,Btn,Modal} from '../../components/UI';
 import {WasifuUkumbusho} from '../shared/WasifuPage';
+import {DeniUkumbusho} from '../shared/MadeniYanguPage';
 
 const fmtDate=d=>d?new Date(d).toLocaleDateString('sw-TZ',{day:'numeric',month:'short',year:'numeric'}):'—';
 const fm=n=>`TZS ${(+n||0).toLocaleString()}`;
@@ -59,6 +60,7 @@ export function AccountantDashboard({onNav}){
     <h3 style={{fontSize:20,fontWeight:900,margin:'0 0 4px',color:'#0A6E47'}}>🧮 MUHASIBU — Dashboard</h3>
     <p style={{fontSize:12,color:'#5C6A62',margin:'0 0 16px'}}>{greet} • {new Date().toLocaleDateString('sw-TZ',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p>
     <WasifuUkumbusho onNav={onNav}/>
+    <DeniUkumbusho onNav={onNav}/>
 
     {/* F6: Smart Alerts */}
     {alerts.length>0&&<div style={{marginBottom:14}}>{alerts.map(a=><div key={a.id} style={{background:a.type==='danger'?'#FBECE9':a.type==='warning'?'#FFF8E6':'#EFF6FF',borderLeft:`4px solid ${a.type==='danger'?'#C2412D':a.type==='warning'?'#F2B705':'#3B82F6'}`,borderRadius:10,padding:'10px 14px',marginBottom:6,fontSize:12,color:'#17231D',display:'flex',justifyContent:'space-between',alignItems:'center'}}><span><b>{a.title}</b> — {a.message}</span><button onClick={async()=>{await supabase.from('smart_alerts').update({is_read:true}).eq('id',a.id);setAlerts(p=>p.filter(x=>x.id!==a.id))}} style={{background:'none',border:'none',color:'#9AA5A0',cursor:'pointer',fontSize:10}}>✕</button></div>)}</div>}
@@ -268,108 +270,7 @@ export function AccPayrollPage(){
 }
 
 // ===== F9-F12: MARKETING DEBTS =====
-export function AccDebtsPage(){
-  const{supabase,partners=[]}=useApp();
-  const[debts,setDebts]=useState([]);const[payments,setPayments]=useState([]);
-  const[show,setShow]=useState(false);const[payModal,setPayModal]=useState(null);
-  const[f,setF]=useState({marketer_name:'',marketer_email:'',debt_name:'',amount:'',reason:'',due_date:''});
-  const[payF,setPayF]=useState({amount:'',method:'Cash',reference:'',notes:''});
-  const s=(k,v)=>setF(p=>({...p,[k]:v}));
-
-  useEffect(()=>{
-    supabase?.from('marketing_debts').select('*').order('created_at',{ascending:false}).then(({data})=>setDebts(data||[]));
-    supabase?.from('debt_payments').select('*').order('paid_at',{ascending:false}).then(({data})=>setPayments(data||[]));
-  },[]);
-
-  const totalDebt=debts.reduce((a,d)=>a+(+d.remaining||+d.amount||0),0);
-  const totalPaid=debts.reduce((a,d)=>a+(+d.paid_amount||0),0);
-
-  const handleAdd=async()=>{
-    if(!f.marketer_name||!f.amount||!f.debt_name)return alert('Jaza taarifa zote!');
-    const{data,error}=await supabase.from('marketing_debts').insert({...f,amount:+f.amount,remaining:+f.amount,paid_amount:0,status:'unpaid'}).select().single();
-    if(error){alert(error.message);return}
-    setDebts(p=>[data,...p]);setShow(false);setF({marketer_name:'',marketer_email:'',debt_name:'',amount:'',reason:'',due_date:''});
-    await supabase.from('audit_logs').insert({user_role:'accountant',action:'debt_create',details:`${f.marketer_name}: ${fm(+f.amount)} - ${f.debt_name}`}).catch(()=>{});
-  };
-
-  // F10-F11: Auto balance reduction + payment recording
-  const handlePay=async()=>{
-    if(!payF.amount||+payF.amount<=0)return alert('Weka kiasi!');
-    const debt=debts.find(d=>d.id===payModal);if(!debt)return;
-    const amt=Math.min(+payF.amount,+debt.remaining||+debt.amount);
-    const newPaid=(+debt.paid_amount||0)+amt;
-    const newRemaining=(+debt.amount)-newPaid;
-    // Record payment
-    await supabase.from('debt_payments').insert({debt_id:debt.id,amount:amt,payment_method:payF.method,reference:payF.reference,notes:payF.notes});
-    // Update debt
-    await supabase.from('marketing_debts').update({paid_amount:newPaid,remaining:newRemaining,status:newRemaining<=0?'paid':'partial'}).eq('id',debt.id);
-    setDebts(p=>p.map(d=>d.id===debt.id?{...d,paid_amount:newPaid,remaining:newRemaining,status:newRemaining<=0?'paid':'partial'}:d));
-    // F12: Email notification
-    if(debt.marketer_email){
-      fetch(API_BASE+'/api/send-email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to:debt.marketer_email,subject:`💰 Malipo Yamepokelewa — ${fm(amt)}`,type:'promotional',data:{title:'💰 Malipo Yamepokelewa',emoji:'💰',message:`Umelipa ${fm(amt)}.\nBalance iliyobaki: ${fm(newRemaining)}.\nDeni: ${debt.debt_name}`,cta:'Angalia Akaunti →'}})}).catch(()=>{});
-    }
-    await supabase.from('audit_logs').insert({user_role:'accountant',action:'debt_payment',details:`${debt.marketer_name}: Paid ${fm(amt)}, Balance: ${fm(newRemaining)}`}).catch(()=>{});
-    setPayModal(null);setPayF({amount:'',method:'Cash',reference:'',notes:''});
-  };
-
-  return <div className="page-enter">
-    <PageHead icon="💳" title="Madeni ya Marketing" sub="Fuatilia madeni na malipo ya mawakala">
-      <GBtn onClick={()=>setShow(true)} style={{background:'linear-gradient(135deg,#C2412D,#9B3322)',boxShadow:'0 6px 16px rgba(194,65,45,.25)'}}>+ Rekodi Deni</GBtn>
-    </PageHead>
-    <div className="stagger" style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(102px,1fr))',gap:10,marginBottom:14}}>
-      <SumCard label="Deni Jumla" value={fm(totalDebt)} color="#C2412D"/>
-      <SumCard label="Kilicholipwa" value={fm(totalPaid)} color="#0A6E47"/>
-      <SumCard label="Madeni Hai" value={debts.filter(d=>d.status!=='paid').length} color="#F2B705"/>
-    </div>
-    <div className="card">
-      <h3 style={{fontSize:14.5,fontWeight:800,margin:'0 0 10px',color:'#17231D'}}>📋 Orodha ya Madeni</h3>
-      <div style={{display:'flex',flexDirection:'column',gap:10}}>
-      {debts.map(d=>{
-        const dPct=+d.amount>0?Math.round((+d.paid_amount||0)/(+d.amount)*100):0;
-        const dc=d.status==='paid'?'#0A6E47':d.status==='partial'?'#F2B705':'#C2412D';
-        return <div key={d.id} style={{padding:'12px',borderRadius:12,background:'#F6F8F7'}}>
-          <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',flexWrap:'wrap',gap:8}}>
-            <div style={{minWidth:0}}>
-              <div style={{fontWeight:800,fontSize:13.5,color:'#17231D'}}>{d.marketer_name}</div>
-              <div style={{fontSize:11.5,color:'#5C6A62',marginTop:2}}>{d.debt_name} • {d.reason||'—'}</div>
-              <div style={{fontSize:10.5,color:'#9AA5A0',marginTop:2}}>Mwisho: {fmtDate(d.due_date)} {d.marketer_email?'• '+d.marketer_email:''}</div>
-            </div>
-            <div style={{textAlign:'right'}}>
-              <div style={{fontWeight:900,fontSize:17,color:'#C2412D',letterSpacing:'-.5px'}}>{fm(d.remaining||d.amount)}</div>
-              <div style={{fontSize:10,color:'#0A6E47',fontWeight:600}}>Imelipwa: {fm(d.paid_amount)}</div>
-              <div style={{display:'flex',gap:5,marginTop:5,justifyContent:'flex-end'}}>
-                <span style={{fontSize:9,fontWeight:800,padding:'3px 9px',borderRadius:20,background:dc+'20',color:dc}}>{d.status==='paid'?'IMELIPWA':d.status==='partial'?'SEHEMU':'HAIJALIPWA'}</span>
-                {d.status!=='paid'&&<button onClick={()=>setPayModal(d.id)} className="ripple" style={{padding:'3px 11px',borderRadius:20,border:'none',background:'linear-gradient(135deg,#0A6E47,#06502F)',color:'#fff',fontWeight:800,fontSize:9.5,cursor:'pointer'}}>💰 LIPA</button>}
-              </div>
-            </div>
-          </div>
-          {+d.amount>0&&<div style={{background:'#D6E2DB',borderRadius:4,height:6,marginTop:9,overflow:'hidden'}}><div style={{width:dPct+'%',height:'100%',background:'linear-gradient(90deg,#06502F,#19C277)',borderRadius:4,transition:'width .8s'}}/></div>}
-        </div>;
-      })}
-      {!debts.length&&<Empty icon="💳" text="Hakuna madeni"/>}
-      </div>
-    </div>
-    {/* Add Debt Modal */}
-    {show&&<Modal open onClose={()=>setShow(false)} title="+ Rekodi Deni Jipya">
-      <Sel label="Jina la Marketer" value={f.marketer_name} onChange={e=>{s('marketer_name',e.target.value);const p=partners.find(x=>x.name===e.target.value);if(p)s('marketer_email',p.email)}} options={[{value:'',label:'— Chagua —'},...partners.map(p=>({value:p.name||p.email,label:p.name||p.email})),{value:'__custom',label:'— Andika Jipya —'}]}/>
-      {f.marketer_name==='__custom'&&<Input label="Jina" value="" onChange={e=>s('marketer_name',e.target.value)}/>}
-      <Input label="Email ya Marketer" placeholder="email@mfano.com" value={f.marketer_email} onChange={e=>s('marketer_email',e.target.value)}/>
-      <Input label="Jina la Deni" placeholder="Mf: Commission ya Aprili" value={f.debt_name} onChange={e=>s('debt_name',e.target.value)}/>
-      <Input label="Kiasi (TZS)" type="number" placeholder="200000" value={f.amount} onChange={e=>s('amount',e.target.value)}/>
-      <Input label="Sababu" placeholder="Mf: Commission ya wateja 5" value={f.reason} onChange={e=>s('reason',e.target.value)}/>
-      <Input label="Due Date" type="date" value={f.due_date} onChange={e=>s('due_date',e.target.value)}/>
-      <Btn onClick={handleAdd} style={{marginTop:8,width:'100%',background:'#C2412D'}}>💳 Hifadhi Deni</Btn>
-    </Modal>}
-    {/* Pay Debt Modal */}
-    {payModal&&<Modal open onClose={()=>setPayModal(null)} title="💰 Lipa Deni">
-      <div style={{background:'#FBECE9',borderRadius:10,padding:12,marginBottom:12,textAlign:'center'}}><span style={{fontSize:12,color:'#B91C1C'}}>Deni Baki: </span><b style={{fontSize:20,color:'#C2412D'}}>{fm(debts.find(d=>d.id===payModal)?.remaining||0)}</b></div>
-      <Input label="Kiasi cha Kulipa (TZS)" type="number" placeholder="50000" value={payF.amount} onChange={e=>setPayF(p=>({...p,amount:e.target.value}))}/>
-      <Sel label="Njia" value={payF.method} onChange={e=>setPayF(p=>({...p,method:e.target.value}))} options={['Cash','Bank Transfer','Mobile Money','Cheque'].map(m=>({value:m,label:m}))}/>
-      <Input label="Reference/Receipt" placeholder="Namba ya risiti" value={payF.reference} onChange={e=>setPayF(p=>({...p,reference:e.target.value}))}/>
-      <Btn onClick={handlePay} style={{marginTop:8,width:'100%'}}>✅ Lipa Sasa</Btn>
-    </Modal>}
-  </div>;
-}
+export { default as AccDebtsPage } from '../shared/MadeniPage';
 
 // ===== F7: AUDIT LOGS =====
 export function AccAuditPage(){

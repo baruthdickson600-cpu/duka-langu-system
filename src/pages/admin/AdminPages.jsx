@@ -3,6 +3,7 @@ import { API_BASE, ombiLaAdmin } from '../../config/api';
 import { supabase } from '../../config/supabase';
 import TiketiKaziBar from '../../components/TiketiKaziBar';
 import {WasifuUkumbusho} from '../shared/WasifuPage';
+import {DeniUkumbusho} from '../shared/MadeniYanguPage';
 import {useApp} from '../../context/AppContext';
 import {IC,Input,Sel,Btn,Stat,Modal,Badge,Tabs,Empty,Area} from '../../components/UI';
 import {fmtMoney,fmtDate,isToday,isThisWeek,isThisMonth,exportToPDF} from '../../utils/helpers';
@@ -60,6 +61,7 @@ export function AdminDashboard({onNav}){
 
     {/* Taarifa zangu bado hazijakamilika */}
     <WasifuUkumbusho onNav={onNav}/>
+    <DeniUkumbusho onNav={onNav}/>
 
     {/* Tiketi za wateja — kitu cha kwanza, si kwenye side bar */}
     <TiketiKaziBar onNav={onNav}/>

@@ -6,6 +6,7 @@ import {fmtMoney,fmtDate,exportToPDF} from '../../utils/helpers';
 import {cheoCha,watejaWake} from '../../utils/tiketi';
 import TiketiKaziBar from '../../components/TiketiKaziBar';
 import {WasifuUkumbusho} from '../shared/WasifuPage';
+import {DeniUkumbusho} from '../shared/MadeniYanguPage';
 
 const fm=n=>fmtMoney(n);
 
@@ -62,6 +63,7 @@ export function AgentDashboard({onNav}){
     <p style={{fontSize:12,color:'#5C6A62',margin:'0 0 16px'}}>{greet}, {user?.name} • {new Date().toLocaleDateString('sw-TZ',{weekday:'long',day:'numeric',month:'long'})}</p>
 
     <WasifuUkumbusho onNav={onNav}/>
+    <DeniUkumbusho onNav={onNav}/>
 
     {/* Tiketi za wateja — juu, si kwenye side bar */}
     <TiketiKaziBar onNav={onNav}/>

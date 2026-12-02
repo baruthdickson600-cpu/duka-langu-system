@@ -24,6 +24,7 @@ import RevenuePage from './pages/admin/RevenuePage';
 import WafanyakaziPage from './pages/admin/WafanyakaziPage';
 import WatejaWotePage from './pages/supervisor/WatejaWotePage';
 import WasifuPage from './pages/shared/WasifuPage';
+import MadeniYanguPage from './pages/shared/MadeniYanguPage';
 import {MarketingDash,MktAgentsPage,PipelinePage,MktReportsPage,MktBroadcastPage,CampaignPage,FollowupPage,TestimonialsPage,MessagingPage,EmailCampaignPage,DemoPage} from './pages/marketing/MarketingPages';
 import {AgentDashboard,AgentRegisterPage,AgentCustomersPage,AgentTiersPage,SupervisorVisitsPage,AgentToolsPage} from './pages/supervisor/AgentPages';
 import {AccountantDashboard,AccBudgetPage,AccPayrollPage,AccDebtsPage,AccAuditPage,AccPaymentsPage,AccExpensesPage,AccRevenuePage,AccCustomersPage,AccReportsPage,AccPayoutPage} from './pages/accountant/AccountantPages';
@@ -108,6 +109,7 @@ const MENUS={
     {id:'audit',icon:IC.shield,label:'Audit'},
     {id:'notifications',icon:IC.bell,label:'Arifa'},
     {id:'wasifu',icon:IC.people,label:'👤 Wasifu Wangu'},
+    {id:'madeni',icon:IC.wallet,label:'💳 Deni Langu'},
   ],
   marketing:[
     {id:'dashboard',icon:IC.home,label:'Dashboard'},
@@ -124,6 +126,7 @@ const MENUS={
     {id:'broadcast',icon:IC.bell,label:'Broadcast'},
     {id:'notifications',icon:IC.bell,label:'Arifa'},
     {id:'wasifu',icon:IC.people,label:'👤 Wasifu Wangu'},
+    {id:'madeni',icon:IC.wallet,label:'💳 Deni Langu'},
   ],
   office:[
     {id:'dashboard',icon:IC.home,label:'Dashboard'},
@@ -164,6 +167,7 @@ const MENUS={
     {id:'tiers',icon:IC.chart,label:'Madaraja'},
     {id:'notifications',icon:IC.bell,label:'Arifa'},
     {id:'wasifu',icon:IC.people,label:'👤 Wasifu Wangu'},
+    {id:'madeni',icon:IC.wallet,label:'💳 Deni Langu'},
   ],
   // SUPERVISOR — HANA promo code. Kazi yake ni kusimamia wateja
   // WOTE na kazi ya mawakala, si kuleta wateja wake mwenyewe.
@@ -176,6 +180,7 @@ const MENUS={
     {id:'tools',icon:IC.file,label:'🧰 Zana & Ripoti'},
     {id:'notifications',icon:IC.bell,label:'Arifa'},
     {id:'wasifu',icon:IC.people,label:'👤 Wasifu Wangu'},
+    {id:'madeni',icon:IC.wallet,label:'💳 Deni Langu'},
   ],
 };
 
@@ -358,6 +363,7 @@ export default function App(){
         case'revenue':return <RevenuePage/>;
         case'wafanyakazi':return <WafanyakaziPage/>;
         case'wasifu':return <WasifuPage/>;
+        case'madeni':return <MadeniYanguPage/>;
         default:return <AdminDashboard onNav={setPage}/>;
       }
     }
@@ -372,6 +378,7 @@ export default function App(){
         case'reports':return <MktReportsPage/>;case'broadcast':return <MktBroadcastPage/>;
         case'notifications':return <NotifsPage/>;
         case'wasifu':return <WasifuPage/>;
+        case'madeni':return <MadeniYanguPage/>;
         default:return <MarketingDash onNav={setPage}/>;
       }
     }
@@ -390,6 +397,7 @@ export default function App(){
         case'audit':return <AccAuditPage/>;
         case'notifications':return <NotifsPage/>;
         case'wasifu':return <WasifuPage/>;
+        case'madeni':return <MadeniYanguPage/>;
         default:return <AccountantDashboard onNav={setPage}/>;
       }
     }
@@ -403,6 +411,7 @@ export default function App(){
         case'tools':return <AgentToolsPage/>;
         case'notifications':return <NotifsPage/>;
         case'wasifu':return <WasifuPage/>;
+        case'madeni':return <MadeniYanguPage/>;
         default:return <AgentDashboard onNav={setPage}/>;
       }
     }
@@ -416,6 +425,7 @@ export default function App(){
         case'tiers':return <AgentTiersPage/>;
         case'notifications':return <NotifsPage/>;
         case'wasifu':return <WasifuPage/>;
+        case'madeni':return <MadeniYanguPage/>;
         default:return <AgentDashboard onNav={setPage}/>;
       }
     }

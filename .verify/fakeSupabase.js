@@ -11,7 +11,8 @@ export const MAX_ROWS = 1000;
 const DB = { businesses:[], users:[], products:[], sales:[], orders:[], returns:[],
              stock_history:[], customers:[], expenses:[], credit_transactions:[],
              wakala_lines:[], wakala_tx:[], wakala_days:[], wakala_settings:[], wakala_expenses:[], wakala_alerts:[], wakala_payments:[], wakala_checks:[],
-             settings:[], sms_log:[], sms_logs:[], sms_templates:[] };
+             settings:[], sms_log:[], sms_logs:[], sms_templates:[],
+             staff_debts:[], staff_debt_payments:[] };
 
 const CFG = {
   schema: {
@@ -19,6 +20,11 @@ const CFG = {
     users:['id','business_id','role','name','email','branch_id','is_active','phone','promo_code',
            'nida','tarehe_kuzaliwa','jinsia','anwani','cheo_kazi','tarehe_kuanza',
            'ndugu_jina','ndugu_simu','maelezo'],
+    staff_debts:['id','user_id','jina','cheo','kichwa','maelezo','amount','due_date','status',
+       'created_by','created_by_name','created_at','cancelled_by','cancelled_by_name',
+       'cancelled_reason','cancelled_at'],
+    staff_debt_payments:['id','debt_id','user_id','amount','phone','njia','provider_ref',
+       'external_id','status','recorded_by','recorded_by_name','created_at','paid_at'],
     products:['id','business_id','branch_id','name','buy_price','sell_price','quantity','unit','min_stock','category','updated_at'],
     sales:['id','business_id','branch_id','seller_id','seller_name','items','subtotal','discount','total','profit',
            'payment_method','payment_details','customer_id','customer_name','is_synced','created_at'],
@@ -95,6 +101,33 @@ function q(table){
       });
     }
     if (CFG.missing.has(table)) return null;
+
+    // ========================================================
+    // staff_debts_view — salio linalohesabiwa, LIKIHESHIMU kinga
+    //
+    // Kwenye Postgres, view hupita RLS kwa chaguo-msingi; ndiyo
+    // sababu migration inatumia security_invoker = true.
+    // Hapa tunaiga tabia ya mwisho: kila mtu anaona lake,
+    // mhasibu na msimamizi wanaona yote.
+    // ========================================================
+    if (table === 'staff_debts_view') {
+      if (CFG.missing.has('staff_debts')) return null;
+      const cheo = String(CFG.role || '').trim().toLowerCase();
+      const leo = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+      return (DB.staff_debts || [])
+        .filter(d => d.user_id === CFG.uid || ['accountant', 'admin'].includes(cheo))
+        .map(d => {
+          const kulipwa = (DB.staff_debt_payments || [])
+            .filter(m => m.debt_id === d.id && m.status === 'paid')
+            .reduce((j, m) => j + (Number(m.amount) || 0), 0);
+          const salio = Math.max(0, (Number(d.amount) || 0) - kulipwa);
+          const hali = d.status === 'cancelled' ? 'cancelled'
+            : kulipwa >= (Number(d.amount) || 0) ? 'paid'
+            : kulipwa > 0 ? 'partial' : 'unpaid';
+          return { ...d, kulipwa, salio, hali,
+            limechelewa: !!(d.due_date && d.status !== 'cancelled' && salio > 0 && d.due_date < leo) };
+        });
+    }
     return DB[table] || (DB[table] = []);
   };
   const filters = []; const _orders = []; let _order = null, _limit = null, _single = false, _count = null, _conflict = 'id', _range = null;
@@ -105,10 +138,30 @@ function q(table){
     if (rows() === null)
       return { data:null, error:{ message:`Could not find the table 'public.${table}' in the schema cache`, code:'PGRST205' }, status:404 };
 
+    if ((op === 'update' || op === 'delete') &&
+        ['staff_debts','staff_debt_payments'].includes(table))
+      return { data:null, error:{ message:`permission denied for table ${table}`, code:'42501' }, status:403 };
+
     if (op === 'insert'){
       // RLS: products/orders zinahitaji role 'office' au 'admin' (WITH CHECK)
       if (CFG.rls && CFG.role === 'employee' && ['products'].includes(table))
         return { data:null, error:{ message:'new row violates row-level security policy for table "products"', code:'42501' }, status:403 };
+      // Madeni: mhasibu/msimamizi pekee wanaandika. Malipo:
+      // 'pending' pekee, na ya kwako pekee (isipokuwa mkono).
+      if (table === 'staff_debts' &&
+          !['accountant','admin'].includes(String(CFG.role||'').trim().toLowerCase()))
+        return { data:null, error:{ message:'new row violates row-level security policy for table "staff_debts"', code:'42501' }, status:403 };
+      if (table === 'staff_debt_payments'){
+        const cheo = String(CFG.role||'').trim().toLowerCase();
+        const list0 = Array.isArray(payload) ? payload : [payload];
+        for (const r of list0){
+          const sawa = r.status === 'pending' &&
+            ((r.njia === 'simu' && r.user_id === CFG.uid) ||
+             (r.njia === 'mkono' && ['accountant','admin'].includes(cheo)));
+          if (!sawa)
+            return { data:null, error:{ message:'new row violates row-level security policy for table "staff_debt_payments"', code:'42501' }, status:403 };
+        }
+      }
       const list = Array.isArray(payload) ? payload : [payload];
       const out = [];
       for (const r of list){
@@ -247,6 +300,32 @@ export const supabase = {
     // function halisi. Ndiyo kiini cha jaribio: mtu asiweze
     // kujipandisha cheo akiwa anajaza NIDA yake.
     // ========================================================
+    // dl_deni_futa — kinga ile ile ya migration
+    if (name === 'dl_deni_futa'){
+      const cheo = String(CFG.role||'').trim().toLowerCase();
+      if (!['accountant','admin'].includes(cheo))
+        return { data:{ ok:false, kosa:'Hauruhusiwi kufuta madeni.' }, error:null };
+      if (!String(args.p_sababu||'').trim())
+        return { data:{ ok:false, kosa:'Andika sababu ya kufuta.' }, error:null };
+      const d = (DB.staff_debts||[]).find(x => x.id === args.p_id);
+      if (!d) return { data:{ ok:false, kosa:'Deni halijapatikana.' }, error:null };
+      if (d.status === 'cancelled')
+        return { data:{ ok:false, kosa:'Deni hili tayari limefutwa.' }, error:null };
+      const kulipwa = (DB.staff_debt_payments||[])
+        .filter(m => m.debt_id === d.id && m.status === 'paid')
+        .reduce((j,m) => j + (Number(m.amount)||0), 0);
+      if (kulipwa > 0)
+        return { data:{ ok:false,
+          kosa:'Deni lenye malipo haliwezi kufutwa. Lipwe lililobaki badala yake.' }, error:null };
+      if (cheo === 'accountant' && d.user_id === CFG.uid)
+        return { data:{ ok:false,
+          kosa:'Huwezi kufuta deni lako mwenyewe. Mwombe msimamizi alifute.' }, error:null };
+      const me = (DB.users||[]).find(u => u.id === CFG.uid);
+      Object.assign(d, { status:'cancelled', cancelled_by:CFG.uid,
+        cancelled_by_name:me?.name||null, cancelled_reason:String(args.p_sababu).trim(),
+        cancelled_at:new Date().toISOString() });
+      return { data:{ ok:true, deni:{ ...d } }, error:null };
+    }
     if (name === 'dl_wasifu_soma'){
       const u = DB.users.find(x => x.id === CFG.uid);
       return { data: u ? { ...u } : null, error:null };

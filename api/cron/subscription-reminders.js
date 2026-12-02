@@ -10,6 +10,7 @@ import {
   smsAfya, smsWasiolipa, orodhaYaWasiolipa, anapokea, imechelewa,
   wapokeajiWa, watejaWake,
 } from '../../src/utils/tiketi.js';
+import { smsUkumbusho } from '../../src/utils/madeni.js';
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
@@ -62,6 +63,50 @@ async function andikaArifa(supabase, aina, simu, kitu, ujumbe) {
   try {
     await supabase.from('arifa_kazi_log').insert({ aina, simu, kitu: kitu || '', ujumbe: String(ujumbe).slice(0, 400) });
   } catch { /* jedwali halipo */ }
+}
+
+// ============================================================
+// UKUMBUSHO WA MADENI — kila asubuhi
+//
+// SMS MOJA kwa mtu, si moja kwa deni: mwenye madeni matano
+// angepokea SMS tano kila siku na kuacha kuzisoma kabisa.
+// Jumla ndiyo inayotumwa.
+//
+// Inakaa hapa, si kwenye function yake, kwa sababu kikomo cha
+// Vercel ni 12 na tupo 11.
+// ============================================================
+async function ukumbushoWaMadeni(supabase, baseUrl, today) {
+  const r = { wadaiwa: 0, zimetumwa: 0, zimerukwa: 0, makosa: [] };
+  try {
+    const { data: wote, error } = await supabase.rpc('dl_wadaiwa');
+    if (error) { r.makosa.push('dl_wadaiwa: ' + error.message); return r; }
+    const orodha = wote || [];
+    r.wadaiwa = orodha.length;
+
+    for (const w of orodha) {
+      if (!w.phone) { r.zimerukwa++; continue; }
+      if (await tayariImetumwa(supabase, 'deni', w.phone, '', today)) { r.zimerukwa++; continue; }
+      const ujumbe = smsUkumbusho({
+        kiasi: Number(w.salio || 0),
+        idadi: Number(w.madeni || 0),
+        zimechelewa: Number(w.zimechelewa || 0) > 0,
+      });
+      try {
+        const res = await fetch(`${baseUrl}/api/send-sms`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: w.phone, message: ujumbe }),
+        });
+        const d = await res.json().catch(() => ({}));
+        if (d?.success) {
+          r.zimetumwa++;
+          await andikaArifa(supabase, 'deni', w.phone, '', ujumbe);
+        } else {
+          r.makosa.push(`${w.jina || w.phone}: ${d?.error || 'SMS imeshindwa'}`);
+        }
+      } catch (e) { r.makosa.push(`${w.jina || w.phone}: ${e.message}`); }
+    }
+  } catch (e) { r.makosa.push(e.message); }
+  return r;
 }
 
 // Hesabu za afya ya mfumo. Kila swali limefungwa peke yake:
@@ -283,8 +328,17 @@ export default async function handler(req, res) {
       kazi = { error: e.message };
     }
 
-    console.log('[CRON reminders]', JSON.stringify({ ...results, kazi }));
-    return res.status(200).json({ success: true, ...results, kazi });
+    // Ukumbusho wa madeni ya wafanyakazi — SMS moja kwa mtu
+    let madeni = null;
+    try {
+      madeni = await ukumbushoWaMadeni(supabase, baseUrl, today);
+    } catch (e) {
+      console.warn('[CRON madeni]', e.message);
+      madeni = { error: e.message };
+    }
+
+    console.log('[CRON reminders]', JSON.stringify({ ...results, kazi, madeni }));
+    return res.status(200).json({ success: true, ...results, kazi, madeni });
 
   } catch (err) {
     console.error('[CRON reminders] Error:', err.message);

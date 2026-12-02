@@ -9,6 +9,7 @@ import {usePaidTx,sumTx,txAmt,txMonth} from '../../hooks/usePaidTx';
 import {PageHead,GBtn,SumCard} from '../../components/Page';
 import TiketiKaziBar from '../../components/TiketiKaziBar';
 import {WasifuUkumbusho} from '../shared/WasifuPage';
+import {DeniUkumbusho} from '../shared/MadeniYanguPage';
 const CL=['#0A6E47','#3B82F6','#F2B705','#C2412D','#8B5CF6','#EC4899'];
 const fm=n=>fmtMoney(n);
 
@@ -31,6 +32,7 @@ export function MarketingDash({onNav}){
     <p style={{fontSize:12,color:'#5C6A62',margin:'0 0 16px'}}>{greet} • {new Date().toLocaleDateString('sw-TZ',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p>
 
     <WasifuUkumbusho onNav={onNav}/>
+    <DeniUkumbusho onNav={onNav}/>
 
     {/* Tiketi za wateja — juu, si kwenye side bar */}
     <TiketiKaziBar onNav={onNav}/>

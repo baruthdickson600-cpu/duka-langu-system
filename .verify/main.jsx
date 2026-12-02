@@ -1,6 +1,6 @@
 import React from 'react';
 import {createRoot} from 'react-dom/client';
-import {__db,__cfg} from './fakeSupabase';
+import {__db,__cfg,supabase as __sb} from './fakeSupabase';
 import * as __offlineDB from '../src/utils/offlineDB';
 window.__offlineDB=__offlineDB;
 
@@ -22,6 +22,74 @@ window.fetch = async (url, opt = {}) => {
     try { window.__api.sms.push(JSON.parse(opt.body || '{}')); } catch (_) {}
     return new Response(JSON.stringify({ success: true }), { status: 200 });
   }
+  // ========================================================
+  // /api/payments?action=deni_* — malipo ya madeni
+  //
+  // Server pekee ndiyo inayogeuza malipo kuwa 'paid'. Hapa
+  // tunaiga hivyo: kivinjari kinatuma ombi, "server" inaandika.
+  // ========================================================
+  if (u.includes('action=deni_lipa') || u.includes('action=deni_mkono')) {
+    const mkono = u.includes('deni_mkono');
+    window.__api.deni = window.__api.deni || [];
+    let body = {}; try { body = JSON.parse(opt.body || '{}') } catch (_) {}
+    const h = (opt.headers || {}).Authorization || (opt.headers || {}).authorization || '';
+    window.__api.deni.push({ mkono, body, auth: h });
+    if (!h) return new Response(JSON.stringify({ success:false,
+      error:'Ingia upya kisha jaribu tena.' }), { status:401 });
+    const jibu = (window.__seed && (mkono ? window.__seed.deniMkonoJibu : window.__seed.deniLipaJibu));
+    if (jibu) return new Response(JSON.stringify(jibu), { status: jibu.success ? 200 : 400 });
+
+    const db = window.__db, uid = window.__cfg.uid;
+    const d = (db.staff_debts || []).find(x => x.id === body.debt_id);
+    if (!d) return new Response(JSON.stringify({ success:false, error:'Deni halijapatikana.' }), { status:404 });
+    const kulipwa = (db.staff_debt_payments || [])
+      .filter(m => m.debt_id === d.id && m.status === 'paid')
+      .reduce((j, m) => j + (Number(m.amount) || 0), 0);
+    const salio = Math.max(0, (Number(d.amount) || 0) - kulipwa);
+    if (!mkono && d.user_id !== uid)
+      return new Response(JSON.stringify({ success:false, error:'Hili si deni lako.' }), { status:403 });
+    if (salio <= 0)
+      return new Response(JSON.stringify({ success:false, error:'Deni hili limeshalipwa.' }), { status:400 });
+    const kiasi = Math.min(Math.round(Number(body.amount) || 0), Math.round(salio));
+    if (kiasi < 1)
+      return new Response(JSON.stringify({ success:false, error:'Kiasi si sahihi.' }), { status:400 });
+
+    const ref = (mkono ? 'MKONO-' : 'DENI-') + Date.now().toString(36).toUpperCase();
+    db.staff_debt_payments.push({ id:'p-'+Math.random().toString(36).slice(2,8),
+      debt_id:d.id, user_id:d.user_id, amount:kiasi, phone:body.phone || null,
+      njia: mkono ? 'mkono' : 'simu', provider_ref:ref,
+      status: mkono ? 'paid' : 'pending',
+      paid_at: mkono ? new Date().toISOString() : null,
+      recorded_by: mkono ? uid : null,
+      recorded_by_name: mkono ? ((db.users||[]).find(x=>x.id===uid)?.name || null) : null,
+      created_at:new Date().toISOString() });
+    return new Response(JSON.stringify({ success:true, reference:ref, amount:kiasi,
+      message: mkono ? 'Malipo yameandikwa na SMS zimetumwa.'
+                     : `Angalia simu yako — weka PIN kuthibitisha TZS ${kiasi.toLocaleString('en-US')}.` }),
+      { status:200 });
+  }
+
+  // Hali ya malipo ya deni — kuiga webhook ikithibitisha
+  if (u.includes('action=deni_status')) {
+    const ref = decodeURIComponent((/reference=([^&]+)/.exec(u) || [])[1] || '');
+    const db = window.__db;
+    const lipo = (db.staff_debt_payments || []).find(m => m.provider_ref === ref);
+    if (!lipo) return new Response(JSON.stringify({ success:false, error:'Malipo hayajapatikana.' }), { status:404 });
+    // __seed.pushJibu: 'paid' | 'failed' | 'pending' — inaiga jibu la mtandao
+    const jibu = (window.__seed && window.__seed.pushJibu) || 'paid';
+    if (lipo.status === 'pending' && jibu !== 'pending') {
+      lipo.status = jibu;
+      if (jibu === 'paid') lipo.paid_at = new Date().toISOString();
+    }
+    const d = (db.staff_debts || []).find(x => x.id === lipo.debt_id) || {};
+    const kulipwa = (db.staff_debt_payments || [])
+      .filter(m => m.debt_id === lipo.debt_id && m.status === 'paid')
+      .reduce((j, m) => j + (Number(m.amount) || 0), 0);
+    const salio = Math.max(0, (Number(d.amount) || 0) - kulipwa);
+    return new Response(JSON.stringify({ success:true, status:lipo.status,
+      amount:lipo.amount, salio, hali: salio <= 0 ? 'paid' : 'partial' }), { status:200 });
+  }
+
   // /api/admin/* — service_role. Tunaiga server ikikagua token.
   if (u.includes('/api/admin/change-email')) {
     window.__api.admin = window.__api.admin || [];
@@ -61,6 +129,7 @@ window.fetch = async (url, opt = {}) => {
 };
 
 window.__db=__db; window.__cfg=__cfg; window.__log=__cfg.log;
+window.__sb=__sb;
 // Weka data ya jaribio KABLA ya React kuanza
 const seed=window.__seed;
 if(seed){
@@ -69,6 +138,7 @@ if(seed){
   if(seed.schemaAdd)seed.schemaAdd.forEach(([t,c])=>{if(!__cfg.schema[t].includes(c))__cfg.schema[t].push(c)});
   if(seed.rpcs)seed.rpcs.forEach(r=>__cfg.rpcs.add(r));
   if(seed.dropWakala)['wakala_lines','wakala_tx','wakala_days','wakala_settings'].forEach(t=>__cfg.missing.add(t));
+  if(seed.dropMadeni)['staff_debts','staff_debt_payments'].forEach(t=>__cfg.missing.add(t));
   if(seed.dropTiketi)['support_tickets','ticket_messages','arifa_wapokeaji'].forEach(t=>__cfg.missing.add(t));
   __cfg.rls=!!seed.rls; __cfg.views=!!seed.views; __cfg.role=seed.role||'office'; __cfg.uid=seed.uid||null;
 }
@@ -95,7 +165,7 @@ if(seed?.render==='risiti'){
       }
       createRoot(document.getElementById('root')).render(<AppProvider><Probe/></AppProvider>);
     });
-}else if(seed?.render==='tiketi'||seed?.render==='mgawanyo'||seed?.render==='wafanyakazi'||seed?.render==='wakaladash'||seed?.render==='watejawote'||seed?.render==='tiketibar2'||seed?.render==='wasifu'){
+}else if(seed?.render==='tiketi'||seed?.render==='mgawanyo'||seed?.render==='wafanyakazi'||seed?.render==='wakaladash'||seed?.render==='watejawote'||seed?.render==='tiketibar2'||seed?.render==='wasifu'||seed?.render==='madeni'||seed?.render==='denilangu'){
   // Kurasa za tiketi/wafanyakazi — zinahitaji AppContext halisi
   Promise.all([
     import('../src/context/AppContext'),
@@ -105,6 +175,8 @@ if(seed?.render==='risiti'){
       :seed.render==='watejawote'?import('../src/pages/supervisor/WatejaWotePage')
       :seed.render==='tiketibar2'?import('../src/components/TiketiKaziBar')
       :seed.render==='wasifu'?import('../src/pages/shared/WasifuPage')
+      :seed.render==='madeni'?import('../src/pages/shared/MadeniPage')
+      :seed.render==='denilangu'?import('../src/pages/shared/MadeniYanguPage')
       :import('../src/pages/admin/MgawanyoArifa'),
   ]).then(([{AppProvider,useApp},P])=>{
     function Probe(){

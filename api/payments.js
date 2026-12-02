@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { beiYaUwakala } from '../src/utils/wakala.js';
 import { ujumbeWaRisiti, kifurushiJina, RISITI } from '../src/utils/risiti.js';
 import { smsTiketiKazi, wapokeajiWaTiketi } from '../src/utils/tiketi.js';
+import { smsLimelipwa, smsAsantePoMalipo, wapokeajiWaArifa } from '../src/utils/madeni.js';
 
 // ============================================================
 // DukaLangu — Mfumo wa Malipo (Auto-activation) — SNIPPE
@@ -470,6 +471,80 @@ async function tumaRisiti(supabase, { table, id, phone, risiti_no, amount, kifur
   } catch { return false; }   // SMS isivunje malipo
 }
 
+// ============================================================
+// NANI ANAOMBA
+//
+// Utambulisho unatoka kwenye token ya mtu aliyeingia, NA cheo
+// kinasomwa kutoka database. Vyote viwili kwa makusudi: ombi
+// la kivinjari linaweza kudanganya, token haiwezi.
+// ============================================================
+async function mwombaji(supabase, req) {
+  try {
+    const h = req.headers?.authorization || req.headers?.Authorization || '';
+    const token = String(h).replace(/^Bearer\s+/i, '').trim();
+    if (!token) return null;
+    const { data, error } = await supabase.auth.getUser(token);
+    if (error || !data?.user) return null;
+    const au = data.user;
+    const { data: row } = await supabase.from('users')
+      .select('id,name,email,role,is_active').eq('id', au.id).maybeSingle();
+    if (row && row.is_active === false) return null;
+    return {
+      id: au.id,
+      email: (au.email || row?.email || '').toLowerCase().trim(),
+      name: row?.name || null,
+      role: String(row?.role || '').trim().toLowerCase(),
+    };
+  } catch { return null; }
+}
+
+// ============================================================
+// MADENI — malipo yamethibitishwa
+//
+// Inaitwa na webhook PEKEE, baada ya Snippe kuthibitisha. Hapa
+// ndipo deni linapopungua; si kwenye kivinjari.
+//
+// SMS zinakwenda kwa: mlipaji (asante + salio) na kwa
+// msimamizi, mhasibu na afisa masoko (ombi la Baruth). Hata
+// malipo ya mkononi yanayoandikwa na mhasibu yanatangazwa, ili
+// mhasibu akijisamehe mwenyewe ionekane.
+// ============================================================
+async function deniLimelipwa(supabase, lipo) {
+  try {
+    const { data: deni } = await supabase.from('staff_debts_view')
+      .select('*').eq('id', lipo.debt_id).maybeSingle();
+    const { data: mdaiwa } = await supabase.from('users')
+      .select('id,name,phone').eq('id', lipo.user_id).maybeSingle();
+
+    const salio = Number(deni?.salio || 0);
+    const jina = mdaiwa?.name || deni?.jina || 'Mfanyakazi';
+    const tuma = (phone, message) => phone
+      ? fetch(`${APP_URL}/api/send-sms`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone, message }),
+        }).then(r => r.json()).catch(() => ({}))
+      : Promise.resolve({});
+
+    const kazi = [];
+    // 1. Mlipaji
+    if (mdaiwa?.phone)
+      kazi.push(tuma(mdaiwa.phone, smsAsantePoMalipo({ kiasi: lipo.amount, salio })));
+
+    // 2. Msimamizi, mhasibu, afisa masoko
+    const { data: wote } = await supabase.from('users').select('id,name,phone,role,is_active');
+    const arifa = smsLimelipwa({ jina, kiasi: lipo.amount, salio, njia: lipo.njia });
+    wapokeajiWaArifa(wote || [])
+      .filter(u => u.id !== lipo.user_id)      // mlipaji amepata yake tayari
+      .forEach(u => kazi.push(tuma(u.phone, arifa)));
+
+    await Promise.allSettled(kazi);
+    return true;
+  } catch (e) {
+    console.warn('[deni sms]', e?.message || e);
+    return false;   // SMS isivunje malipo
+  }
+}
+
 // Risiti ya uwakala — inaitwa baada ya dl_wakala_activate
 async function risitiYaUwakala(supabase, ref, act) {
   try {
@@ -609,6 +684,34 @@ export default async function handler(req, res) {
         if (isFailed) {
           await supabase.from('sms_purchases').update({ status: 'failed' }).eq('id', buy.id);
         }
+        return res.status(200).json({ success: true, message: 'Imepokewa.' });
+      }
+
+      // Kama ni MALIPO YA DENI LA MFANYAKAZI (DENI-)
+      //
+      // Hapa ndipo deni linapungua. Kivinjari hakiwezi kufika
+      // hapa: kinga inaruhusu kuanzisha 'pending' pekee.
+      if (String(ref).startsWith('DENI-')) {
+        const { data: lipo } = await supabase.from('staff_debt_payments')
+          .select('*').eq('provider_ref', ref).maybeSingle();
+        if (!lipo) return res.status(200).json({ success: true, message: 'Malipo ya deni hayajapatikana (imepuuzwa).' });
+        if (lipo.status === 'paid') return res.status(200).json({ success: true, message: 'Tayari imethibitishwa.' });
+        if (isPaid) {
+          const { error: uErr } = await supabase.from('staff_debt_payments').update({
+            status: 'paid', paid_at: new Date().toISOString(),
+            external_id: data.transaction_id || lipo.external_id,
+          }).eq('id', lipo.id);
+          if (uErr) {
+            // Mtu amelipa pesa yake. Kama hatukuweza kuandika,
+            // LAZIMA tuseme — si kurudisha 200 kimyakimya.
+            console.error('[DENI] malipo yameshindwa kuandikwa:', ref, uErr.message);
+            return res.status(500).json({ success: false,
+              error: 'Malipo yamepokewa lakini hayakuandikwa: ' + kosaLaDb(uErr) });
+          }
+          await deniLimelipwa(supabase, { ...lipo, status: 'paid' });
+          return res.status(200).json({ success: true, message: 'Deni limepunguzwa.' });
+        }
+        if (isFailed) await supabase.from('staff_debt_payments').update({ status: 'failed' }).eq('id', lipo.id);
         return res.status(200).json({ success: true, message: 'Imepokewa.' });
       }
 
@@ -934,6 +1037,139 @@ export default async function handler(req, res) {
     // 18,300 kwa asiye na duka; 13,000 kwa aliye nalo (jumla 28,000).
     // Ni tofauti kabisa na malipo ya duka: jedwali lake, reference
     // yake (WK-), na haiwashi duka hata kidogo.
+    // ============================================================
+    // DENI: ANZISHA MALIPO (push ya USSD kwenye simu)
+    //
+    // Mfanyakazi anaweka namba yake na kiasi anacholipa, anapokea
+    // push, anaweka PIN. Deni linapungua pale webhook
+    // inapothibitisha — si hapa.
+    //
+    // KIASI kinakaguliwa dhidi ya salio halisi. Mtu asiweze
+    // kutuma kiasi kikubwa kuliko deni lake na kupoteza pesa,
+    // wala kutuma sifuri.
+    // ============================================================
+    if (action === 'deni_lipa' && req.method === 'POST') {
+      const body = parseJSON(await readRawBody(req));
+      const { debt_id, phone, amount } = body;
+      if (!debt_id || !phone || !amount)
+        return res.status(400).json({ success: false, error: 'debt_id, namba ya simu na kiasi zinahitajika.' });
+      if (!SNIPPE_KEY) return res.status(500).json({ success: false, error: 'Snippe API key haijawekwa kwenye server.' });
+
+      // NANI analipa — kutoka token, si kutoka ombi
+      const mimi = await mwombaji(supabase, req);
+      if (!mimi) return res.status(401).json({ success: false, error: 'Ingia upya kisha jaribu tena.' });
+
+      const { data: deni } = await supabase.from('staff_debts_view')
+        .select('*').eq('id', debt_id).maybeSingle();
+      if (!deni) return res.status(404).json({ success: false, error: 'Deni halijapatikana.' });
+      if (deni.user_id !== mimi.id)
+        return res.status(403).json({ success: false, error: 'Hili si deni lako.' });
+      if (deni.status === 'cancelled')
+        return res.status(400).json({ success: false, error: 'Deni hili limefutwa — hakuna cha kulipa.' });
+
+      const salio = Number(deni.salio || 0);
+      if (salio <= 0) return res.status(400).json({ success: false, error: 'Deni hili limeshalipwa.' });
+
+      const kiasi = Math.min(Math.round(Number(amount) || 0), Math.round(salio));
+      if (kiasi < 1) return res.status(400).json({ success: false, error: 'Kiasi si sahihi.' });
+
+      // Malipo yanayosubiri tayari? Yasijirudie bila sababu.
+      const { data: zinazosubiri } = await supabase.from('staff_debt_payments')
+        .select('id,created_at').eq('debt_id', debt_id).eq('status', 'pending')
+        .gte('created_at', new Date(Date.now() - 5 * 60000).toISOString());
+      if (zinazosubiri && zinazosubiri.length)
+        return res.status(400).json({ success: false,
+          error: 'Kuna malipo unayosubiri tayari. Angalia simu yako, au subiri dakika 5.' });
+
+      const reference = 'DENI-' + Date.now().toString(36).toUpperCase()
+        + Math.random().toString(36).substr(2, 4).toUpperCase();
+
+      const gw = await snippeInitiate({ amount: kiasi, phone, reference, email: mimi.email, name: mimi.name });
+      if (!gw.ok) return res.status(400).json({ success: false, error: gw.error });
+
+      const { data: lipo, error } = await supabase.from('staff_debt_payments').insert({
+        debt_id, user_id: mimi.id, amount: kiasi, phone, njia: 'simu',
+        provider_ref: gw.snippeRef || reference, external_id: gw.snippeRef || null,
+        status: 'pending',
+      }).select().single();
+      if (error) return res.status(400).json({ success: false, error: 'DB: ' + kosaLaDb(error) });
+
+      return res.status(200).json({
+        success: true, payment_id: lipo.id, reference: gw.snippeRef || reference, amount: kiasi,
+        message: `📲 Angalia simu yako — weka PIN kuthibitisha TZS ${kiasi.toLocaleString('en-US')}.`,
+      });
+    }
+
+    // Hali ya malipo ya deni (kama webhook imechelewa)
+    if (action === 'deni_status') {
+      const ref = String(req.query.reference || '');
+      if (!ref) return res.status(400).json({ success: false, error: 'reference inahitajika.' });
+      const { data: lipo } = await supabase.from('staff_debt_payments')
+        .select('*').eq('provider_ref', ref).maybeSingle();
+      if (!lipo) return res.status(404).json({ success: false, error: 'Malipo hayajapatikana.' });
+
+      // Webhook ikichelewa, uliza Snippe moja kwa moja
+      if (lipo.status === 'pending') {
+        // snippeStatus inarudisha null ikishindwa — si { ok }
+        const st = await snippeStatus(ref);
+        if (st?.paid) {
+          await supabase.from('staff_debt_payments')
+            .update({ status: 'paid', paid_at: new Date().toISOString() }).eq('id', lipo.id);
+          await deniLimelipwa(supabase, { ...lipo, status: 'paid' });
+          lipo.status = 'paid';
+        } else if (st?.failed) {
+          await supabase.from('staff_debt_payments').update({ status: 'failed' }).eq('id', lipo.id);
+          lipo.status = 'failed';
+        }
+      }
+      const { data: deni } = await supabase.from('staff_debts_view')
+        .select('salio,hali').eq('id', lipo.debt_id).maybeSingle();
+      return res.status(200).json({ success: true, status: lipo.status,
+        amount: lipo.amount, salio: deni?.salio ?? null, hali: deni?.hali ?? null });
+    }
+
+    // ============================================================
+    // DENI: MALIPO YA MKONONI (mhasibu anaandika fedha taslimu)
+    //
+    // Haipitii Snippe, kwa hiyo inakuwa 'paid' mara moja. Ndiyo
+    // maana SMS inakwenda kwa msimamizi pia — mhasibu
+    // anayejiandikia malipo asiyoyapokea anaonekana.
+    // ============================================================
+    if (action === 'deni_mkono' && req.method === 'POST') {
+      const body = parseJSON(await readRawBody(req));
+      const { debt_id, amount, maelezo } = body;
+      if (!debt_id || !amount)
+        return res.status(400).json({ success: false, error: 'debt_id na kiasi zinahitajika.' });
+
+      const mimi = await mwombaji(supabase, req);
+      if (!mimi) return res.status(401).json({ success: false, error: 'Ingia upya kisha jaribu tena.' });
+      if (!['accountant', 'admin'].includes(mimi.role))
+        return res.status(403).json({ success: false, error: 'Mhasibu au msimamizi pekee.' });
+
+      const { data: deni } = await supabase.from('staff_debts_view')
+        .select('*').eq('id', debt_id).maybeSingle();
+      if (!deni) return res.status(404).json({ success: false, error: 'Deni halijapatikana.' });
+      if (deni.status === 'cancelled')
+        return res.status(400).json({ success: false, error: 'Deni hili limefutwa.' });
+
+      const salio = Number(deni.salio || 0);
+      if (salio <= 0) return res.status(400).json({ success: false, error: 'Deni hili limeshalipwa.' });
+      const kiasi = Math.min(Math.round(Number(amount) || 0), Math.round(salio));
+      if (kiasi < 1) return res.status(400).json({ success: false, error: 'Kiasi si sahihi.' });
+
+      const { data: lipo, error } = await supabase.from('staff_debt_payments').insert({
+        debt_id, user_id: deni.user_id, amount: kiasi, njia: 'mkono',
+        provider_ref: 'MKONO-' + Date.now().toString(36).toUpperCase(),
+        status: 'paid', paid_at: new Date().toISOString(),
+        recorded_by: mimi.id, recorded_by_name: mimi.name || mimi.email,
+      }).select().single();
+      if (error) return res.status(400).json({ success: false, error: 'DB: ' + kosaLaDb(error) });
+
+      await deniLimelipwa(supabase, lipo);
+      return res.status(200).json({ success: true, payment_id: lipo.id, amount: kiasi,
+        message: 'Malipo yameandikwa na SMS zimetumwa.' });
+    }
+
     if (action === 'wakala_pay' && req.method === 'POST') {
       const body = parseJSON(await readRawBody(req));
       const { business_id, business_name, user_email, phone, days } = body;
