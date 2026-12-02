@@ -273,6 +273,74 @@ const andika=(p,lab,v)=>p.evaluate(({lab,v})=>{
       return{};
     }));
 
+  // ===== SMS YA DENI JIPYA — ombi la Baruth =====
+  m.push(await run('13. deni jipya: SMS inatumwa na server, si kivinjari',
+    mbegu({madeni:[],malipo:[]}),async p=>{
+      if(!await bonyeza(p,'Andika deni'))return{bad:'hakuna kitufe cha kuandika'};
+      await p.waitForTimeout(400);
+      await andika(p,'Mfanyakazi',AG);
+      await p.waitForTimeout(250);
+      await andika(p,'Deni ni la nini','Mkopo wa pikipiki ya kazi');
+      await andika(p,'Kiasi','450000');
+      await p.waitForTimeout(250);
+      await bonyeza(p,'Hifadhi deni');
+      await p.waitForTimeout(900);
+
+      const r=await p.evaluate(()=>({
+        arifa:window.__api.deniArifa||[],
+        sms:window.__api.sms||[],
+        maandishi:document.body.innerText,
+        deni:(window.__db.staff_debts||[])[0]||null,
+      }));
+      if(!r.arifa.length)return{bad:'server haikuombwa kutuma SMS'};
+      if(!/^Bearer tok-/.test(r.arifa[0].auth))return{bad:'token haijatumwa'};
+      if(!r.sms.some(x=>x.phone==='0614434511'))
+        return{bad:'SMS haijaenda kwa mdaiwa: '+JSON.stringify(r.sms)};
+      if(!/SMS imetumwa/.test(r.maandishi))return{bad:'mhasibu hajaambiwa SMS imetumwa'};
+      if(!r.deni?.sms_at)return{bad:'alama ya sms_at haijawekwa — SMS itarudiwa'};
+      return{};
+    }));
+
+  m.push(await run('14. asiye na simu: deni linahifadhiwa, mhasibu anaambiwa',
+    mbegu({madeni:[],malipo:[],
+      users:watu().map(u=>u.id===AG?{...u,phone:''}:u)}),async p=>{
+      await bonyeza(p,'Andika deni');
+      await p.waitForTimeout(400);
+      await andika(p,'Mfanyakazi',AG);
+      await p.waitForTimeout(250);
+      const x0=await t(p);
+      if(!/hana namba ya simu/i.test(x0))return{bad:'fomu haikuonya kuhusu simu'};
+      await andika(p,'Deni ni la nini','Advance');
+      await andika(p,'Kiasi','100000');
+      await p.waitForTimeout(250);
+      await bonyeza(p,'Hifadhi deni');
+      await p.waitForTimeout(900);
+      const x=await t(p);
+      if(!/hajaarifiwa/i.test(x))return{bad:'mhasibu hajaambiwa hajaarifiwa: '+x.slice(0,160).replace(/\n/g,' | ')};
+      if(!(await p.evaluate(()=>(window.__db.staff_debts||[]).length)))
+        return{bad:'deni halijahifadhiwa'};
+      return{};
+    }));
+
+  m.push(await run('15. SMS ikishindwa, mhasibu anaambiwa wazi',
+    mbegu({madeni:[],malipo:[],
+      extra:{deniArifaJibu:{success:false,error:'Bando la SMS limeisha.'}}}),async p=>{
+      await bonyeza(p,'Andika deni');
+      await p.waitForTimeout(400);
+      await andika(p,'Mfanyakazi',AG);
+      await p.waitForTimeout(250);
+      await andika(p,'Deni ni la nini','Advance');
+      await andika(p,'Kiasi','100000');
+      await p.waitForTimeout(250);
+      await bonyeza(p,'Hifadhi deni');
+      await p.waitForTimeout(900);
+      const x=await t(p);
+      if(!/Bando la SMS limeisha/.test(x))
+        return{bad:'kosa la SMS limefichwa: '+x.slice(0,200).replace(/\n/g,' | ')};
+      if(!/limeandikwa/.test(x))return{bad:'hajaambiwa deni limehifadhiwa'};
+      return{};
+    }));
+
   const bad=m.filter(x=>!x).length;
   console.log(bad?`\n${bad}/${m.length} zimeshindwa`:`\nZote ${m.length} ni sawa`);
   process.exit(bad?1:0);

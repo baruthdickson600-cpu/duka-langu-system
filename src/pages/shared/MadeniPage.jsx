@@ -262,7 +262,7 @@ function AndikaDeni({open,watu,user,onClose,onAndikwa}){
     if(kiasi<1)return setKosa('Weka kiasi cha deni.');
     setBusy(true);
     try{
-      const{error}=await supabase.from('staff_debts').insert({
+      const{data:safu,error}=await supabase.from('staff_debts').insert({
         user_id:f.user_id,
         jina:mtu?.name||mtu?.email||null,
         cheo:cheoCha(mtu)||null,
@@ -272,18 +272,19 @@ function AndikaDeni({open,watu,user,onClose,onAndikwa}){
         due_date:f.due_date||null,
         created_by:user?.id||null,
         created_by_name:user?.name||user?.email||null,
-      });
+      }).select().single();
       if(error)throw error;
 
-      // Mjulishe mdaiwa kwa SMS
-      if(mtu?.phone){
-        const{smsDeniJipya}=await import('../../utils/madeni');
-        fetch(`${API_BASE}/api/send-sms`,{method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({phone:mtu.phone,
-            message:smsDeniJipya({kichwa:f.kichwa.trim(),kiasi,due_date:f.due_date})})}).catch(()=>{});
+      // SMS inatumwa na SERVER, si hapa. Kivinjari kikifungwa
+      // baada ya kuhifadhi, mfanyakazi asingejua anadaiwa.
+      let habari=' SMS inatumwa…';
+      if(safu?.id){
+        const s=await ombi('deni_arifa',{debt_id:safu.id});
+        habari=s?.success
+          ?(s.hakuna_simu?' Hana simu — hajaarifiwa.':' SMS imetumwa kwake.')
+          :` Deni limehifadhiwa, LAKINI SMS imeshindwa: ${s?.error||'haijulikani'}`;
       }
-      onAndikwa?.(`Deni la ${fmtMoney(kiasi)} limeandikwa kwa ${mtu?.name||'mfanyakazi'}.`
-        +(mtu?.phone?' SMS imetumwa.':' Hana simu — hajaarifiwa.'));
+      onAndikwa?.(`Deni la ${fmtMoney(kiasi)} limeandikwa kwa ${mtu?.name||'mfanyakazi'}.`+habari);
       onClose();
     }catch(e){setKosa(hitilafu(e))}
     setBusy(false);

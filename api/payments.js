@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import { beiYaUwakala } from '../src/utils/wakala.js';
 import { ujumbeWaRisiti, kifurushiJina, RISITI } from '../src/utils/risiti.js';
 import { smsTiketiKazi, wapokeajiWaTiketi } from '../src/utils/tiketi.js';
-import { smsLimelipwa, smsAsantePoMalipo, wapokeajiWaArifa } from '../src/utils/madeni.js';
+import { smsLimelipwa, smsAsantePoMalipo, smsDeniJipya, wapokeajiWaArifa } from '../src/utils/madeni.js';
 
 // ============================================================
 // DukaLangu — Mfumo wa Malipo (Auto-activation) — SNIPPE
@@ -1037,6 +1037,64 @@ export default async function handler(req, res) {
     // 18,300 kwa asiye na duka; 13,000 kwa aliye nalo (jumla 28,000).
     // Ni tofauti kabisa na malipo ya duka: jedwali lake, reference
     // yake (WK-), na haiwashi duka hata kidogo.
+    // ============================================================
+    // DENI: ARIFA YA DENI JIPYA
+    //
+    // Inatumwa na SERVER, si na kivinjari cha mhasibu. Kivinjari
+    // kikifungwa au mtandao ukikatika baada ya kuhifadhi deni,
+    // mfanyakazi asingejua kabisa kwamba anadaiwa.
+    //
+    // sms_at inazuia kurudia: mhasibu akibofya mara mbili,
+    // mfanyakazi hapokei SMS mbili.
+    //
+    // Pia inaandika kwenye arifa_kazi_log ili ukumbusho wa
+    // asubuhi usimtumie SMS ya pili siku ile ile.
+    // ============================================================
+    if (action === 'deni_arifa' && req.method === 'POST') {
+      const body = parseJSON(await readRawBody(req));
+      const { debt_id } = body;
+      if (!debt_id) return res.status(400).json({ success: false, error: 'debt_id inahitajika.' });
+
+      const mimi = await mwombaji(supabase, req);
+      if (!mimi) return res.status(401).json({ success: false, error: 'Ingia upya kisha jaribu tena.' });
+      if (!['accountant', 'admin'].includes(mimi.role))
+        return res.status(403).json({ success: false, error: 'Mhasibu au msimamizi pekee.' });
+
+      const { data: deni } = await supabase.from('staff_debts')
+        .select('*').eq('id', debt_id).maybeSingle();
+      if (!deni) return res.status(404).json({ success: false, error: 'Deni halijapatikana.' });
+      if (deni.sms_at) return res.status(200).json({ success: true, tayari: true, message: 'SMS tayari imetumwa.' });
+
+      const { data: mtu } = await supabase.from('users')
+        .select('id,name,phone,is_active').eq('id', deni.user_id).maybeSingle();
+      if (!mtu?.phone)
+        return res.status(200).json({ success: true, hakuna_simu: true,
+          message: `${mtu?.name || 'Mfanyakazi'} hana namba ya simu — hajaarifiwa.` });
+
+      const message = smsDeniJipya({
+        kichwa: deni.kichwa, kiasi: deni.amount, due_date: deni.due_date,
+      });
+      const r = await fetch(`${APP_URL}/api/send-sms`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: mtu.phone, message }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!d?.success)
+        return res.status(400).json({ success: false, error: d?.error || 'SMS imeshindwa kutumwa.' });
+
+      await supabase.from('staff_debts')
+        .update({ sms_at: new Date().toISOString() }).eq('id', debt_id);
+
+      // Asipate SMS mbili leo (hii + ukumbusho wa asubuhi)
+      try {
+        await supabase.from('arifa_kazi_log').insert({
+          aina: 'deni', simu: mtu.phone, kitu: '', ujumbe: String(message).slice(0, 400),
+        });
+      } catch { /* jedwali halipo */ }
+
+      return res.status(200).json({ success: true, message: `SMS imetumwa kwa ${mtu.name || 'mfanyakazi'}.` });
+    }
+
     // ============================================================
     // DENI: ANZISHA MALIPO (push ya USSD kwenye simu)
     //

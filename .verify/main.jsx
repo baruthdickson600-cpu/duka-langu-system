@@ -28,6 +28,31 @@ window.fetch = async (url, opt = {}) => {
   // Server pekee ndiyo inayogeuza malipo kuwa 'paid'. Hapa
   // tunaiga hivyo: kivinjari kinatuma ombi, "server" inaandika.
   // ========================================================
+  // action=deni_arifa — SMS ya deni jipya, inatumwa na server
+  if (u.includes('action=deni_arifa')) {
+    window.__api.deniArifa = window.__api.deniArifa || [];
+    let body = {}; try { body = JSON.parse(opt.body || '{}') } catch (_) {}
+    const h = (opt.headers || {}).Authorization || (opt.headers || {}).authorization || '';
+    window.__api.deniArifa.push({ body, auth: h });
+    if (!h) return new Response(JSON.stringify({ success:false,
+      error:'Ingia upya kisha jaribu tena.' }), { status:401 });
+    const jibu = window.__seed && window.__seed.deniArifaJibu;
+    if (jibu) return new Response(JSON.stringify(jibu), { status: jibu.success ? 200 : 400 });
+
+    const db = window.__db;
+    const d = (db.staff_debts || []).find(x => x.id === body.debt_id);
+    if (!d) return new Response(JSON.stringify({ success:false, error:'Deni halijapatikana.' }), { status:404 });
+    if (d.sms_at) return new Response(JSON.stringify({ success:true, tayari:true,
+      message:'SMS tayari imetumwa.' }), { status:200 });
+    const mtu = (db.users || []).find(x => x.id === d.user_id);
+    if (!mtu?.phone) return new Response(JSON.stringify({ success:true, hakuna_simu:true,
+      message:'Hana namba ya simu — hajaarifiwa.' }), { status:200 });
+    window.__api.sms = window.__api.sms || [];
+    window.__api.sms.push({ phone:mtu.phone, kind:'deni_jipya' });
+    d.sms_at = new Date().toISOString();
+    return new Response(JSON.stringify({ success:true, message:'SMS imetumwa.' }), { status:200 });
+  }
+
   if (u.includes('action=deni_lipa') || u.includes('action=deni_mkono')) {
     const mkono = u.includes('deni_mkono');
     window.__api.deni = window.__api.deni || [];

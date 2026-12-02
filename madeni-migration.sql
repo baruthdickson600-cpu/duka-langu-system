@@ -62,6 +62,10 @@ CREATE TABLE IF NOT EXISTS staff_debt_payments (
   paid_at       TIMESTAMPTZ
 );
 
+-- Alama ya SMS ya deni jipya: ikiwa imewekwa, haitumwi tena.
+-- Mhasibu akibofya mara mbili, mfanyakazi hapokei SMS mbili.
+ALTER TABLE staff_debts ADD COLUMN IF NOT EXISTS sms_at TIMESTAMPTZ;
+
 CREATE INDEX IF NOT EXISTS staff_debts_user_idx    ON staff_debts (user_id);
 CREATE INDEX IF NOT EXISTS staff_debts_status_idx  ON staff_debts (status);
 CREATE INDEX IF NOT EXISTS staff_debt_pay_debt_idx ON staff_debt_payments (debt_id);
