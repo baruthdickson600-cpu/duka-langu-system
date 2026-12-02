@@ -60,7 +60,7 @@ window.fetch = async (url, opt = {}) => {
   return _fetch(url, opt);
 };
 
-window.__db=__db; window.__cfg=__cfg;
+window.__db=__db; window.__cfg=__cfg; window.__log=__cfg.log;
 // Weka data ya jaribio KABLA ya React kuanza
 const seed=window.__seed;
 if(seed){
@@ -95,7 +95,7 @@ if(seed?.render==='risiti'){
       }
       createRoot(document.getElementById('root')).render(<AppProvider><Probe/></AppProvider>);
     });
-}else if(seed?.render==='tiketi'||seed?.render==='mgawanyo'||seed?.render==='wafanyakazi'||seed?.render==='wakaladash'||seed?.render==='watejawote'||seed?.render==='tiketibar2'){
+}else if(seed?.render==='tiketi'||seed?.render==='mgawanyo'||seed?.render==='wafanyakazi'||seed?.render==='wakaladash'||seed?.render==='watejawote'||seed?.render==='tiketibar2'||seed?.render==='wasifu'){
   // Kurasa za tiketi/wafanyakazi — zinahitaji AppContext halisi
   Promise.all([
     import('../src/context/AppContext'),
@@ -104,6 +104,7 @@ if(seed?.render==='risiti'){
       :seed.render==='wakaladash'?import('../src/pages/supervisor/AgentPages')
       :seed.render==='watejawote'?import('../src/pages/supervisor/WatejaWotePage')
       :seed.render==='tiketibar2'?import('../src/components/TiketiKaziBar')
+      :seed.render==='wasifu'?import('../src/pages/shared/WasifuPage')
       :import('../src/pages/admin/MgawanyoArifa'),
   ]).then(([{AppProvider,useApp},P])=>{
     function Probe(){

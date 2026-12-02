@@ -240,6 +240,44 @@ export const supabase = {
     CFG.log.push({ rpc:name, args });
     if (!CFG.rpcs.has(name))
       return { data:null, error:{ message:`Could not find the function public.${name}`, code:'PGRST202' } };
+    // ========================================================
+    // WASIFU WANGU — inaiga dl_wasifu_wangu / dl_wasifu_soma
+    //
+    // Muhimu: hizi ZINAPUUZA nguzo zisizoruhusiwa, kama
+    // function halisi. Ndiyo kiini cha jaribio: mtu asiweze
+    // kujipandisha cheo akiwa anajaza NIDA yake.
+    // ========================================================
+    if (name === 'dl_wasifu_soma'){
+      const u = DB.users.find(x => x.id === CFG.uid);
+      return { data: u ? { ...u } : null, error:null };
+    }
+    if (name === 'dl_wasifu_wangu'){
+      const u = DB.users.find(x => x.id === CFG.uid);
+      if (!u) return { data:{ ok:false, kosa:'Akaunti yako haipo kwenye mfumo.' }, error:null };
+      if (u.is_active === false)
+        return { data:{ ok:false, kosa:'Akaunti yako imezimwa. Wasiliana na msimamizi.' }, error:null };
+      const safi = s => String(s||'').replace(/[\s-]/g,'');
+      if (!String(args.p_name||'').trim())
+        return { data:{ ok:false, kosa:'Jina linahitajika.' }, error:null };
+      if (!/^(0\d{9}|255\d{9}|\+255\d{9})$/.test(safi(args.p_phone)))
+        return { data:{ ok:false, kosa:'Namba ya simu si sahihi.' }, error:null };
+      if (args.p_jinsia && !['ke','me'].includes(args.p_jinsia))
+        return { data:{ ok:false, kosa:'Jinsia si sahihi.' }, error:null };
+      const nida = safi(args.p_nida) || null;
+      if (nida && DB.users.some(x => x.id !== u.id && x.nida === nida))
+        return { data:{ ok:false,
+          kosa:'NIDA hii tayari imesajiliwa kwa mfanyakazi mwingine. Hakiki namba yako.' }, error:null };
+      const tupu = v => { const t = String(v??'').trim(); return t===''?null:t };
+      Object.assign(u, {
+        name: String(args.p_name).trim(), phone: safi(args.p_phone), nida,
+        tarehe_kuzaliwa: args.p_tarehe_kuzaliwa||null, jinsia: args.p_jinsia||null,
+        anwani: tupu(args.p_anwani), cheo_kazi: tupu(args.p_cheo_kazi),
+        tarehe_kuanza: args.p_tarehe_kuanza||null,
+        ndugu_jina: tupu(args.p_ndugu_jina), ndugu_simu: safi(args.p_ndugu_simu)||null,
+        maelezo: tupu(args.p_maelezo),
+      });
+      return { data:{ ok:true, mtu:{ ...u } }, error:null };
+    }
     if (name === 'dl_deduct_stock' || name === 'dl_restore_stock'){
       const p = DB.products.find(x => x.id === args.p_id);
       if (!p) return { data:null, error:null };

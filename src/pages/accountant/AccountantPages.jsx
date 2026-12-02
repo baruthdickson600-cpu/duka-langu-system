@@ -4,6 +4,7 @@ import {useApp} from '../../context/AppContext'
 import {usePaidTx,sumTx,txAmt,txMonth,CH_LABEL} from '../../hooks/usePaidTx'
 import {PageHead,GBtn,MonthIn,SumCard} from '../../components/Page';
 import {IC,Stat,Badge,Empty,Input,Sel,Btn,Modal} from '../../components/UI';
+import {WasifuUkumbusho} from '../shared/WasifuPage';
 
 const fmtDate=d=>d?new Date(d).toLocaleDateString('sw-TZ',{day:'numeric',month:'short',year:'numeric'}):'—';
 const fm=n=>`TZS ${(+n||0).toLocaleString()}`;
@@ -57,6 +58,8 @@ export function AccountantDashboard({onNav}){
   return <div className="page-enter">
     <h3 style={{fontSize:20,fontWeight:900,margin:'0 0 4px',color:'#0A6E47'}}>🧮 MUHASIBU — Dashboard</h3>
     <p style={{fontSize:12,color:'#5C6A62',margin:'0 0 16px'}}>{greet} • {new Date().toLocaleDateString('sw-TZ',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p>
+    <WasifuUkumbusho onNav={onNav}/>
+
     {/* F6: Smart Alerts */}
     {alerts.length>0&&<div style={{marginBottom:14}}>{alerts.map(a=><div key={a.id} style={{background:a.type==='danger'?'#FBECE9':a.type==='warning'?'#FFF8E6':'#EFF6FF',borderLeft:`4px solid ${a.type==='danger'?'#C2412D':a.type==='warning'?'#F2B705':'#3B82F6'}`,borderRadius:10,padding:'10px 14px',marginBottom:6,fontSize:12,color:'#17231D',display:'flex',justifyContent:'space-between',alignItems:'center'}}><span><b>{a.title}</b> — {a.message}</span><button onClick={async()=>{await supabase.from('smart_alerts').update({is_read:true}).eq('id',a.id);setAlerts(p=>p.filter(x=>x.id!==a.id))}} style={{background:'none',border:'none',color:'#9AA5A0',cursor:'pointer',fontSize:10}}>✕</button></div>)}</div>}
     {/* P&L Hero — mapato ya mwezi mbele, mengine chini */}

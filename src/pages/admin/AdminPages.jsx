@@ -2,6 +2,7 @@ import React,{useState,useEffect} from 'react';
 import { API_BASE, ombiLaAdmin } from '../../config/api';
 import { supabase } from '../../config/supabase';
 import TiketiKaziBar from '../../components/TiketiKaziBar';
+import {WasifuUkumbusho} from '../shared/WasifuPage';
 import {useApp} from '../../context/AppContext';
 import {IC,Input,Sel,Btn,Stat,Modal,Badge,Tabs,Empty,Area} from '../../components/UI';
 import {fmtMoney,fmtDate,isToday,isThisWeek,isThisMonth,exportToPDF} from '../../utils/helpers';
@@ -56,6 +57,9 @@ export function AdminDashboard({onNav}){
   return <div className="page-enter">
     <h3 style={{fontSize:20,fontWeight:900,margin:'0 0 4px',color:'#0A6E47'}}>🛡️ ADMIN — Dashboard</h3>
     <p style={{fontSize:12,color:'#5C6A62',margin:'0 0 16px'}}>{greet} • {new Date().toLocaleDateString('sw-TZ',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p>
+
+    {/* Taarifa zangu bado hazijakamilika */}
+    <WasifuUkumbusho onNav={onNav}/>
 
     {/* Tiketi za wateja — kitu cha kwanza, si kwenye side bar */}
     <TiketiKaziBar onNav={onNav}/>

@@ -3299,7 +3299,7 @@ export function AppProvider({children}){
   const _visibleReorder   = _isSeller ? [] : autoReorderList;
 
   return <Ctx.Provider value={{
-    user,loading,restoring,online,lang,setLang,currency,setCurrency,biz,bizId,businesses,
+    user,setUser,loading,restoring,online,lang,setLang,currency,setCurrency,biz,bizId,businesses,
     branches,activeBranch,setActiveBranch,
     // Branch-aware: pages zinapata data ya branch iliyochaguliwa (au zote kama hakuna)
     products:_visibleProducts,
