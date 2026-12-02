@@ -392,7 +392,16 @@ export function AppProvider({children}){
   const loadData=useCallback(async(uid,role,bid)=>{
     try{
       const sData=await safeSelect('system_settings');
-      if(sData.length){const s={};sData.forEach(r=>{s[r.key]=r.value});setSettings(prev=>({...prev,...s}))}
+      if(sData.length){
+        const s={};sData.forEach(r=>{s[r.key]=r.value});setSettings(prev=>({...prev,...s}));
+        // Splash inaonekana kabla ya mtandao kujibu, kwa hiyo
+        // mpangilio wa mapambo unawekwa akiba hapa ili upakiaji
+        // ujao uujue mara moja.
+        try{
+          if(s.sikukuu_mapambo)localStorage.setItem('sikukuu_mapambo',s.sikukuu_mapambo);
+          else localStorage.removeItem('sikukuu_mapambo');
+        }catch(_){}
+      }
       const bData=(await safeSelectYote('businesses',{order:{col:'created_at'}})).data;if(bData.length)setBiz(bData);
       const tData=(await safeSelectYote('tokens',{order:{col:'created_at'}})).data;if(tData.length)setTokens(tData);
       const pData=await safeSelect('promo_codes');if(pData.length)setPromos(pData);

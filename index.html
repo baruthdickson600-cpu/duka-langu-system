@@ -229,6 +229,58 @@
       100% { opacity: 0; }
     }
     
+    /* ============================================================
+       MAPAMBO YA SIKUKUU — kamba ya taa
+
+       Logo yenyewe HAIGUSWI. Haya ni tabaka la juu linalotokea
+       Desemba pekee, na linajizima lenyewe Januari.
+
+       Balbu ni div, si SVG. SVG yenye preserveAspectRatio="none"
+       inanyoosha duara likawa bapa kwenye skrini pana — kamba
+       inahitaji kunyooka, balbu hazihitaji.
+
+       Hazionekani kabisa mpaka <body> ipewe .sikukuu.
+       ============================================================ */
+    .kamba-taa { display: none; }
+    body.sikukuu .kamba-taa { display: block; }
+
+    .kamba-taa .waya {
+      position: absolute; top: 0; left: -6%;
+      width: 112%; height: 120px; z-index: 4; pointer-events: none;
+    }
+    .kamba-taa .balbu {
+      position: absolute; width: 13px; height: 13px; border-radius: 50%;
+      z-index: 5; pointer-events: none;
+      box-shadow: 0 0 10px 2px currentColor;
+      animation: taaWaka 2.6s ease-in-out infinite;
+    }
+    .kamba-taa .balbu::before {
+      content: ''; position: absolute; left: 50%; top: -5px;
+      width: 2px; height: 5px; margin-left: -1px;
+      background: rgba(255,255,255,0.5);
+    }
+    @keyframes taaWaka {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.28; }
+    }
+    /* Anayechukia mwendo asisumbuliwe */
+    @media (prefers-reduced-motion: reduce) {
+      .kamba-taa .balbu { animation: none; opacity: 0.95; }
+    }
+
+    /* Kwenye simu taa tisa zinasongamana. Tunaficha za katikati
+       ili zilizobaki zipumue, na kuingiza kamba ndani kidogo
+       ili balbu ya mwisho isikatwe na ukingo. */
+    @media (max-width: 600px) {
+      .kamba-taa .waya { left: 0; width: 100%; }
+      .kamba-taa .balbu:nth-child(3),
+      .kamba-taa .balbu:nth-child(5),
+      .kamba-taa .balbu:nth-child(7),
+      .kamba-taa .balbu:nth-child(9) { display: none; }
+      .kamba-taa .balbu:nth-child(10) { left: 88% !important; }
+      .kamba-taa .balbu:nth-child(2)  { left: 8%  !important; }
+    }
+
     /* Hide splash */
     #splash.hide {
       opacity: 0;
@@ -243,6 +295,23 @@
        PREMIUM SPLASH WITH REAL LOGO
        ============================================ -->
   <div id="splash">
+    <!-- Mapambo ya sikukuu — yanaonekana Desemba pekee -->
+    <div class="kamba-taa" aria-hidden="true">
+      <svg class="waya" viewBox="0 0 400 120" preserveAspectRatio="none">
+        <path d="M0 14 Q 100 72 200 40 T 400 18" stroke="rgba(255,255,255,.45)"
+              stroke-width="1.6" fill="none" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div class="balbu" style="left:5%;top:28px;background:#F2B705;color:#F2B705;animation-delay:0s"></div>
+      <div class="balbu" style="left:16%;top:46px;background:#C2412D;color:#C2412D;animation-delay:.35s"></div>
+      <div class="balbu" style="left:27%;top:60px;background:#FFF3C4;color:#FFF3C4;animation-delay:.7s"></div>
+      <div class="balbu" style="left:38%;top:66px;background:#F2B705;color:#F2B705;animation-delay:1.05s"></div>
+      <div class="balbu" style="left:49%;top:62px;background:#C2412D;color:#C2412D;animation-delay:1.4s"></div>
+      <div class="balbu" style="left:60%;top:52px;background:#FFF3C4;color:#FFF3C4;animation-delay:1.75s"></div>
+      <div class="balbu" style="left:71%;top:40px;background:#F2B705;color:#F2B705;animation-delay:2.1s"></div>
+      <div class="balbu" style="left:82%;top:30px;background:#C2412D;color:#C2412D;animation-delay:2.45s"></div>
+      <div class="balbu" style="left:93%;top:22px;background:#FFF3C4;color:#FFF3C4;animation-delay:2.8s"></div>
+    </div>
+
     <div class="splash-content">
       <div class="logo-ring">
         <div class="logo-card">
@@ -269,7 +338,42 @@
   </div>
   
   <div id="root"></div>
-  
+
+  <script>
+    // ============================================================
+    // MSIMU WA SIKUKUU
+    //
+    // Inaamuliwa HAPA, kabla React haijaanza, kwa sababu splash
+    // inaonekana kabla ya mtandao kujibu. Kusubiri database
+    // kungefanya taa zijitokeze ghafla baada ya sekunde moja.
+    //
+    // Mpangilio wa msimamizi (sikukuu_mapambo) unahifadhiwa
+    // kwenye localStorage na React. Hapa tunausoma tu.
+    //   'on'  = washa daima
+    //   'off' = zima daima
+    //   (tupu) = kwa tarehe: Desemba 1 hadi Januari 2
+    //
+    // Tarehe ni ya SAA ZA TANZANIA, si za kompyuta. Mtu akiwa
+    // safarini Desemba 31, taa zisizime siku moja kabla.
+    // ============================================================
+    (function () {
+      try {
+        var chaguo = '';
+        try { chaguo = localStorage.getItem('sikukuu_mapambo') || ''; } catch (e) {}
+        var washa;
+        if (chaguo === 'on') washa = true;
+        else if (chaguo === 'off') washa = false;
+        else {
+          var eat = new Date(Date.now() + 3 * 3600000);
+          var mwezi = eat.getUTCMonth();            // 0 = Januari
+          var siku = eat.getUTCDate();
+          washa = (mwezi === 11) || (mwezi === 0 && siku <= 2);
+        }
+        if (washa) document.body.classList.add('sikukuu');
+      } catch (e) { /* mapambo yasivunje mfumo kamwe */ }
+    })();
+  </script>
+
   <script type="module" src="/src/main.jsx"></script>
   
   <script>

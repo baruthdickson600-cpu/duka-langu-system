@@ -1463,6 +1463,69 @@ function EmailTestSection(){
   </div>;
 }
 
+// ============================================================
+// MAPAMBO YA SIKUKUU
+//
+// Chaguo tatu kwa makusudi. "Kwa tarehe" ndiyo ya kawaida —
+// mapambo yanajiwasha Desemba 1 na kujizima Januari 2 bila
+// mtu kukumbuka kuyazima.
+//
+// Thamani inahifadhiwa kwenye akiba ya kivinjari pia, kwa
+// sababu splash inaonekana kabla ya mtandao kujibu.
+// ============================================================
+function MapamboYaSikukuu({settings,updateSetting}){
+  const sasa=settings.sikukuu_mapambo||'auto';
+  const eat=new Date(Date.now()+3*3600000);
+  const niMsimu=eat.getUTCMonth()===11||(eat.getUTCMonth()===0&&eat.getUTCDate()<=2);
+  const zinaonekana=sasa==='on'||(sasa==='auto'&&niMsimu);
+
+  const weka=async(v)=>{
+    try{
+      if(v==='auto')localStorage.removeItem('sikukuu_mapambo');
+      else localStorage.setItem('sikukuu_mapambo',v);
+    }catch(_){}
+    await updateSetting('sikukuu_mapambo',v==='auto'?'':v);
+  };
+
+  const CHAGUO=[
+    {v:'auto',l:'Kwa tarehe',m:'Desemba 1 – Januari 2'},
+    {v:'on',l:'Washa daima',m:'Hata nje ya msimu'},
+    {v:'off',l:'Zima',m:'Hazitaonekana kabisa'},
+  ];
+
+  return <div className="card" style={{marginBottom:16}}>
+    <div style={{display:'flex',justifyContent:'space-between',gap:10,alignItems:'flex-start',flexWrap:'wrap'}}>
+      <div>
+        <h3 style={{fontSize:15,fontWeight:700,margin:'0 0 3px'}}>🎄 Mapambo ya Sikukuu</h3>
+        <p style={{fontSize:11.5,color:'#5C6A62',margin:0,lineHeight:1.6}}>
+          Kamba ya taa juu ya logo kwenye ukurasa wa kufungua
+        </p>
+      </div>
+      <span style={{flex:'none',fontSize:10.5,fontWeight:800,padding:'4px 11px',borderRadius:999,
+        background:zinaonekana?'#E6F2EC':'#F6F8F7',color:zinaonekana?'#0A6E47':'#9AA5A0'}}>
+        {zinaonekana?'ZINAONEKANA SASA':'HAZIONEKANI'}
+      </span>
+    </div>
+
+    <div style={{display:'flex',gap:7,marginTop:13,flexWrap:'wrap'}}>
+      {CHAGUO.map(c=>(
+        <button key={c.v} onClick={()=>weka(c.v)} style={{
+          flex:'1 1 150px',textAlign:'left',padding:'10px 13px',borderRadius:12,cursor:'pointer',
+          border:sasa===c.v?'2px solid #0A6E47':'1.5px solid #D6E2DB',
+          background:sasa===c.v?'#E6F2EC':'#fff'}}>
+          <div style={{fontSize:12.5,fontWeight:800,color:sasa===c.v?'#0A6E47':'#17231D'}}>{c.l}</div>
+          <div style={{fontSize:10.5,color:'#5C6A62',marginTop:2}}>{c.m}</div>
+        </button>
+      ))}
+    </div>
+
+    <div style={{fontSize:10.5,color:'#9AA5A0',marginTop:10,lineHeight:1.6}}>
+      Logo yenyewe haibadiliki. Mapambo ni tabaka la juu, na hayaongezi
+      ukubwa wa mfumo — ni CSS pekee.
+    </div>
+  </div>;
+}
+
 export function SettingsPage(){
   const{settings,updateSetting,broadcastUpdateEmail,businesses=[]}=useApp();
   const[updTitle,setUpdTitle]=React.useState('');
@@ -1488,6 +1551,10 @@ export function SettingsPage(){
       <Input label="Namba ya Malipo" value={settings.payment_number} onChange={e=>updateSetting('payment_number',e.target.value)}/>
       <Input label="Jina la Malipo" value={settings.payment_name} onChange={e=>updateSetting('payment_name',e.target.value)}/>
     </div>
+
+    {/* MAPAMBO YA SIKUKUU */}
+    <MapamboYaSikukuu settings={settings} updateSetting={updateSetting}/>
+
     {/* BRANCH CONTROL */}
     <div className="card" style={{marginBottom:16}}>
       <h3 style={{fontSize:15,fontWeight:700,margin:'0 0 12px'}}>🏪 Branch System</h3>
