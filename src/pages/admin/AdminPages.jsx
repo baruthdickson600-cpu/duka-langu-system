@@ -1464,6 +1464,79 @@ function EmailTestSection(){
 }
 
 // ============================================================
+// AFYA YA SERVER
+//
+// Kuwepo kwa ufunguo kwenye Vercel hakutoshi — thamani yake
+// inaweza kuwa ya anon iliyobandikwa mahali pabaya. Hapo API
+// inajiona ina mamlaka wakati haina, na kila kosa linaonekana
+// kama "data haipo".
+//
+// Kitufe hiki kinauliza server yenyewe, badala ya kubahatisha.
+// ============================================================
+function AfyaYaServer(){
+  const[jibu,setJibu]=useState(null);
+  const[busy,setBusy]=useState(false);
+
+  const angalia=async()=>{
+    setBusy(true);setJibu(null);
+    try{
+      let token='';
+      try{const{data}=await supabase.auth.getSession();token=data?.session?.access_token||''}catch(_){}
+      const r=await fetch(`${API_BASE}/api/payments?action=afya_ufunguo`,{
+        headers:token?{Authorization:'Bearer '+token}:{},
+      });
+      const d=await r.json().catch(()=>({}));
+      setJibu(r.ok?d:{success:false,error:d?.error||('Server imerudisha kosa '+r.status)});
+    }catch(e){setJibu({success:false,error:e.message})}
+    setBusy(false);
+  };
+
+  const sawa=jibu?.ni_sahihi;
+  return <div className="card" style={{marginBottom:16}}>
+    <div style={{display:'flex',justifyContent:'space-between',gap:10,alignItems:'flex-start',flexWrap:'wrap'}}>
+      <div>
+        <h3 style={{fontSize:15,fontWeight:700,margin:'0 0 3px'}}>🔧 Afya ya Server</h3>
+        <p style={{fontSize:11.5,color:'#5C6A62',margin:0,lineHeight:1.6}}>
+          Kagua kama ufunguo wa server una mamlaka sahihi
+        </p>
+      </div>
+      <Btn v="ghost" style={{flex:'none',padding:'8px 15px',fontSize:12.5}}
+        disabled={busy} onClick={angalia}>{busy?'Inakagua…':'Kagua sasa'}</Btn>
+    </div>
+
+    {jibu&&<div style={{marginTop:12,fontSize:12.5,lineHeight:1.8}}>
+      {jibu.success===false
+        ?<div style={{background:'#FBECE9',color:'#B91C1C',padding:'10px 13px',borderRadius:11,
+          fontWeight:600}}>{jibu.error}</div>
+        :<>
+          <div style={{background:sawa?'#E6F2EC':'#FBECE9',color:sawa?'#15803D':'#B91C1C',
+            padding:'10px 13px',borderRadius:11,fontWeight:700,marginBottom:9}}>
+            {sawa?'Ufunguo uko sawa':'Ufunguo SI sahihi'} — cheo chake ni{' '}
+            <code style={{fontFamily:'ui-monospace,Menlo,monospace'}}>{jibu.cheo_cha_ufunguo}</code>
+          </div>
+          <Mstari lab="Umewekwa Vercel" v={jibu.ufunguo_umewekwa?'ndiyo':'HAPANA'}/>
+          <Mstari lab="Kusoma staff_debts"
+            v={jibu.staff_debts?.ok?`sawa (${jibu.staff_debts.idadi})`:`IMESHINDWA — ${jibu.staff_debts?.kosa||''}`}
+            bad={!jibu.staff_debts?.ok}/>
+          <Mstari lab="Kusoma users"
+            v={jibu.users?.ok?`sawa (${jibu.users.idadi})`:`IMESHINDWA — ${jibu.users?.kosa||''}`}
+            bad={!jibu.users?.ok}/>
+          <div style={{fontSize:11.5,color:'#5C6A62',marginTop:8,lineHeight:1.65}}>{jibu.ushauri}</div>
+        </>}
+    </div>}
+  </div>;
+}
+
+const Mstari=({lab,v,bad})=>(
+  <div style={{display:'flex',justifyContent:'space-between',gap:12,padding:'4px 0',
+    borderBottom:'1px solid #F6F8F7'}}>
+    <span style={{color:'#5C6A62'}}>{lab}</span>
+    <span style={{fontWeight:700,color:bad?'#C2412D':'#17231D',textAlign:'right',
+      maxWidth:'62%',wordBreak:'break-word'}}>{v}</span>
+  </div>
+);
+
+// ============================================================
 // MAPAMBO YA SIKUKUU
 //
 // Chaguo tatu kwa makusudi. "Kwa tarehe" ndiyo ya kawaida —
@@ -1554,6 +1627,9 @@ export function SettingsPage(){
 
     {/* MAPAMBO YA SIKUKUU */}
     <MapamboYaSikukuu settings={settings} updateSetting={updateSetting}/>
+
+    {/* AFYA YA SERVER */}
+    <AfyaYaServer/>
 
     {/* BRANCH CONTROL */}
     <div className="card" style={{marginBottom:16}}>

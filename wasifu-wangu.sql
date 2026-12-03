@@ -40,6 +40,8 @@ DECLARE
   v_id   UUID := auth.uid();
   v_hai  BOOLEAN;
   v_out  JSONB;
+  v_simu TEXT;
+  v_ndg  TEXT;
 BEGIN
   IF v_id IS NULL THEN
     RETURN jsonb_build_object('ok', false, 'kosa', 'Hujaingia mfumoni.');
@@ -57,8 +59,19 @@ BEGIN
   IF btrim(COALESCE(p_name, '')) = '' THEN
     RETURN jsonb_build_object('ok', false, 'kosa', 'Jina linahitajika.');
   END IF;
-  IF regexp_replace(COALESCE(p_phone, ''), '[\s-]', '', 'g')
-     !~ '^(0[0-9]{9}|255[0-9]{9}|\+255[0-9]{9})$' THEN
+  -- Ukaguzi wa simu bila regex yenye nanga ya mwisho.
+  --
+  -- Hapo awali hapa kulikuwa na nanga ya mwisho ya regex. Alama
+  -- ile ya dola ndani ya maandishi ilikuwa inachanganya SQL
+  -- Editor ya Supabase: iliidhani ni mwisho wa block, ikalalamika
+  -- "unterminated dollar-quoted string". Ukaguzi huu unafanya
+  -- kazi ile ile bila kutumia alama ya dola wala mkwaju.
+  v_simu := regexp_replace(COALESCE(p_phone, ''), '[^0-9+]', '', 'g');
+  IF NOT (
+       (length(v_simu) = 10 AND left(v_simu, 1) = '0')
+    OR (length(v_simu) = 12 AND left(v_simu, 3) = '255')
+    OR (length(v_simu) = 13 AND left(v_simu, 4) = '+255')
+  ) THEN
     RETURN jsonb_build_object('ok', false, 'kosa', 'Namba ya simu si sahihi.');
   END IF;
   IF p_jinsia IS NOT NULL AND p_jinsia NOT IN ('ke','me') THEN
@@ -74,11 +87,13 @@ BEGIN
       'NIDA hii tayari imesajiliwa kwa mfanyakazi mwingine. Hakiki namba yako.');
   END IF;
 
+  v_ndg := NULLIF(regexp_replace(COALESCE(p_ndugu_simu, ''), '[^0-9+]', '', 'g'), '');
+
   -- Nguzo hizi PEKEE. role, is_active, promo_code, business_id,
   -- email na commission_rate haziguswi kwa makusudi.
   UPDATE users SET
     name            = btrim(p_name),
-    phone           = regexp_replace(p_phone, '[\s-]', '', 'g'),
+    phone           = v_simu,
     nida            = NULLIF(regexp_replace(COALESCE(p_nida,''), '[\s-]', '', 'g'), ''),
     tarehe_kuzaliwa = p_tarehe_kuzaliwa,
     jinsia          = p_jinsia,
@@ -86,7 +101,7 @@ BEGIN
     cheo_kazi       = NULLIF(btrim(COALESCE(p_cheo_kazi,'')), ''),
     tarehe_kuanza   = p_tarehe_kuanza,
     ndugu_jina      = NULLIF(btrim(COALESCE(p_ndugu_jina,'')), ''),
-    ndugu_simu      = NULLIF(regexp_replace(COALESCE(p_ndugu_simu,''), '[\s-]', '', 'g'), ''),
+    ndugu_simu      = v_ndg,
     maelezo         = NULLIF(btrim(COALESCE(p_maelezo,'')), '')
   WHERE id = v_id;
 

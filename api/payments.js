@@ -1050,6 +1050,59 @@ export default async function handler(req, res) {
     // Pia inaandika kwenye arifa_kazi_log ili ukumbusho wa
     // asubuhi usimtumie SMS ya pili siku ile ile.
     // ============================================================
+    // ============================================================
+    // UCHUNGUZI WA UFUNGUO
+    //
+    // Kuwepo kwa SUPABASE_SERVICE_ROLE_KEY kwenye Vercel
+    // HAKUTOSHI — thamani yake inaweza kuwa ufunguo wa anon
+    // uliobandikwa mahali pabaya. Hapo API inajiona ina mamlaka
+    // wakati haina, na kila kosa linaonekana kama "data haipo".
+    //
+    // Hii inasoma cheo kilichomo NDANI ya ufunguo (si ufunguo
+    // wenyewe) na kujaribu kusoma jedwali linalolindwa.
+    // Hairudishi siri yoyote.
+    // ============================================================
+    if (action === 'afya_ufunguo') {
+      const mimi = await mwombaji(supabase, req);
+      const niMsimamizi = mimi && ['admin', 'accountant'].includes(mimi.role);
+      const niCron = process.env.CRON_SECRET &&
+        req.headers['authorization'] === `Bearer ${process.env.CRON_SECRET}`;
+      if (!niMsimamizi && !niCron)
+        return res.status(403).json({ success: false, error: 'Msimamizi pekee.' });
+
+      // Cheo kilichomo ndani ya JWT (sehemu ya kati ya ufunguo)
+      let cheoChaUfunguo = 'haijulikani';
+      try {
+        const sehemu = String(SERVICE_KEY || '').split('.');
+        if (sehemu.length === 3) {
+          const p = JSON.parse(Buffer.from(sehemu[1], 'base64').toString('utf8'));
+          cheoChaUfunguo = p.role || 'hakina cheo';
+        } else if (String(SERVICE_KEY || '').startsWith('sb_secret_')) {
+          cheoChaUfunguo = 'sb_secret (mpya)';
+        } else if (String(SERVICE_KEY || '').startsWith('sb_publishable_')) {
+          cheoChaUfunguo = 'sb_publishable (YA HADHARANI — si sahihi)';
+        }
+      } catch { /* ufunguo usiosomeka */ }
+
+      const jaribu = async (t) => {
+        const { error, count } = await supabase.from(t)
+          .select('id', { count: 'exact', head: true });
+        return error ? { ok: false, kosa: error.message, code: error.code } : { ok: true, idadi: count };
+      };
+
+      return res.status(200).json({
+        success: true,
+        ufunguo_umewekwa: NI_SERVICE,
+        cheo_cha_ufunguo: cheoChaUfunguo,
+        ni_sahihi: cheoChaUfunguo === 'service_role' || cheoChaUfunguo === 'sb_secret (mpya)',
+        staff_debts: await jaribu('staff_debts'),
+        users: await jaribu('users'),
+        ushauri: cheoChaUfunguo === 'anon'
+          ? 'Ufunguo uliowekwa ni wa ANON, si service_role. Badilisha thamani yake kwenye Vercel.'
+          : 'Ufunguo unaonekana sawa.',
+      });
+    }
+
     if (action === 'deni_arifa' && req.method === 'POST') {
       const body = parseJSON(await readRawBody(req));
       const { debt_id } = body;
@@ -1060,13 +1113,23 @@ export default async function handler(req, res) {
       if (!['accountant', 'admin'].includes(mimi.role))
         return res.status(403).json({ success: false, error: 'Mhasibu au msimamizi pekee.' });
 
-      const { data: deni } = await supabase.from('staff_debts')
+      // Kosa la kusoma LAZIMA lisemwe. Likifichwa, kinga
+      // inayozuia kusoma inaonekana kama "deni halipo" — na mtu
+      // anatafuta tatizo mahali pasipo na tatizo.
+      const { data: deni, error: dErr } = await supabase.from('staff_debts')
         .select('*').eq('id', debt_id).maybeSingle();
-      if (!deni) return res.status(404).json({ success: false, error: 'Deni halijapatikana.' });
+      if (dErr) return res.status(500).json({ success: false,
+        error: 'Server imeshindwa kusoma deni: ' + kosaLaDb(dErr) });
+      if (!deni) return res.status(404).json({ success: false,
+        error: NI_SERVICE
+          ? 'Deni halijapatikana.'
+          : 'Server haioni deni hili. ' + ONYO_UFUNGUO });
       if (deni.sms_at) return res.status(200).json({ success: true, tayari: true, message: 'SMS tayari imetumwa.' });
 
-      const { data: mtu } = await supabase.from('users')
+      const { data: mtu, error: uErr } = await supabase.from('users')
         .select('id,name,phone,is_active').eq('id', deni.user_id).maybeSingle();
+      if (uErr) return res.status(500).json({ success: false,
+        error: 'Server imeshindwa kusoma mfanyakazi: ' + kosaLaDb(uErr) });
       if (!mtu?.phone)
         return res.status(200).json({ success: true, hakuna_simu: true,
           message: `${mtu?.name || 'Mfanyakazi'} hana namba ya simu — hajaarifiwa.` });
@@ -1117,9 +1180,12 @@ export default async function handler(req, res) {
       const mimi = await mwombaji(supabase, req);
       if (!mimi) return res.status(401).json({ success: false, error: 'Ingia upya kisha jaribu tena.' });
 
-      const { data: deni } = await supabase.from('staff_debts_view')
+      const { data: deni, error: dErr } = await supabase.from('staff_debts_view')
         .select('*').eq('id', debt_id).maybeSingle();
-      if (!deni) return res.status(404).json({ success: false, error: 'Deni halijapatikana.' });
+      if (dErr) return res.status(500).json({ success: false,
+        error: 'Server imeshindwa kusoma deni: ' + kosaLaDb(dErr) });
+      if (!deni) return res.status(404).json({ success: false,
+        error: NI_SERVICE ? 'Deni halijapatikana.' : 'Server haioni deni hili. ' + ONYO_UFUNGUO });
       if (deni.user_id !== mimi.id)
         return res.status(403).json({ success: false, error: 'Hili si deni lako.' });
       if (deni.status === 'cancelled')
@@ -1204,9 +1270,12 @@ export default async function handler(req, res) {
       if (!['accountant', 'admin'].includes(mimi.role))
         return res.status(403).json({ success: false, error: 'Mhasibu au msimamizi pekee.' });
 
-      const { data: deni } = await supabase.from('staff_debts_view')
+      const { data: deni, error: dErr } = await supabase.from('staff_debts_view')
         .select('*').eq('id', debt_id).maybeSingle();
-      if (!deni) return res.status(404).json({ success: false, error: 'Deni halijapatikana.' });
+      if (dErr) return res.status(500).json({ success: false,
+        error: 'Server imeshindwa kusoma deni: ' + kosaLaDb(dErr) });
+      if (!deni) return res.status(404).json({ success: false,
+        error: NI_SERVICE ? 'Deni halijapatikana.' : 'Server haioni deni hili. ' + ONYO_UFUNGUO });
       if (deni.status === 'cancelled')
         return res.status(400).json({ success: false, error: 'Deni hili limefutwa.' });
 
