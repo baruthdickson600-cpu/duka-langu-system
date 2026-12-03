@@ -1515,6 +1515,11 @@ function AfyaYaServer(){
             <code style={{fontFamily:'ui-monospace,Menlo,monospace'}}>{jibu.cheo_cha_ufunguo}</code>
           </div>
           <Mstari lab="Umewekwa Vercel" v={jibu.ufunguo_umewekwa?'ndiyo':'HAPANA'}/>
+          <Mstari lab="Server inakuona kama" v={jibu.unaonekana_kama}
+            bad={!['admin','accountant'].includes(jibu.unaonekana_kama)}/>
+          <Mstari lab="Safu yako imesomeka" v={jibu.safu_yako_imesomeka?'ndiyo':'HAPANA'}
+            bad={!jibu.safu_yako_imesomeka}/>
+          {jibu.kosa_la_safu_yako&&<Mstari lab="Kosa la kusoma users" v={jibu.kosa_la_safu_yako} bad/>}
           <Mstari lab="Kusoma staff_debts"
             v={jibu.staff_debts?.ok?`sawa (${jibu.staff_debts.idadi})`:`IMESHINDWA — ${jibu.staff_debts?.kosa||''}`}
             bad={!jibu.staff_debts?.ok}/>

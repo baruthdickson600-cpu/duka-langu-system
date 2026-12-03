@@ -31,6 +31,8 @@ const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SU
 // zote, anon inazuiwa nazo. Ikiwa haijawekwa, API inajiona kuwa na
 // mamlaka wakati haina — na kinga yoyote tunayoandika haifanyi kazi.
 const NI_SERVICE = !!process.env.SUPABASE_SERVICE_ROLE_KEY;
+const ADMIN_EMAIL = (process.env.VITE_ADMIN_EMAIL || process.env.ADMIN_EMAIL || '')
+  .toLowerCase().trim();
 const ONYO_UFUNGUO = 'SUPABASE_SERVICE_ROLE_KEY haijawekwa kwenye Vercel — API inafanya kazi kama anon. Weka ufunguo huo kisha deploy upya.';
 
 // Kosa la RLS lisionekane kama tatizo la jedwali wakati ni la ufunguo
@@ -486,14 +488,27 @@ async function mwombaji(supabase, req) {
     const { data, error } = await supabase.auth.getUser(token);
     if (error || !data?.user) return null;
     const au = data.user;
-    const { data: row } = await supabase.from('users')
+    const { data: row, error: rErr } = await supabase.from('users')
       .select('id,name,email,role,is_active').eq('id', au.id).maybeSingle();
     if (row && row.is_active === false) return null;
+
+    const email = (au.email || row?.email || '').toLowerCase().trim();
+
+    // Msimamizi anatambulika kwa barua pepe pia, si kwa safu ya
+    // users pekee. Kusoma users kukishindwa — mfano ufunguo wa
+    // server ukiwa si sahihi — msimamizi angefungiwa nje ya
+    // vitendo vyake vyote, pamoja na kile cha kuchunguza tatizo
+    // lenyewe.
+    const niAdminKwaBarua = ADMIN_EMAIL && email === ADMIN_EMAIL;
+
     return {
       id: au.id,
-      email: (au.email || row?.email || '').toLowerCase().trim(),
+      email,
       name: row?.name || null,
-      role: String(row?.role || '').trim().toLowerCase(),
+      role: niAdminKwaBarua ? 'admin' : String(row?.role || '').trim().toLowerCase(),
+      // Kweli ikiwa hatukuweza kusoma safu yake kabisa
+      safu_imeshindikana: !!rErr || (!row && !niAdminKwaBarua),
+      kosa_la_safu: rErr?.message || null,
     };
   } catch { return null; }
 }
@@ -1063,12 +1078,24 @@ export default async function handler(req, res) {
     // Hairudishi siri yoyote.
     // ============================================================
     if (action === 'afya_ufunguo') {
+      // Uchunguzi hauwezi kutegemea kitu kinachochunguzwa.
+      // Kuthibitisha kwa token PEKEE — si kwa kusoma jedwali la
+      // users, kwa sababu kusoma huko ndiko kunakoweza kuwa
+      // kumevunjika. Mwanzoni kadi hii ilijifungia yenyewe nje.
+      const h = req.headers?.authorization || req.headers?.Authorization || '';
+      const token = String(h).replace(/^Bearer\s+/i, '').trim();
+      const niCron = process.env.CRON_SECRET && token === process.env.CRON_SECRET;
+
+      let ameingia = false, baruaYake = '';
+      if (token && !niCron) {
+        const { data: au } = await supabase.auth.getUser(token);
+        if (au?.user) { ameingia = true; baruaYake = (au.user.email || '').toLowerCase().trim(); }
+      }
+      if (!ameingia && !niCron)
+        return res.status(401).json({ success: false,
+          error: 'Ingia mfumoni kwanza, kisha jaribu tena.' });
+
       const mimi = await mwombaji(supabase, req);
-      const niMsimamizi = mimi && ['admin', 'accountant'].includes(mimi.role);
-      const niCron = process.env.CRON_SECRET &&
-        req.headers['authorization'] === `Bearer ${process.env.CRON_SECRET}`;
-      if (!niMsimamizi && !niCron)
-        return res.status(403).json({ success: false, error: 'Msimamizi pekee.' });
 
       // Cheo kilichomo ndani ya JWT (sehemu ya kati ya ufunguo)
       let cheoChaUfunguo = 'haijulikani';
@@ -1095,11 +1122,18 @@ export default async function handler(req, res) {
         ufunguo_umewekwa: NI_SERVICE,
         cheo_cha_ufunguo: cheoChaUfunguo,
         ni_sahihi: cheoChaUfunguo === 'service_role' || cheoChaUfunguo === 'sb_secret (mpya)',
+        barua_yako: baruaYake || '(cron)',
+        unaonekana_kama: mimi?.role || '(server haikuweza kusoma cheo chako)',
+        safu_yako_imesomeka: mimi ? !mimi.safu_imeshindikana : false,
+        kosa_la_safu_yako: mimi?.kosa_la_safu || null,
+        admin_email_imewekwa: !!ADMIN_EMAIL,
         staff_debts: await jaribu('staff_debts'),
         users: await jaribu('users'),
         ushauri: cheoChaUfunguo === 'anon'
-          ? 'Ufunguo uliowekwa ni wa ANON, si service_role. Badilisha thamani yake kwenye Vercel.'
-          : 'Ufunguo unaonekana sawa.',
+          ? 'Ufunguo uliowekwa ni wa ANON, si service_role. Badilisha thamani yake kwenye Vercel, kisha Redeploy.'
+          : cheoChaUfunguo === 'haijulikani'
+            ? 'Ufunguo haueleweki. Hakiki umenakili ufunguo mzima wa service_role.'
+            : 'Ufunguo unaonekana sawa.',
       });
     }
 
