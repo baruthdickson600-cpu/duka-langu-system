@@ -15,7 +15,9 @@ const sortProducts=(arr)=>[...arr].sort((a,b)=>(a.name||'').toLowerCase().locale
 const nowISO=()=>new Date().toISOString();
 const todayStr=()=>localDateStr(new Date()); // tarehe ya ndani (EAT), si UTC
 const ADMIN_EMAIL='baruthdickson600@gmail.com';
-const ADMIN_PASS='baruth@500';
+// HAKUNA NENOSIRI HAPA. Admin anaingia kwa Supabase Auth kama kila mtu.
+// Kila kinachoandikwa kwenye faili hii kinasafirishwa kwenda kwa kivinjari
+// cha kila mtu anayefungua tovuti — nenosiri lililoandikwa hapa huwa wazi.
 
 // opts.noReturn: muuzaji hana ruhusa ya KUONA mauzo/oda (RLS), kwa hiyo
 // .select() baada ya insert inakataliwa. Bila kurudisha row, inafanya kazi.
@@ -616,21 +618,14 @@ export function AppProvider({children}){
   const login=useCallback(async(email,password)=>{
     setLoading(true);
     try{
-      // Admin: jaribu Supabase Auth KWANZA (apate session ili RLS imruhusu ku-update)
-      if(email===ADMIN_EMAIL&&password===ADMIN_PASS){
-        // Jaribu kupata Supabase session ya admin
-        try{
-          const{error:authErr}=await supabase.auth.signInWithPassword({email,password});
-          // Hata kama Supabase password ni tofauti, admin bado anaingia (hardcoded)
-        }catch(_){}
-        const u={id:'00000000-0000-0000-0000-000000000001',email,name:'Duka Langu Admin',role:'admin'};
-        setUser(u);
-        await loadData(u.id,'admin',null);
-        setLoading(false);
-        return null;
-      }
-
-      // Login kwa Supabase Auth
+      // Login kwa Supabase Auth — admin na wengine wote njia moja.
+      //
+      // Zamani admin alikuwa na njia ya pekee: nenosiri lililoandikwa
+      // kwenye msimbo, na kitambulisho cha kubuni
+      // (00000000-...-0001). Hiyo ilizalisha "session" isiyo halisi:
+      // hakuna tokeni, auth.uid() ni tupu, kinga (RLS) inazuia kila
+      // kitu, na seva haiwezi kusoma madeni wala kutuma SMS.
+      // Sasa anaingia kwa Supabase Auth na kupata session halisi.
       const{data,error}=await supabase.auth.signInWithPassword({email,password});
       if(error){
         console.error('[LOGIN ERROR]',error.status, error.message, error);
