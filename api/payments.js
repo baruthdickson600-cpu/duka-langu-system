@@ -28,12 +28,32 @@ const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SU
 
 // Je tunatumia ufunguo wa service_role kweli, au tumeshuka kwenye
 // ufunguo wa anon? Tofauti hii ni kubwa: service_role inapita RLS
-// zote, anon inazuiwa nazo. Ikiwa haijawekwa, API inajiona kuwa na
-// mamlaka wakati haina — na kinga yoyote tunayoandika haifanyi kazi.
-const NI_SERVICE = !!process.env.SUPABASE_SERVICE_ROLE_KEY;
+// zote, anon inazuiwa nazo.
+//
+// MUHIMU: hatuangalii tu kama kigezo KIPO. Kigezo kinaweza kuwepo
+// na kikabeba ufunguo wa anon — ndivyo ilivyokuwa kwenye mfumo huu,
+// na kila ombi lilirudisha "Deni halijapatikana" wakati tatizo
+// lilikuwa ufunguo, si deni. Tunasoma CHEO kilichomo ndani yake.
+function cheoChaUfunguo(k) {
+  const s = String(k || '');
+  if (!s) return 'hakuna';
+  if (s.startsWith('sb_secret_')) return 'service_role';
+  if (s.startsWith('sb_publishable_')) return 'anon';
+  const sehemu = s.split('.');
+  if (sehemu.length !== 3) return 'haijulikani';
+  try {
+    const p = JSON.parse(Buffer.from(
+      sehemu[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+    return String(p.role || 'haijulikani');
+  } catch { return 'haijulikani'; }
+}
+const CHEO_UFUNGUO = cheoChaUfunguo(SERVICE_KEY);
+const NI_SERVICE = CHEO_UFUNGUO === 'service_role';
 const ADMIN_EMAIL = (process.env.VITE_ADMIN_EMAIL || process.env.ADMIN_EMAIL || '')
   .toLowerCase().trim();
-const ONYO_UFUNGUO = 'SUPABASE_SERVICE_ROLE_KEY haijawekwa kwenye Vercel — API inafanya kazi kama anon. Weka ufunguo huo kisha deploy upya.';
+const ONYO_UFUNGUO = CHEO_UFUNGUO === 'hakuna'
+  ? 'SUPABASE_SERVICE_ROLE_KEY haijawekwa kwenye Vercel. Iweke, kisha deploy upya.'
+  : `SUPABASE_SERVICE_ROLE_KEY kwenye Vercel ina ufunguo wa "${CHEO_UFUNGUO}", si service_role. Badilisha thamani yake, kisha deploy upya.`;
 
 // Kosa la RLS lisionekane kama tatizo la jedwali wakati ni la ufunguo
 function kosaLaDb(e) {
@@ -1097,19 +1117,9 @@ export default async function handler(req, res) {
 
       const mimi = await mwombaji(supabase, req);
 
-      // Cheo kilichomo ndani ya JWT (sehemu ya kati ya ufunguo)
-      let cheoChaUfunguo = 'haijulikani';
-      try {
-        const sehemu = String(SERVICE_KEY || '').split('.');
-        if (sehemu.length === 3) {
-          const p = JSON.parse(Buffer.from(sehemu[1], 'base64').toString('utf8'));
-          cheoChaUfunguo = p.role || 'hakina cheo';
-        } else if (String(SERVICE_KEY || '').startsWith('sb_secret_')) {
-          cheoChaUfunguo = 'sb_secret (mpya)';
-        } else if (String(SERVICE_KEY || '').startsWith('sb_publishable_')) {
-          cheoChaUfunguo = 'sb_publishable (YA HADHARANI — si sahihi)';
-        }
-      } catch { /* ufunguo usiosomeka */ }
+      // Cheo kinatoka kwenye kipimo kimoja kinachotumika na API nzima
+      // (CHEO_UFUNGUO juu). Kisiwe na nakala mbili zinazoweza kutofautiana.
+      const cheoUf = CHEO_UFUNGUO;
 
       const jaribu = async (t) => {
         const { error, count } = await supabase.from(t)
@@ -1119,9 +1129,9 @@ export default async function handler(req, res) {
 
       return res.status(200).json({
         success: true,
-        ufunguo_umewekwa: NI_SERVICE,
-        cheo_cha_ufunguo: cheoChaUfunguo,
-        ni_sahihi: cheoChaUfunguo === 'service_role' || cheoChaUfunguo === 'sb_secret (mpya)',
+        ufunguo_umewekwa: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
+        cheo_cha_ufunguo: cheoUf,
+        ni_sahihi: NI_SERVICE,
         barua_yako: baruaYake || '(cron)',
         unaonekana_kama: mimi?.role || '(server haikuweza kusoma cheo chako)',
         safu_yako_imesomeka: mimi ? !mimi.safu_imeshindikana : false,
@@ -1129,11 +1139,13 @@ export default async function handler(req, res) {
         admin_email_imewekwa: !!ADMIN_EMAIL,
         staff_debts: await jaribu('staff_debts'),
         users: await jaribu('users'),
-        ushauri: cheoChaUfunguo === 'anon'
-          ? 'Ufunguo uliowekwa ni wa ANON, si service_role. Badilisha thamani yake kwenye Vercel, kisha Redeploy.'
-          : cheoChaUfunguo === 'haijulikani'
-            ? 'Ufunguo haueleweki. Hakiki umenakili ufunguo mzima wa service_role.'
-            : 'Ufunguo unaonekana sawa.',
+        ushauri: NI_SERVICE
+          ? 'Ufunguo unaonekana sawa.'
+          : cheoUf === 'hakuna'
+            ? 'Hakuna ufunguo. Weka SUPABASE_SERVICE_ROLE_KEY kwenye Vercel, kisha Redeploy.'
+            : cheoUf === 'haijulikani'
+              ? 'Ufunguo haueleweki. Hakiki umenakili ufunguo mzima wa service_role.'
+              : `Ufunguo uliowekwa ni wa ${cheoUf.toUpperCase()}, si service_role. Badilisha thamani yake kwenye Vercel, kisha Redeploy.`,
       });
     }
 

@@ -20,6 +20,9 @@ window.fetch = async (url, opt = {}) => {
   }
   if (u.includes('/api/send-sms')) {
     try { window.__api.sms.push(JSON.parse(opt.body || '{}')); } catch (_) {}
+    // smsJibu: inaruhusu jaribio kuiga Beem ikikataa
+    const jibu = window.__seed && window.__seed.smsJibu;
+    if (jibu) return new Response(JSON.stringify(jibu), { status: jibu.success ? 200 : 400 });
     return new Response(JSON.stringify({ success: true }), { status: 200 });
   }
   // ========================================================

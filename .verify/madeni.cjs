@@ -274,7 +274,7 @@ const andika=(p,lab,v)=>p.evaluate(({lab,v})=>{
     }));
 
   // ===== SMS YA DENI JIPYA — ombi la Baruth =====
-  m.push(await run('13. deni jipya: SMS inatumwa na server, si kivinjari',
+  m.push(await run('13. deni jipya: SMS inatumwa njia ya kawaida (/api/send-sms)',
     mbegu({madeni:[],malipo:[]}),async p=>{
       if(!await bonyeza(p,'Andika deni'))return{bad:'hakuna kitufe cha kuandika'};
       await p.waitForTimeout(400);
@@ -292,12 +292,18 @@ const andika=(p,lab,v)=>p.evaluate(({lab,v})=>{
         maandishi:document.body.innerText,
         deni:(window.__db.staff_debts||[])[0]||null,
       }));
-      if(!r.arifa.length)return{bad:'server haikuombwa kutuma SMS'};
-      if(!/^Bearer tok-/.test(r.arifa[0].auth))return{bad:'token haijatumwa'};
-      if(!r.sms.some(x=>x.phone==='0614434511'))
-        return{bad:'SMS haijaenda kwa mdaiwa: '+JSON.stringify(r.sms)};
+      // Hatua ya ziada ya server kusoma deni upya imeondolewa.
+      // Ikirudi, jaribio hili litashindwa — ndiyo lengo lake.
+      if(r.arifa.length)
+        return{bad:'bado inapitia server kusoma deni upya (deni_arifa)'};
+      const ujumbe=r.sms.find(x=>x.phone==='0614434511');
+      if(!ujumbe)return{bad:'SMS haijaenda kwa mdaiwa: '+JSON.stringify(r.sms)};
+      if(!/450,?000/.test(ujumbe.message||''))
+        return{bad:'kiasi hakipo kwenye SMS: '+(ujumbe.message||'')};
+      if(!/Mkopo wa pikipiki/.test(ujumbe.message||''))
+        return{bad:'kichwa cha deni hakipo kwenye SMS: '+(ujumbe.message||'')};
       if(!/SMS imetumwa/.test(r.maandishi))return{bad:'mhasibu hajaambiwa SMS imetumwa'};
-      if(!r.deni?.sms_at)return{bad:'alama ya sms_at haijawekwa — SMS itarudiwa'};
+      if(!r.deni)return{bad:'deni halijahifadhiwa'};
       return{};
     }));
 
@@ -324,7 +330,7 @@ const andika=(p,lab,v)=>p.evaluate(({lab,v})=>{
 
   m.push(await run('15. SMS ikishindwa, mhasibu anaambiwa wazi',
     mbegu({madeni:[],malipo:[],
-      extra:{deniArifaJibu:{success:false,error:'Bando la SMS limeisha.'}}}),async p=>{
+      extra:{smsJibu:{success:false,error:'Bando la SMS limeisha.'}}}),async p=>{
       await bonyeza(p,'Andika deni');
       await p.waitForTimeout(400);
       await andika(p,'Mfanyakazi',AG);

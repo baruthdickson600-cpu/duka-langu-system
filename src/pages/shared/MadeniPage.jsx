@@ -6,7 +6,7 @@ import {API_BASE} from '../../config/api';
 import {fmtMoney} from '../../utils/helpers';
 import {
   haliLab,haliRangi,haliIkoni,sikuZaKuchelewa,
-  anawezaKuandika,anawezaKufuta,sababuYaKutofuta,
+  anawezaKuandika,anawezaKufuta,sababuYaKutofuta,smsDeniJipya,
 } from '../../utils/madeni';
 import {CHEO_ZA_KAZI,cheoCha,cheoLab} from '../../utils/wafanyakazi';
 
@@ -28,6 +28,30 @@ import {CHEO_ZA_KAZI,cheoCha,cheoLab} from '../../utils/wafanyakazi';
 
 const G1='#0A6E47',G2='#06502F',INK='#17231D',MUT='#5C6A62',LINE='#D6E2DB';
 const NYEKUNDU='#C2412D',MANJANO='#B45309';
+
+// ============================================================
+// SMS — njia ileile inayotumika kwa SMS zote za mfumo:
+// POST /api/send-sms moja kwa moja, ujumbe umeandaliwa hapa.
+//
+// Hapo awali tulipitisha kwa /api/payments ili SEVA isome deni
+// upya kwenye database kabla ya kutuma. Hatua hiyo ya ziada
+// ndiyo iliyokuwa inakwama ("Deni halijapatikana") — seva
+// haikuweza kusoma safu iliyokuwa imeandikwa sekunde moja
+// iliyopita. Data yote inayohitajika ipo hapa tayari, kwa hiyo
+// hatua hiyo haikuwa na faida yoyote.
+// ============================================================
+async function tumaSms(phone,message){
+  if(!phone)return{ok:false,error:'Hakuna namba ya simu.'};
+  try{
+    const r=await fetch(API_BASE+'/api/send-sms',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({phone,message}),
+    });
+    const d=await r.json().catch(()=>({}));
+    if(d?.success)return{ok:true};
+    return{ok:false,error:d?.error||`Beem imekataa (${r.status})`};
+  }catch(e){return{ok:false,error:e?.message||'Hakuna mtandao.'}}
+}
 
 const leo=()=>{
   const x=new Date(Date.now()+3*3600000);   // EAT
@@ -275,14 +299,21 @@ function AndikaDeni({open,watu,user,onClose,onAndikwa}){
       }).select().single();
       if(error)throw error;
 
-      // SMS inatumwa na SERVER, si hapa. Kivinjari kikifungwa
-      // baada ya kuhifadhi, mfanyakazi asingejua anadaiwa.
-      let habari=' SMS inatumwa…';
-      if(safu?.id){
-        const s=await ombi('deni_arifa',{debt_id:safu.id});
-        habari=s?.success
-          ?(s.hakuna_simu?' Hana simu — hajaarifiwa.':' SMS imetumwa kwake.')
-          :` Deni limehifadhiwa, LAKINI SMS imeshindwa: ${s?.error||'haijulikani'}`;
+      // Deni limeshahifadhiwa. SMS ikishindikana, deni linabaki —
+      // na ukumbusho wa asubuhi utamfikia kesho. Kwa hiyo kosa la
+      // SMS linasemwa wazi badala ya kutupa deni zima.
+      let habari='';
+      if(!mtu?.phone){
+        habari=` ${mtu?.name||'Mfanyakazi'} hana namba ya simu — hajaarifiwa.`;
+      }else{
+        const r=await tumaSms(mtu.phone,smsDeniJipya({
+          kichwa:f.kichwa.trim(),
+          kiasi:kiasi,
+          due_date:f.due_date||null,
+        }));
+        habari=r.ok
+          ?' SMS imetumwa kwake.'
+          :` Deni limehifadhiwa, LAKINI SMS imeshindwa: ${r.error}`;
       }
       onAndikwa?.(`Deni la ${fmtMoney(kiasi)} limeandikwa kwa ${mtu?.name||'mfanyakazi'}.`+habari);
       onClose();
