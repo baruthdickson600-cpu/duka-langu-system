@@ -1,5 +1,5 @@
 import React,{useState,useEffect} from 'react';
-import { API_BASE } from '../../config/api';
+import { API_BASE, ombiLaMalipo } from '../../config/api';
 import {useApp} from '../../context/AppContext';
 import {Empty,Modal} from '../../components/UI';
 
@@ -10,7 +10,7 @@ const chName=c=>CH[c]||c||'—';
 
 // Ukurasa wa idhini ya kutoa pesa — kwa Admin na Marketing
 export default function PayoutApprovals(){
-  const{user}=useApp();
+  const{user,supabase}=useApp();
   const role=user?.role; // admin | marketing
   const[list,setList]=useState([]);
   const[loading,setLoading]=useState(true);
@@ -36,11 +36,8 @@ export default function PayoutApprovals(){
   const approve=async(p)=>{
     setBusy(p.id);setMsg('');
     try{
-      const r=await fetch(API_BASE+'/api/payments?action=payout_approve',{
-        method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({payout_id:p.id,role,approver_name:user?.name||user?.email}),
-      });
-      const d=await r.json();
+      // Cheo halitumwi hapa tena — seva inalichukua kwenye tokeni.
+      const d=await ombiLaMalipo(supabase,'payout_approve',{payout_id:p.id});
       setMsg((d.success?'✅ ':'⚠️ ')+(d.message||d.error||''));
       load();
     }catch(e){setMsg('Tatizo: '+(e.message||''))}
@@ -50,11 +47,7 @@ export default function PayoutApprovals(){
   const doReject=async()=>{
     const p=rejectFor;setRejectFor(null);setBusy(p.id);setMsg('');
     try{
-      const r=await fetch(API_BASE+'/api/payments?action=payout_reject',{
-        method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({payout_id:p.id,role,approver_name:user?.name||user?.email,reason:rejectReason.trim()}),
-      });
-      const d=await r.json();
+      const d=await ombiLaMalipo(supabase,'payout_reject',{payout_id:p.id,reason:rejectReason.trim()});
       setMsg((d.success?'✅ ':'⚠️ ')+(d.message||d.error||''));
       setRejectReason('');load();
     }catch(e){setMsg('Tatizo: '+(e.message||''))}

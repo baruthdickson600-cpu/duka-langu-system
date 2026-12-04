@@ -330,6 +330,146 @@ async function executePayout(supabase, po) {
   return gw;
 }
 
+// ---- TAREHE YA LEO KWA SAA ZA AFRIKA MASHARIKI ----
+// Seva ya Vercel iko UTC. Bila kuongeza saa 3, mzunguko wa tarehe
+// 28 ungetumwa tarehe 27 usiku kwa saa zetu.
+function leoEAT() {
+  return new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+// ---- SMS MOJA ----
+// Njia ileile inayotumika na mfumo mzima. SMS ikishindwa,
+// malipo hayafutwi — pesa imeshatoka. Kosa linaandikwa tu.
+async function tumaSmsMoja(phone, message) {
+  if (!phone) return { ok: false };
+  try {
+    const r = await fetch(`${APP_URL}/api/send-sms`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone, message }),
+    });
+    const d = await r.json().catch(() => ({}));
+    return { ok: !!d?.success, error: d?.error };
+  } catch (e) { return { ok: false, error: e?.message }; }
+}
+
+// ---- KUTUMA MISHAHARA YA MZUNGUKO MMOJA ----
+// Mpangilio wa hatua hapa ni wa makusudi:
+//   1. Angalia salio KABLA ya kutuma hata mmoja. Mishahara
+//      ikikatika katikati, baadhi wamelipwa na baadhi hapana —
+//      hali mbaya kuliko kutolipa kabisa leo.
+//   2. DAI safu kabla ya kutuma (weka payout_id). Index ya
+//      kipekee kwenye database inahakikisha hata cron
+//      ikiendeshwa mara kumi, mtu halipwi mara mbili.
+//   3. Tuma, kisha andika matokeo.
+async function tumaMzunguko(supabase, run) {
+  const { data: safu, error } = await supabase
+    .from('payroll')
+    .select('id,user_id,employee_name,phone,net_pay,payout_id,pay_status')
+    .eq('run_id', run.id);
+  if (error) return { ok: false, error: 'DB: ' + kosaLaDb(error) };
+
+  const zaKulipa = (safu || []).filter(s => !s.payout_id && (+s.net_pay || 0) > 0);
+  if (!zaKulipa.length) {
+    await supabase.from('payroll_runs')
+      .update({ hali: 'imelipwa', imetumwa_saa: new Date().toISOString() }).eq('id', run.id);
+    return { ok: true, wamelipwa: 0, ujumbe: 'Hakuna aliyebaki kulipwa.' };
+  }
+
+  const jumla = zaKulipa.reduce((t, s) => t + (+s.net_pay || 0), 0);
+
+  // 1. Salio
+  const bal = await snippeBalance();
+  if (bal.ok && (bal.balance || 0) < jumla) {
+    await supabase.from('payroll_runs')
+      .update({ maelezo: `Salio halitoshi tarehe ${leoEAT()}: lina ${bal.balance}, linahitajika ${jumla}.` })
+      .eq('id', run.id);
+    await supabase.from('notifications').insert([
+      { target_type: 'role', target_id: 'accountant', type: 'error',
+        title: '❌ Mishahara Haijatumwa',
+        message: `Salio halitoshi. Linahitajika TZS ${jumla.toLocaleString()}, lipo TZS ${(bal.balance || 0).toLocaleString()}.` },
+      { target_type: 'admin', type: 'error',
+        title: '❌ Mishahara Haijatumwa',
+        message: `Salio halitoshi kwa mishahara ya ${run.mwezi}. Linahitajika TZS ${jumla.toLocaleString()}.` },
+    ]).then(() => {}, () => {});
+    return { ok: false, error: `Salio halitoshi: lipo ${bal.balance}, linahitajika ${jumla}.`, wamelipwa: 0 };
+  }
+
+  await supabase.from('payroll_runs').update({ hali: 'inatumwa' }).eq('id', run.id);
+
+  let wamelipwa = 0, wameshindwa = 0;
+  for (const s of zaKulipa) {
+    if (!s.phone) {
+      await supabase.from('payroll')
+        .update({ pay_status: 'imeshindwa', pay_error: 'Hana namba ya simu.' }).eq('id', s.id);
+      wameshindwa++; continue;
+    }
+
+    const reference = 'MSH-' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substr(2, 4).toUpperCase();
+    const ada = await snippeFee(s.net_pay);
+
+    const { data: po, error: pe } = await supabase.from('payouts').insert({
+      amount: s.net_pay, fee: ada.fee || 0, method: 'mobile',
+      recipient_name: s.employee_name || null, recipient_number: s.phone,
+      reason: `Mshahara ${run.mwezi}`, provider: 'snippe', provider_ref: reference,
+      status: 'approved', admin_approved: true, marketing_approved: true,
+      admin_approved_by: run.admin_jina || 'Msimamizi',
+      marketing_approved_by: run.masoko_jina || 'Afisa Masoko',
+      requested_by: 'Mishahara', requested_by_id: run.imeandaliwa_na || null,
+    }).select().single();
+    if (pe || !po) {
+      await supabase.from('payroll')
+        .update({ pay_status: 'imeshindwa', pay_error: 'DB: ' + kosaLaDb(pe) }).eq('id', s.id);
+      wameshindwa++; continue;
+    }
+
+    // 2. DAI safu. Ikiwa mtu mwingine ameshaidai, hakuna safu
+    // itakayorudi — na hapo tunaruka badala ya kulipa mara mbili.
+    const { data: imedaiwa } = await supabase.from('payroll')
+      .update({ payout_id: po.id, pay_status: 'inatumwa' })
+      .eq('id', s.id).is('payout_id', null).select('id');
+    if (!imedaiwa || !imedaiwa.length) {
+      await supabase.from('payouts').update({ status: 'cancelled' }).eq('id', po.id).then(() => {}, () => {});
+      continue;
+    }
+
+    // 3. Tuma
+    const gw = await executePayout(supabase, po);
+    await supabase.from('payroll').update({
+      pay_status: gw.ok ? 'imetumwa' : 'imeshindwa',
+      pay_error: gw.ok ? null : (gw.error || 'hitilafu'),
+      paid_at: gw.ok ? new Date().toISOString() : null,
+      status: gw.ok ? 'paid' : 'pending',
+    }).eq('id', s.id);
+
+    if (gw.ok) {
+      wamelipwa++;
+      await tumaSmsMoja(s.phone,
+        `Mshahara wako wa ${run.mwezi} TZS ${(+s.net_pay).toLocaleString()} umetumwa kwenye ${s.phone}. DUKALANGU`);
+    } else {
+      wameshindwa++;
+    }
+  }
+
+  const zote = (safu || []).length;
+  const bado = zote - wamelipwa;
+  await supabase.from('payroll_runs').update({
+    hali: wameshindwa ? 'imeidhinishwa' : 'imelipwa',
+    imetumwa_saa: new Date().toISOString(),
+    maelezo: `Wamelipwa ${wamelipwa}/${zote}${wameshindwa ? `, wameshindwa ${wameshindwa}` : ''}.`,
+  }).eq('id', run.id);
+
+  await supabase.from('notifications').insert([
+    { target_type: 'role', target_id: 'accountant', type: wameshindwa ? 'warning' : 'success',
+      title: wameshindwa ? '⚠️ Mishahara: Baadhi Imeshindwa' : '✅ Mishahara Imetumwa',
+      message: `${run.mwezi}: wamelipwa ${wamelipwa}/${zote}${wameshindwa ? `, wameshindwa ${wameshindwa}` : ''}.` },
+    { target_type: 'admin', type: wameshindwa ? 'warning' : 'success',
+      title: wameshindwa ? '⚠️ Mishahara: Baadhi Imeshindwa' : '✅ Mishahara Imetumwa',
+      message: `${run.mwezi}: wamelipwa ${wamelipwa}/${zote}.` },
+  ]).then(() => {}, () => {});
+
+  return { ok: true, wamelipwa, wameshindwa, waliobaki: bado };
+}
+
 // ---- KUANGALIA JINA LA MMILIKI WA NAMBA (Abliner) ----
 // Hutumika KABLA ya kutoa pesa ili pesa isiende kwa mtu asiye sahihi.
 async function lookupName(phone) {
@@ -953,9 +1093,20 @@ export default async function handler(req, res) {
     // ===== 7. PAYOUT: IDHINISHA (approve) — Admin au Marketing =====
     if (action === 'payout_approve' && req.method === 'POST') {
       const body = parseJSON(await readRawBody(req));
-      const { payout_id, role, approver_name } = body;
+      const { payout_id } = body;
       if (!payout_id) return res.status(400).json({ success: false, error: 'payout_id inahitajika.' });
-      if (!['admin', 'marketing'].includes(role)) return res.status(403).json({ success: false, error: 'Ni Admin au Marketing pekee wanaweza kuidhinisha.' });
+
+      // Cheo kinatoka kwenye TOKENI, si kwenye ombi.
+      // Hapo awali `role` na `approver_name` zilichukuliwa kutoka
+      // kwenye ombi bila kuthibitishwa — mtu yeyote angeweza
+      // kutuma maombi mawili, moja likisema 'admin' na jingine
+      // 'marketing', na pesa ikatoka bila mtu kuidhinisha.
+      const mimi = await mwombaji(supabase, req);
+      if (!mimi) return res.status(401).json({ success: false, error: 'Ingia mfumoni kwanza.' });
+      const role = mimi.role;
+      const approver_name = mimi.name || (role === 'admin' ? 'Msimamizi' : 'Afisa Masoko');
+      if (!['admin', 'marketing'].includes(role))
+        return res.status(403).json({ success: false, error: 'Ni Msimamizi au Afisa Masoko pekee wanaoidhinisha.' });
 
       const { data: po, error: ge } = await supabase.from('payouts').select('*').eq('id', payout_id).single();
       if (ge || !po) return res.status(404).json({ success: false, error: 'Ombi halikupatikana.' });
@@ -989,9 +1140,15 @@ export default async function handler(req, res) {
     // ===== 8. PAYOUT: KATAA (reject) — Admin au Marketing =====
     if (action === 'payout_reject' && req.method === 'POST') {
       const body = parseJSON(await readRawBody(req));
-      const { payout_id, role, approver_name, reason } = body;
+      const { payout_id, reason } = body;
       if (!payout_id) return res.status(400).json({ success: false, error: 'payout_id inahitajika.' });
-      if (!['admin', 'marketing'].includes(role)) return res.status(403).json({ success: false, error: 'Ni Admin au Marketing pekee wanaoweza kukataa.' });
+      // Cheo kutoka kwenye tokeni, si kwenye ombi. Kukataa hakutoi
+      // pesa, lakini mtu asiyehusika angeweza kuzuia malipo yote.
+      const mimi = await mwombaji(supabase, req);
+      if (!mimi) return res.status(401).json({ success: false, error: 'Ingia mfumoni kwanza.' });
+      const role = mimi.role;
+      const approver_name = mimi.name || role;
+      if (!['admin', 'marketing'].includes(role)) return res.status(403).json({ success: false, error: 'Ni Msimamizi au Afisa Masoko pekee wanaoweza kukataa.' });
       const { data: updated, error } = await supabase.from('payouts').update({
         status: 'rejected', rejected_by: approver_name || role, rejected_reason: reason || null,
       }).eq('id', payout_id).select().single();
@@ -1399,6 +1556,102 @@ export default async function handler(req, res) {
         return res.status(200).json({ success: true, status: 'paid', ...(act || {}) });
       }
       return res.status(200).json({ success: true, status: pay.status });
+    }
+
+    // ================================================================
+    // MISHAHARA — idhini mapema, malipo kwa simu, tarehe moja kwa wote
+    //
+    // Falsafa: idhini inatolewa KABLA ya tarehe. Tarehe ikifika,
+    // seva inatuma tu kilichoidhinishwa — hakuna anayehitajika
+    // kuwepo usiku wa malipo.
+    // ================================================================
+
+    // ----- IDHINISHA MZUNGUKO (Admin au Masoko) -----
+    if (action === 'mshahara_idhinisha' && req.method === 'POST') {
+      const mimi = await mwombaji(supabase, req);
+      if (!mimi) return res.status(401).json({ success: false, error: 'Ingia mfumoni kwanza.' });
+      // Cheo kinatoka kwenye TOKENI, si kwenye ombi. Mtumiaji
+      // anaweza kubadilisha anachotuma; hawezi kubadilisha tokeni.
+      if (!['admin', 'marketing'].includes(mimi.role))
+        return res.status(403).json({ success: false, error: 'Ni Msimamizi au Afisa Masoko pekee wanaoidhinisha.' });
+
+      const { run_id } = parseJSON(await readRawBody(req));
+      if (!run_id) return res.status(400).json({ success: false, error: 'run_id inahitajika.' });
+
+      const { data: run, error: ge } = await supabase
+        .from('payroll_runs').select('*').eq('id', run_id).maybeSingle();
+      if (ge) return res.status(400).json({ success: false, error: 'DB: ' + kosaLaDb(ge) });
+      if (!run) return res.status(404).json({ success: false, error: 'Mzunguko haujapatikana.' });
+      if (!['rasimu', 'inasubiri_idhini', 'imeidhinishwa'].includes(run.hali))
+        return res.status(400).json({ success: false, error: `Mzunguko huu hauwezi kuidhinishwa (hali: ${run.hali}).` });
+
+      const sasa = new Date().toISOString();
+      const upd = {};
+      if (mimi.role === 'admin') {
+        upd.admin_ameidhinisha = true; upd.admin_jina = mimi.name || 'Msimamizi'; upd.admin_saa = sasa;
+      } else {
+        upd.masoko_ameidhinisha = true; upd.masoko_jina = mimi.name || 'Afisa Masoko'; upd.masoko_saa = sasa;
+      }
+      const adminOk  = mimi.role === 'admin'     ? true : !!run.admin_ameidhinisha;
+      const masokoOk = mimi.role === 'marketing' ? true : !!run.masoko_ameidhinisha;
+      const zoteMbili = adminOk && masokoOk;
+      upd.hali = zoteMbili ? 'imeidhinishwa' : 'inasubiri_idhini';
+
+      const { error: ue } = await supabase.from('payroll_runs').update(upd).eq('id', run_id);
+      if (ue) return res.status(400).json({ success: false, error: 'DB: ' + kosaLaDb(ue) });
+
+      return res.status(200).json({
+        success: true, imeidhinishwa: zoteMbili,
+        message: zoteMbili
+          ? `✅ Idhini zote mbili zimekamilika. Mishahara itatumwa tarehe ${run.tarehe_ya_kulipa}.`
+          : `✅ Umeidhinisha. Sasa inasubiri idhini ya ${mimi.role === 'admin' ? 'Afisa Masoko' : 'Msimamizi'}.`,
+      });
+    }
+
+    // ----- TUMA SASA (Msimamizi pekee, kwa mkono) -----
+    if (action === 'mshahara_tuma' && req.method === 'POST') {
+      const mimi = await mwombaji(supabase, req);
+      if (!mimi) return res.status(401).json({ success: false, error: 'Ingia mfumoni kwanza.' });
+      if (mimi.role !== 'admin')
+        return res.status(403).json({ success: false, error: 'Ni Msimamizi pekee anayeweza kutuma kabla ya tarehe.' });
+
+      const { run_id } = parseJSON(await readRawBody(req));
+      if (!run_id) return res.status(400).json({ success: false, error: 'run_id inahitajika.' });
+      const { data: run } = await supabase.from('payroll_runs').select('*').eq('id', run_id).maybeSingle();
+      if (!run) return res.status(404).json({ success: false, error: 'Mzunguko haujapatikana.' });
+      if (run.hali !== 'imeidhinishwa')
+        return res.status(400).json({ success: false, error: `Mzunguko haujaidhinishwa kikamilifu (hali: ${run.hali}).` });
+
+      const jibu = await tumaMzunguko(supabase, run);
+      return res.status(jibu.ok ? 200 : 400).json({ success: jibu.ok, ...jibu });
+    }
+
+    // ----- CRON YA KILA SIKU -----
+    // Inaendeshwa na Vercel. Vercel inatuma CRON_SECRET kama
+    // Bearer token. Bila siri hiyo, ombi linakataliwa — hii ni
+    // njia inayotoa PESA, kwa hiyo inashindwa kwa kufunga,
+    // si kwa kufungua.
+    if (action === 'mshahara_cron') {
+      const siri = process.env.CRON_SECRET;
+      if (!siri) {
+        return res.status(503).json({
+          success: false,
+          error: 'CRON_SECRET haijawekwa kwenye Vercel. Mishahara haitatumwa mpaka iwekwe.',
+        });
+      }
+      if ((req.headers?.authorization || '') !== `Bearer ${siri}`)
+        return res.status(401).json({ success: false, error: 'Hairuhusiwi.' });
+
+      const leo = leoEAT();
+      const { data: runs, error } = await supabase
+        .from('payroll_runs').select('*')
+        .eq('hali', 'imeidhinishwa')
+        .lte('tarehe_ya_kulipa', leo);
+      if (error) return res.status(400).json({ success: false, error: 'DB: ' + kosaLaDb(error) });
+
+      const matokeo = [];
+      for (const run of (runs || [])) matokeo.push({ mwezi: run.mwezi, ...(await tumaMzunguko(supabase, run)) });
+      return res.status(200).json({ success: true, leo, mizunguko: matokeo.length, matokeo });
     }
 
     if (action === 'name_lookup') {

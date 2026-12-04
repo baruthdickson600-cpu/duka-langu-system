@@ -28,6 +28,7 @@ import MadeniYanguPage from './pages/shared/MadeniYanguPage';
 import {MarketingDash,MktAgentsPage,PipelinePage,MktReportsPage,MktBroadcastPage,CampaignPage,FollowupPage,TestimonialsPage,MessagingPage,EmailCampaignPage,DemoPage} from './pages/marketing/MarketingPages';
 import {AgentDashboard,AgentRegisterPage,AgentCustomersPage,AgentTiersPage,SupervisorVisitsPage,AgentToolsPage} from './pages/supervisor/AgentPages';
 import {AccountantDashboard,AccBudgetPage,AccPayrollPage,AccDebtsPage,AccAuditPage,AccPaymentsPage,AccExpensesPage,AccRevenuePage,AccCustomersPage,AccReportsPage,AccPayoutPage} from './pages/accountant/AccountantPages';
+import MishaharaPage from './pages/accountant/MishaharaPage';
 import PayoutApprovals from './pages/shared/PayoutApprovals';
 import SmsBundlePage from './pages/office/SmsBundlePage';
 import {WakalaDash,WakalaRecordPage,WakalaClosePage,WakalaReportPage,WakalaLinesPage,WakalaGharamaPage} from './pages/office/WakalaPages';
@@ -101,7 +102,7 @@ const MENUS={
     {id:'revenue',icon:IC.chart,label:'💰 Mapato'},
     {id:'budget',icon:IC.chart,label:'Bajeti'},
     {id:'expenses',icon:IC.file,label:'Matumizi'},
-    {id:'payroll',icon:IC.people,label:'Payroll'},
+    {id:'payroll',icon:IC.people,label:'Mishahara'},
     {id:'debts',icon:IC.warn,label:'Madeni'},
     {id:'revenue',icon:IC.dollar,label:'Chaneli'},
     {id:'customers',icon:IC.store,label:'Wateja'},
@@ -389,7 +390,7 @@ export default function App(){
         case'tokens':return <TokensPage/>;
         case'budget':return <AccBudgetPage/>;
         case'expenses':return <AccExpensesPage/>;
-        case'payroll':return <AccPayrollPage/>;
+        case'payroll':return <MishaharaPage/>;
         case'debts':return <AccDebtsPage/>;
         case'revenue':return <RevenuePage/>;
         case'customers':return <AccCustomersPage/>;

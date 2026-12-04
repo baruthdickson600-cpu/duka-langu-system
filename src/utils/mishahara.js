@@ -1,0 +1,147 @@
+// ============================================================
+// MISHAHARA — mantiki safi, bila database wala kivinjari
+//
+// FALSAFA:
+//   · Mfanyakazi anachaguliwa, haandikwi. Jina la kuandikwa kwa
+//     mkono haliwezi kupokea pesa wala SMS.
+//   · Namba ya simu inatoka kwenye wasifu wake, si kwenye fomu.
+//   · Makato ya deni hayawezi kumwacha mtu bila kitu. Kuna
+//     kiwango cha juu, na mhasibu anaweza kuyapunguza — hawezi
+//     kuyaongeza zaidi ya kiwango bila kujua anachofanya.
+//   · Hesabu zote hapa; ukurasa unaonyesha tu.
+// ============================================================
+
+const n = v => { const x = parseFloat(v); return Number.isFinite(x) ? x : 0; };
+
+// ---------- TAREHE (saa za Afrika Mashariki) ----------
+const eat = (d = new Date()) => new Date(d.getTime() + 3 * 3600 * 1000);
+
+export const mweziHuu = (d = new Date()) => eat(d).toISOString().slice(0, 7);
+
+export const sikuZaMwezi = (mwezi) => {
+  const m = /^(\d{4})-(\d{2})/.exec(String(mwezi || ''));
+  if (!m) return 30;
+  return new Date(Date.UTC(+m[1], +m[2], 0)).getUTCDate();
+};
+
+// Tarehe 31 kwenye Februari haipo. Tunarudi siku ya mwisho ya mwezi
+// badala ya kuruka mwezi mzima.
+export const tarehehYaKulipa = (mwezi, siku) => {
+  const m = /^(\d{4})-(\d{2})/.exec(String(mwezi || ''));
+  if (!m) return null;
+  const mwisho = sikuZaMwezi(mwezi);
+  const s = Math.min(Math.max(parseInt(siku, 10) || 1, 1), mwisho);
+  return `${m[1]}-${m[2]}-${String(s).padStart(2, '0')}`;
+};
+
+export const imefikaTarehe = (tarehe, leo = null) => {
+  const l = leo || eat().toISOString().slice(0, 10);
+  return !!tarehe && String(tarehe) <= l;
+};
+
+// ---------- HESABU YA MSHAHARA ----------
+export const netiYa = (x = {}) =>
+  Math.max(0, n(x.salary) + n(x.bonus) + n(x.allowance) - n(x.deductions));
+
+// Kiwango cha juu cha makato: nusu ya mshahara wa msingi.
+// Mtu mwenye deni kubwa asibaki bila chochote mwezi mzima.
+export const KIWANGO_CHA_MAKATO = 0.5;
+
+export const makatoYanayopendekezwa = (deni, salary) => {
+  const kikomo = Math.floor(n(salary) * KIWANGO_CHA_MAKATO);
+  return Math.max(0, Math.min(n(deni), kikomo));
+};
+
+export const makatoNiMakubwa = (makato, salary) =>
+  n(salary) > 0 && n(makato) > n(salary) * KIWANGO_CHA_MAKATO;
+
+export const jumlaYaMzunguko = (safu = []) =>
+  (safu || []).reduce((t, s) => t + netiYa(s), 0);
+
+// ---------- NAMBA YA SIMU ----------
+export const safishaSimu = (p) => String(p || '').replace(/[^0-9+]/g, '');
+
+export const simuSahihi = (p) => {
+  const s = safishaSimu(p);
+  return (s.length === 10 && s.startsWith('0'))
+      || (s.length === 12 && s.startsWith('255'))
+      || (s.length === 13 && s.startsWith('+255'));
+};
+
+// ---------- HALI YA MZUNGUKO ----------
+export const HALI_LAB = {
+  rasimu: 'Rasimu',
+  inasubiri_idhini: 'Inasubiri idhini',
+  imeidhinishwa: 'Imeidhinishwa',
+  inatumwa: 'Inatumwa',
+  imelipwa: 'Imelipwa',
+  imeghairiwa: 'Imeghairiwa',
+};
+export const haliLab = h => HALI_LAB[h] || h || '—';
+
+export const haliRangi = (h) => ({
+  rasimu: '#5C6A62',
+  inasubiri_idhini: '#B45309',
+  imeidhinishwa: '#0A6E47',
+  inatumwa: '#0A6E47',
+  imelipwa: '#0A6E47',
+  imeghairiwa: '#C2412D',
+}[h] || '#5C6A62');
+
+const cheo = u => String(u?.role || '').trim().toLowerCase();
+
+// Mhasibu anaandaa; haidhinishi. Ndiyo maana ya kutenganisha kazi.
+export const anawezaKuandaa = u => ['admin', 'accountant'].includes(cheo(u));
+
+export const anawezaKuidhinisha = (u, run) => {
+  if (!u || !run) return false;
+  if (!['rasimu', 'inasubiri_idhini'].includes(run.hali)) return false;
+  if (cheo(u) === 'admin') return !run.admin_ameidhinisha;
+  if (cheo(u) === 'marketing') return !run.masoko_ameidhinisha;
+  return false;
+};
+
+export const idhiniZilizobaki = (run) => {
+  if (!run) return [];
+  const bado = [];
+  if (!run.admin_ameidhinisha) bado.push('Msimamizi');
+  if (!run.masoko_ameidhinisha) bado.push('Afisa Masoko');
+  return bado;
+};
+
+export const tayariKutumwa = run =>
+  !!run && !!run.admin_ameidhinisha && !!run.masoko_ameidhinisha;
+
+// ---------- MFANYAKAZI YUKO TAYARI KULIPWA? ----------
+// Kila sababu inasemwa wazi ili mhasibu ajue la kurekebisha,
+// badala ya kukutana na kosa siku ya malipo.
+export const sababuYaKutolipwa = (safu = {}) => {
+  if (!safu.user_id) return 'Hajachaguliwa kwenye orodha ya wafanyakazi.';
+  if (!safu.phone) return 'Hana namba ya simu kwenye wasifu wake.';
+  if (!simuSahihi(safu.phone)) return 'Namba ya simu si sahihi.';
+  if (netiYa(safu) <= 0) return 'Mshahara halisi ni sifuri.';
+  return null;
+};
+
+export const tayariKulipwa = safu => sababuYaKutolipwa(safu) === null;
+
+export const hesabuZaMzunguko = (safu = []) => {
+  const zote = (safu || []).length;
+  const tayari = (safu || []).filter(tayariKulipwa).length;
+  return {
+    zote,
+    tayari,
+    zenyeTatizo: zote - tayari,
+    jumla: jumlaYaMzunguko(safu),
+    jumlaTayari: jumlaYaMzunguko((safu || []).filter(tayariKulipwa)),
+  };
+};
+
+// ---------- SMS ----------
+const fedha = v => `TZS ${Math.round(n(v)).toLocaleString('en-US')}`;
+
+export const smsMshahara = ({ mwezi, kiasi, phone }) =>
+  `Mshahara wako wa ${mwezi} ${fedha(kiasi)} umetumwa kwenye ${phone}. DUKALANGU`;
+
+export const smsIdhiniInasubiri = ({ mwezi, kiasi, idadi }) =>
+  `Mishahara ya ${mwezi}: watu ${idadi}, ${fedha(kiasi)}. Inasubiri idhini yako. DUKALANGU`;

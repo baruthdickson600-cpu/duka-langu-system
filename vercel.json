@@ -36,6 +36,9 @@
     },
     "api/cron/wakala-asubuhi.js": {
       "maxDuration": 60
+    },
+    "api/payments.js": {
+      "maxDuration": 300
     }
   },
   "crons": [
@@ -58,6 +61,10 @@
     {
       "path": "/api/cron/wakala-asubuhi",
       "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/payments?action=mshahara_cron",
+      "schedule": "20 2 * * *"
     }
   ]
 }
