@@ -9,6 +9,7 @@ import {
   simuSahihi,haliLab,haliRangi,anawezaKuandaa,anawezaKuidhinisha,anawezaKutuma,
   idhiniZilizobaki,sababuYaKutolipwa,hesabuZaMzunguko,
   KIASI_CHA_CHINI,unaweezaKuhaririwa,inawezaKujaribiwaTena,safuImefungwa,
+  NJIA,njiaYa,lengoLaMalipo,
 } from '../../utils/mishahara';
 
 const G1='#0A6E47',INK='#17231D',MUT='#5C6A62',LINE='#D6E2DB';
@@ -41,7 +42,9 @@ export default function MishaharaPage(){
   const[busy,setBusy]=useState('');
   const[ongeza,setOngeza]=useState(false);
   const[hariri,setHariri]=useState(null);
-  const[f,setF]=useState({user_id:'',salary:'',bonus:'0',allowance:'0',deductions:'0'});
+  const TUPU={user_id:'',salary:'',bonus:'0',allowance:'0',deductions:'0',
+    njia:'mobile',bank_code:'',namba_ya_akaunti:''};
+  const[f,setF]=useState(TUPU);
 
   const naweza=anawezaKuandaa(user);
   const tarehe=tarehehYaKulipa(mwezi,siku);
@@ -100,20 +103,53 @@ export default function MishaharaPage(){
     setRun(data);setHabari(`Mzunguko wa ${mwezi} umeandaliwa. Ongeza wafanyakazi.`);
   };
 
+  // ---------- NAKILI MWEZI ULIOPITA ----------
+  // Mishahara haibadiliki kila mwezi. Kuandika watu kumi upya kila
+  // mwezi ni kazi inayozaa makosa. Hii inaleta orodha ileile —
+  // mishahara, makato, na njia za malipo — tayari kuhakikiwa.
+  const nakili=async()=>{
+    setBusy('nakili');setKosa('');setHabari('');
+    try{
+      const[y,m]=mwezi.split('-').map(Number);
+      const uliopita=new Date(Date.UTC(y,m-2,1)).toISOString().slice(0,7);
+      const{data:rz}=await supabase.from('payroll_runs')
+        .select('id').eq('mwezi',uliopita).maybeSingle();
+      if(!rz){setKosa(`Hakuna mzunguko wa ${uliopita} wa kunakili.`);setBusy('');return}
+      const{data:za}=await supabase.from('payroll').select('*').eq('run_id',rz.id);
+      const tayariWapo=new Set(safu.map(s=>s.user_id));
+      const wapya=(za||[]).filter(s=>s.user_id&&!tayariWapo.has(s.user_id));
+      if(!wapya.length){setKosa('Hakuna wa kunakili — wote tayari wapo.');setBusy('');return}
+      const{data,error}=await supabase.from('payroll').insert(
+        wapya.map(s=>({
+          run_id:run.id,user_id:s.user_id,employee_name:s.employee_name,
+          role:s.role,phone:s.phone,
+          salary:s.salary,bonus:s.bonus||0,allowance:s.allowance||0,
+          // Makato hayanakiliwi: deni la mwezi uliopita si la mwezi huu.
+          deductions:0,net_pay:netiYa({...s,deductions:0}),
+          njia:s.njia||'mobile',bank_code:s.bank_code,namba_ya_akaunti:s.namba_ya_akaunti,
+          month:mwezi,status:'pending',pay_status:'inasubiri',mlolongo:1,
+        }))
+      ).select();
+      if(error)throw new Error(error.message);
+      setSafu(p=>[...p,...(data||[])]);
+      setHabari(`Wamenakiliwa ${data?.length||0} kutoka ${uliopita}. Hakiki makato kabla ya kuidhinisha.`);
+    }catch(e){setKosa('Imeshindikana kunakili: '+(e.message||''))}
+    setBusy('');
+  };
+
   // ---------- KUONGEZA MFANYAKAZI ----------
   const mtuAliyechaguliwa=watu.find(u=>u.id===f.user_id);
   const deniLake=madeni[f.user_id]||0;
 
   const fungua=()=>{
-    setHariri(null);
-    setF({user_id:'',salary:'',bonus:'0',allowance:'0',deductions:'0'});
-    setOngeza(true);
+    setHariri(null);setF(TUPU);setOngeza(true);
   };
 
   const funguaKuhariri=(s)=>{
     setHariri(s);
     setF({user_id:s.user_id||'',salary:String(s.salary||''),bonus:String(s.bonus||0),
-      allowance:String(s.allowance||0),deductions:String(s.deductions||0)});
+      allowance:String(s.allowance||0),deductions:String(s.deductions||0),
+      njia:njiaYa(s),bank_code:s.bank_code||'',namba_ya_akaunti:s.namba_ya_akaunti||''});
     setOngeza(true);
   };
 
@@ -129,6 +165,10 @@ export default function MishaharaPage(){
   const hifadhi=async()=>{
     if(!f.user_id){setKosa('Chagua mfanyakazi.');return}
     if(!(+f.salary>0)){setKosa('Weka mshahara wa msingi.');return}
+    if(f.njia==='bank'){
+      if(!f.bank_code.trim()){setKosa('Weka msimbo wa benki (mfano CRDB).');return}
+      if(!f.namba_ya_akaunti.trim()){setKosa('Weka namba ya akaunti ya benki.');return}
+    }
     const neti=netiYa(f);
     if(neti<KIASI_CHA_CHINI){
       setKosa(`Atakachopokea ni ${fm(neti)} — chini ya kiwango cha chini cha ${fm(KIASI_CHA_CHINI)}. Mtoa huduma hatatuma.`);
@@ -141,6 +181,9 @@ export default function MishaharaPage(){
       const{data,error}=await supabase.from('payroll').update({
         salary:+f.salary,bonus:+f.bonus||0,allowance:+f.allowance||0,deductions:+f.deductions||0,
         net_pay:neti,
+        njia:f.njia,
+        bank_code:f.njia==='bank'?f.bank_code.trim().toUpperCase():null,
+        namba_ya_akaunti:f.njia==='bank'?f.namba_ya_akaunti.trim():null,
         // Safu iliyoshindwa inarudi kwenye foleni baada ya kurekebishwa
         ...(hariri.pay_status==='imeshindwa'
           ?{payout_id:null,pay_status:'inasubiri',pay_error:null,status:'pending'}:{}),
@@ -163,6 +206,9 @@ export default function MishaharaPage(){
       salary:+f.salary,bonus:+f.bonus||0,allowance:+f.allowance||0,deductions:+f.deductions||0,
       net_pay:netiYa({salary:f.salary,bonus:f.bonus,allowance:f.allowance,deductions:f.deductions}),
       month:mwezi,status:'pending',pay_status:'inasubiri',
+      njia:f.njia,
+      bank_code:f.njia==='bank'?f.bank_code.trim().toUpperCase():null,
+      namba_ya_akaunti:f.njia==='bank'?f.namba_ya_akaunti.trim():null,
       // Namba ya mlolongo: malipo ya ngapi kwa mtu huyu mwezi huu
       mlolongo:safu.filter(s=>s.user_id===u.id).length+1,
     }).select().single();
@@ -318,6 +364,21 @@ export default function MishaharaPage(){
             {run.maelezo&&<span style={{fontSize:12,color:MUT,width:'100%'}}>{run.maelezo}</span>}
           </div>
 
+          {/* Kutuma kwa tarehe. Mzunguko ukiidhinishwa na tarehe
+              bado haijafika, seva itatuma yenyewe asubuhi ya siku
+              hiyo — hakuna anayehitajika kuwepo. */}
+          {run.hali==='imeidhinishwa'&&hesabu.tayari>0&&(
+            <div style={{background:'#E6F2EC',border:`1px solid ${LINE}`,borderRadius:12,
+              padding:14,marginBottom:14,fontSize:14,color:INK}}>
+              {tarehe>new Date(Date.now()+3*3600*1000).toISOString().slice(0,10)
+                ?<>⏱ Imeidhinishwa. Seva itatuma <strong>{fm(hesabu.jumlaTayari)}</strong> kwa
+                   watu <strong>{hesabu.tayari}</strong> asubuhi ya <strong>{tarehe}</strong> bila
+                   wewe kufanya kitu. Usipotaka kusubiri, bonyeza "Tuma mishahara sasa".</>
+                :<>⏱ Tarehe imeshafika. Seva itatuma asubuhi ijayo, au bonyeza
+                   "Tuma mishahara sasa" kumaliza leo.</>}
+            </div>
+          )}
+
           {/* Hesabu */}
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',
             gap:10,marginBottom:16}}>
@@ -332,6 +393,10 @@ export default function MishaharaPage(){
           <div style={{display:'flex',gap:10,flexWrap:'wrap',marginBottom:16}}>
             {naweza&&!imefungwa&&
               <GBtn onClick={fungua} disabled={!wanaopatikana.length}>+ Ongeza mfanyakazi</GBtn>}
+            {naweza&&!imefungwa&&
+              <Btn v="ghost" onClick={nakili} disabled={busy==='nakili'}>
+                {busy==='nakili'?'Inanakili…':'Nakili mwezi uliopita'}
+              </Btn>}
             {naidhini&&hesabu.tayari>0&&
               <Btn onClick={idhinisha} disabled={busy==='idhini'}>
                 {busy==='idhini'?'Inaidhinisha…':'✓ Idhinisha mishahara hii'}
@@ -362,7 +427,8 @@ export default function MishaharaPage(){
                           {s.employee_name} <Badge>{cheoLab(s.role)}</Badge>
                         </div>
                         <div style={{fontSize:13,color:MUT,marginTop:2}}>
-                          {s.phone||'hana namba'} · msingi {fm(s.salary)}
+                          {njiaYa(s)==='bank'?'🏦 ':'📱 '}
+                          {lengoLaMalipo(s)||'hana namba'} · msingi {fm(s.salary)}
                           {+s.deductions>0&&` · makato ${fm(s.deductions)}`}
                         </div>
                         {tatizo&&<div style={{fontSize:13,color:NYEKUNDU,marginTop:4}}>⚠ {tatizo}</div>}
@@ -424,13 +490,29 @@ export default function MishaharaPage(){
             padding:12,margin:'10px 0',fontSize:13,color:MUT}}>
             <div>Namba ya simu: <strong style={{color:simuSahihi(mtuAliyechaguliwa.phone)?INK:NYEKUNDU}}>
               {mtuAliyechaguliwa.phone||'hana namba'}</strong></div>
-            {!simuSahihi(mtuAliyechaguliwa.phone)&&
+            {f.njia==='mobile'&&!simuSahihi(mtuAliyechaguliwa.phone)&&
               <div style={{color:NYEKUNDU,marginTop:4}}>
                 Namba hii haitapokea pesa. Irekebishe kwenye wasifu wake kwanza.
+              </div>}
+            {f.njia==='bank'&&
+              <div style={{marginTop:4}}>
+                Pesa itaenda benki. Simu hii itatumika kumtumia SMS ya taarifa pekee.
               </div>}
             {deniLake>0&&<div style={{marginTop:6}}>
               Deni lililobaki: <strong style={{color:MANJANO}}>{fm(deniLake)}</strong>
             </div>}
+          </div>
+        )}
+
+        <Sel label="Atalipwa wapi?" value={f.njia}
+          onChange={e=>setF(p=>({...p,njia:e.target.value}))}
+          options={Object.entries(NJIA).map(([v,l])=>({value:v,label:l}))}/>
+        {f.njia==='bank'&&(
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1.4fr',gap:10}}>
+            <Input label="Msimbo wa benki" placeholder="CRDB" value={f.bank_code}
+              onChange={e=>setF(p=>({...p,bank_code:e.target.value}))}/>
+            <Input label="Namba ya akaunti" value={f.namba_ya_akaunti}
+              onChange={e=>setF(p=>({...p,namba_ya_akaunti:e.target.value}))}/>
           </div>
         )}
 

@@ -131,10 +131,25 @@ export const KIASI_CHA_CHINI = 5000;
 // ---------- MFANYAKAZI YUKO TAYARI KULIPWA? ----------
 // Kila sababu inasemwa wazi ili mhasibu ajue la kurekebisha,
 // badala ya kukutana na kosa siku ya malipo.
+// ---------- NJIA YA MALIPO ----------
+// Kila mfanyakazi anachagua: simu au benki. Chaguo linabaki
+// kwenye safu yake, na linanakiliwa mwezi unaofuata.
+export const NJIA = { mobile: 'Simu (M-Pesa, Tigo, Airtel, Halo)', bank: 'Benki' };
+export const njiaYa = s => (String(s?.njia || 'mobile').toLowerCase() === 'bank' ? 'bank' : 'mobile');
+
+export const lengoLaMalipo = (s) => njiaYa(s) === 'bank'
+  ? `${String(s?.bank_code || '').toUpperCase()} ${s?.namba_ya_akaunti || ''}`.trim()
+  : (s?.phone || '');
+
 export const sababuYaKutolipwa = (safu = {}) => {
   if (!safu.user_id) return 'Hajachaguliwa kwenye orodha ya wafanyakazi.';
-  if (!safu.phone) return 'Hana namba ya simu kwenye wasifu wake.';
-  if (!simuSahihi(safu.phone)) return 'Namba ya simu si sahihi.';
+  if (njiaYa(safu) === 'bank') {
+    if (!String(safu.bank_code || '').trim()) return 'Hana msimbo wa benki.';
+    if (!String(safu.namba_ya_akaunti || '').trim()) return 'Hana namba ya akaunti ya benki.';
+  } else {
+    if (!safu.phone) return 'Hana namba ya simu kwenye wasifu wake.';
+    if (!simuSahihi(safu.phone)) return 'Namba ya simu si sahihi.';
+  }
   if (netiYa(safu) <= 0) return 'Mshahara halisi ni sifuri.';
   if (netiYa(safu) < KIASI_CHA_CHINI)
     return `Chini ya kiwango cha chini cha TZS ${KIASI_CHA_CHINI.toLocaleString('en-US')}. Mtoa huduma hatatuma.`;

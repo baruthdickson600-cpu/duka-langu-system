@@ -37,3 +37,20 @@ SELECT
     WHERE schemaname='public' AND indexname='payroll_payout_mara_moja') AS kinga_ya_kulipa_mara_mbili,
   (SELECT count(*) FROM information_schema.columns
     WHERE table_schema='public' AND table_name='payroll' AND column_name='mlolongo') AS safu_ya_mlolongo;
+
+-- ============================================================
+-- NJIA YA MALIPO: SIMU AU BENKI
+-- Kila mfanyakazi anachagua. Chaguo linabaki kwenye safu yake
+-- na linanakiliwa mwezi unaofuata.
+-- ============================================================
+ALTER TABLE public.payroll
+  ADD COLUMN IF NOT EXISTS njia             text DEFAULT 'mobile',
+  ADD COLUMN IF NOT EXISTS bank_code        text,
+  ADD COLUMN IF NOT EXISTS namba_ya_akaunti text;
+
+NOTIFY pgrst, 'reload schema';
+
+SELECT string_agg(column_name, ', ' ORDER BY column_name) AS safu_mpya
+FROM information_schema.columns
+WHERE table_schema='public' AND table_name='payroll'
+  AND column_name IN ('mlolongo','njia','bank_code','namba_ya_akaunti');

@@ -4,7 +4,7 @@ import {
   netiYa, KIWANGO_CHA_MAKATO, makatoYanayopendekezwa, makatoNiMakubwa,
   jumlaYaMzunguko, safishaSimu, simuSahihi,
   haliLab, anawezaKuandaa, anawezaKuidhinisha, anawezaKutuma,
-  idhiniZilizobaki, tayariKutumwa, KIASI_CHA_CHINI, unaweezaKuhaririwa, inawezaKujaribiwaTena, safuImefungwa,
+  idhiniZilizobaki, tayariKutumwa, KIASI_CHA_CHINI, unaweezaKuhaririwa, inawezaKujaribiwaTena, safuImefungwa, njiaYa, lengoLaMalipo,
   sababuYaKutolipwa, tayariKulipwa, hesabuZaMzunguko, smsMshahara,
 } from './mishahara.js';
 
@@ -291,5 +291,42 @@ describe('kuongeza baada ya kulipwa', () => {
     expect(safuImefungwa({ pay_status: 'imeshindwa' })).toBe(false);
     expect(safuImefungwa({ pay_status: 'inasubiri' })).toBe(false);
     expect(safuImefungwa(null)).toBe(false);
+  });
+});
+
+describe('njia ya malipo: simu au benki', () => {
+  const kwaSimu = { user_id: 'u1', phone: '0628986770', salary: 500000, njia: 'mobile' };
+  const kwaBenki = { user_id: 'u2', salary: 500000, njia: 'bank',
+                     bank_code: 'CRDB', namba_ya_akaunti: '0150123456789' };
+
+  it('chaguo-msingi ni simu', () => {
+    expect(njiaYa({})).toBe('mobile');
+    expect(njiaYa({ njia: 'BANK' })).toBe('bank');
+    expect(njiaYa(null)).toBe('mobile');
+  });
+
+  it('malipo ya benki hayahitaji simu', () => {
+    expect(sababuYaKutolipwa(kwaBenki)).toBe(null);
+    expect(sababuYaKutolipwa({ ...kwaBenki, phone: '' })).toBe(null);
+  });
+
+  it('benki bila msimbo au akaunti hailipwi', () => {
+    expect(sababuYaKutolipwa({ ...kwaBenki, bank_code: '' })).toMatch(/msimbo wa benki/);
+    expect(sababuYaKutolipwa({ ...kwaBenki, namba_ya_akaunti: '  ' })).toMatch(/namba ya akaunti/);
+  });
+
+  it('simu bado inahitaji namba sahihi', () => {
+    expect(sababuYaKutolipwa(kwaSimu)).toBe(null);
+    expect(sababuYaKutolipwa({ ...kwaSimu, phone: '12345' })).toMatch(/si sahihi/);
+  });
+
+  it('ukomo wa TZS 5,000 unahusu njia zote mbili', () => {
+    expect(sababuYaKutolipwa({ ...kwaBenki, salary: 1000 })).toMatch(/kiwango cha chini/);
+    expect(sababuYaKutolipwa({ ...kwaSimu, salary: 1000 })).toMatch(/kiwango cha chini/);
+  });
+
+  it('lengo la malipo linasomeka', () => {
+    expect(lengoLaMalipo(kwaSimu)).toBe('0628986770');
+    expect(lengoLaMalipo(kwaBenki)).toBe('CRDB 0150123456789');
   });
 });

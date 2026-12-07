@@ -386,7 +386,7 @@ async function arifaViongozi(supabase, ujumbe) {
 async function tumaMzunguko(supabase, run) {
   const { data: safu, error } = await supabase
     .from('payroll')
-    .select('id,user_id,employee_name,phone,net_pay,payout_id,pay_status')
+    .select('id,user_id,employee_name,phone,net_pay,payout_id,pay_status,njia,bank_code,namba_ya_akaunti')
     .eq('run_id', run.id);
   if (error) return { ok: false, error: 'DB: ' + kosaLaDb(error) };
 
@@ -422,9 +422,16 @@ async function tumaMzunguko(supabase, run) {
 
   let wamelipwa = 0, wameshindwa = 0, kiasiKilichotoka = 0;
   for (const s of zaKulipa) {
-    if (!s.phone) {
+    // Simu au benki — kila mfanyakazi kama alivyochagua.
+    const njia = String(s.njia || 'mobile').toLowerCase() === 'bank' ? 'bank' : 'mobile';
+    const lengo = njia === 'bank' ? String(s.namba_ya_akaunti || '').trim() : s.phone;
+    const kasoro = njia === 'bank'
+      ? (!String(s.bank_code || '').trim() ? 'Hana msimbo wa benki.'
+         : !lengo ? 'Hana namba ya akaunti ya benki.' : null)
+      : (!lengo ? 'Hana namba ya simu.' : null);
+    if (kasoro) {
       await supabase.from('payroll')
-        .update({ pay_status: 'imeshindwa', pay_error: 'Hana namba ya simu.' }).eq('id', s.id);
+        .update({ pay_status: 'imeshindwa', pay_error: kasoro }).eq('id', s.id);
       wameshindwa++; continue;
     }
 
@@ -432,8 +439,9 @@ async function tumaMzunguko(supabase, run) {
     const ada = await snippeFee(s.net_pay);
 
     const { data: po, error: pe } = await supabase.from('payouts').insert({
-      amount: s.net_pay, fee: ada.fee || 0, method: 'mobile',
-      recipient_name: s.employee_name || null, recipient_number: s.phone,
+      amount: s.net_pay, fee: ada.fee || 0, method: njia,
+      bank_code: njia === 'bank' ? String(s.bank_code || '').trim().toUpperCase() : null,
+      recipient_name: s.employee_name || null, recipient_number: lengo,
       reason: `Mshahara ${run.mwezi}`, provider: 'snippe', provider_ref: reference,
       status: 'approved', admin_approved: true, marketing_approved: true,
       admin_approved_by: run.admin_jina || 'Msimamizi',
@@ -468,8 +476,13 @@ async function tumaMzunguko(supabase, run) {
     if (gw.ok) {
       wamelipwa++;
       kiasiKilichotoka += (+s.net_pay || 0);
+      // SMS inakwenda kwenye simu yake hata kama pesa imeenda benki.
+      // Asiye na simu hapati SMS, lakini malipo yamekwisha fanikiwa.
+      const mahali = njia === 'bank'
+        ? `akaunti yako ya ${String(s.bank_code || '').toUpperCase()}`
+        : lengo;
       await tumaSmsMoja(s.phone,
-        `Mshahara wako wa ${run.mwezi} TZS ${(+s.net_pay).toLocaleString()} umetumwa kwenye ${s.phone}. DUKALANGU`);
+        `Mshahara wako wa ${run.mwezi} TZS ${(+s.net_pay).toLocaleString()} umetumwa kwenye ${mahali}. DUKALANGU`);
     } else {
       wameshindwa++;
     }
