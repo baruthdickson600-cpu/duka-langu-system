@@ -4,7 +4,7 @@ import {
   netiYa, KIWANGO_CHA_MAKATO, makatoYanayopendekezwa, makatoNiMakubwa,
   jumlaYaMzunguko, safishaSimu, simuSahihi,
   haliLab, anawezaKuandaa, anawezaKuidhinisha, anawezaKutuma,
-  idhiniZilizobaki, tayariKutumwa, KIASI_CHA_CHINI, unaweezaKuhaririwa, inawezaKujaribiwaTena,
+  idhiniZilizobaki, tayariKutumwa, KIASI_CHA_CHINI, unaweezaKuhaririwa, inawezaKujaribiwaTena, safuImefungwa,
   sababuYaKutolipwa, tayariKulipwa, hesabuZaMzunguko, smsMshahara,
 } from './mishahara.js';
 
@@ -265,7 +265,9 @@ describe('ukomo wa mtoa huduma na kuhariri', () => {
     expect(unaweezaKuhaririwa({ hali: 'inasubiri_idhini' })).toBe(true);
     expect(unaweezaKuhaririwa({ hali: 'imeidhinishwa' })).toBe(true);
     expect(unaweezaKuhaririwa({ hali: 'inatumwa' })).toBe(false);
-    expect(unaweezaKuhaririwa({ hali: 'imelipwa' })).toBe(false);
+    // 'imelipwa' INAHARIRIWA: mtu anaweza kuongezwa mwezi uleule
+    // baada ya wengine kulipwa. Kinga iko kwenye kila safu.
+    expect(unaweezaKuhaririwa({ hali: 'imelipwa' })).toBe(true);
     expect(unaweezaKuhaririwa(null)).toBe(false);
   });
 
@@ -274,5 +276,20 @@ describe('ukomo wa mtoa huduma na kuhariri', () => {
     expect(inawezaKujaribiwaTena({ pay_status: 'imetumwa' })).toBe(false);
     expect(inawezaKujaribiwaTena({ pay_status: 'inasubiri' })).toBe(false);
     expect(inawezaKujaribiwaTena(null)).toBe(false);
+  });
+});
+
+describe('kuongeza baada ya kulipwa', () => {
+  it('mzunguko uliolipwa bado unaongezwa watu', () => {
+    expect(unaweezaKuhaririwa({ hali: 'imelipwa' })).toBe(true);
+    expect(unaweezaKuhaririwa({ hali: 'inatumwa' })).toBe(false);
+  });
+
+  it('safu iliyolipwa haiguswi', () => {
+    expect(safuImefungwa({ pay_status: 'imetumwa' })).toBe(true);
+    expect(safuImefungwa({ pay_status: 'imefika' })).toBe(true);
+    expect(safuImefungwa({ pay_status: 'imeshindwa' })).toBe(false);
+    expect(safuImefungwa({ pay_status: 'inasubiri' })).toBe(false);
+    expect(safuImefungwa(null)).toBe(false);
   });
 });

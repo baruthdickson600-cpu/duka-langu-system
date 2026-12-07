@@ -144,8 +144,17 @@ export const sababuYaKutolipwa = (safu = {}) => {
 // Mzunguko unaweza kubadilishwa mpaka pesa ianze kutoka.
 // Kuidhinisha hakuufungi — mtu anaweza kusahaulika, na ilikuwa
 // inabidi kuanza upya.
+// 'imelipwa' imo kwa makusudi: mtu anaweza kulipwa leo na
+// mwingine akaongezwa baadaye mwezi uleule. Kinga ya kulipa mara
+// mbili iko kwenye KILA SAFU (payout_id), si kwenye mzunguko —
+// kwa hiyo kuongeza mtu mpya hakuhatarishi aliyeshalipwa.
 export const unaweezaKuhaririwa = run =>
-  !!run && ['rasimu', 'inasubiri_idhini', 'imeidhinishwa'].includes(run.hali);
+  !!run && ['rasimu', 'inasubiri_idhini', 'imeidhinishwa', 'imelipwa'].includes(run.hali);
+
+// Safu iliyokwisha lipwa haiguswi tena. Kubadilisha kiasi cha mtu
+// aliyeshapokea pesa kungeharibu kumbukumbu ya kilichotoka.
+export const safuImefungwa = s =>
+  !!s && ['imetumwa', 'imefika'].includes(s.pay_status);
 
 // Safu iliyoshindwa inaweza kujaribiwa tena: pesa haikutoka,
 // mtoa huduma aliikataa. Tunafuta alama ya malipo ili isiwe

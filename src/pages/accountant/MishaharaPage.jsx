@@ -8,7 +8,7 @@ import {
   mweziHuu,tarehehYaKulipa,netiYa,makatoYanayopendekezwa,makatoNiMakubwa,
   simuSahihi,haliLab,haliRangi,anawezaKuandaa,anawezaKuidhinisha,anawezaKutuma,
   idhiniZilizobaki,sababuYaKutolipwa,hesabuZaMzunguko,
-  KIASI_CHA_CHINI,unaweezaKuhaririwa,inawezaKujaribiwaTena,
+  KIASI_CHA_CHINI,unaweezaKuhaririwa,inawezaKujaribiwaTena,safuImefungwa,
 } from '../../utils/mishahara';
 
 const G1='#0A6E47',INK='#17231D',MUT='#5C6A62',LINE='#D6E2DB';
@@ -173,6 +173,15 @@ export default function MishaharaPage(){
     }
     setSafu(p=>[...p,data]);setOngeza(false);
     setHabari(`${u.name||u.email} ameongezwa.`);
+
+    // Mzunguko ulikuwa umekamilika, sasa kuna mtu mpya ndani yake.
+    // Unarudi kwenye hali ya kutumika ili kitufe cha kutuma kirudi.
+    // Idhini iliyopo inabaki — haitolewi upya.
+    if(run.hali==='imelipwa'){
+      await supabase.from('payroll_runs')
+        .update({hali:'imeidhinishwa'}).eq('id',run.id).then(()=>{},()=>{});
+      setRun(r=>({...r,hali:'imeidhinishwa'}));
+    }
   };
 
   // Pesa haikutoka — mtoa huduma aliikataa. Tunafuta alama ya
@@ -354,7 +363,7 @@ export default function MishaharaPage(){
                         <div style={{fontWeight:800,color:tatizo?MUT:G1,fontSize:17}}>{fm(netiYa(s))}</div>
                         {s.pay_status&&s.pay_status!=='inasubiri'&&
                           <div style={{fontSize:12,color:MUT}}>{s.pay_status}</div>}
-                        {naweza&&!imefungwa&&
+                        {naweza&&!imefungwa&&!safuImefungwa(s)&&
                           <div style={{marginTop:6,display:'flex',gap:10,justifyContent:'flex-end'}}>
                             {inawezaKujaribiwaTena(s)&&
                               <button onClick={()=>jaribuTena(s)} disabled={busy==='jaribu'+s.id}
