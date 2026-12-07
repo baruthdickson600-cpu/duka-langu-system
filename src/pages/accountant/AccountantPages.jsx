@@ -1,9 +1,10 @@
 import React,{useState,useEffect,useMemo} from 'react';
-import { API_BASE } from '../../config/api';
+import { API_BASE, ombiLaMalipo } from '../../config/api';
 import {useApp} from '../../context/AppContext'
 import {usePaidTx,sumTx,txAmt,txMonth,CH_LABEL} from '../../hooks/usePaidTx'
 import {PageHead,GBtn,MonthIn,SumCard} from '../../components/Page';
 import {IC,Stat,Badge,Empty,Input,Sel,Btn,Modal} from '../../components/UI';
+import * as MT from '../../utils/matumizi';
 import {WasifuUkumbusho} from '../shared/WasifuPage';
 import {DeniUkumbusho} from '../shared/MadeniYanguPage';
 
@@ -343,18 +344,43 @@ export function AccPaymentsPage(){
 
 // ===== MATUMIZI PAGE =====
 export function AccExpensesPage(){
-  const{systemExpenses=[],supabase}=useApp();
+  const{systemExpenses=[],supabase,user}=useApp();
   const[show,setShow]=useState(false);const[expList,setExpList]=useState([]);
-  const[f,setF]=useState({category:CATS[0],amount:'',description:'',date:new Date().toISOString().split('T')[0]});
+  const[busy,setBusy]=useState('');const[msg,setMsg]=useState('');
+  const TUPU={category:CATS[0],amount:'',description:'',date:new Date().toISOString().split('T')[0],
+    njia:'taslimu',mpokeaji:'',namba:'',bank_code:''};
+  const[f,setF]=useState(TUPU);
   const s=(k,v)=>setF(p=>({...p,[k]:v}));
+  const hz=MT.hesabuZaMatumizi(expList);
+
+  // Kulipa matumizi kunapitia seva: ndipo pesa inatoka na
+  // kumbukumbu inafungamanishwa na malipo yenyewe.
+  const lipa=async(e)=>{
+    if(!window.confirm(`Tuma ${fm(e.amount)} kwa ${e.mpokeaji||MT.lengoLaMalipo(e)}?`))return;
+    setBusy(e.id);setMsg('');
+    const d=await ombiLaMalipo(supabase,'matumizi_lipa',{expense_id:e.id});
+    setBusy('');
+    setMsg((d?.success?'✅ ':'⚠️ ')+(d?.message||d?.error||''));
+    const{data}=await supabase.from('system_expenses').select('*').eq('id',e.id).maybeSingle();
+    if(data)setExpList(p=>p.map(x=>x.id===e.id?data:x));
+  };
   useEffect(()=>{setExpList(systemExpenses||[])},[systemExpenses]);
   const ms=curMonth();const monthExp=expList.filter(e=>(e.date||e.created_at||'').slice(0,7)===ms);
   const totalMonth=monthExp.reduce((a,e)=>a+(+e.amount||0),0);const totalAll=expList.reduce((a,e)=>a+(+e.amount||0),0);
   const byCat={};expList.forEach(e=>{byCat[e.category||'Nyingine']=(byCat[e.category||'Nyingine']||0)+(+e.amount||0)});
   const handleAdd=async()=>{
     if(!f.amount||+f.amount<=0)return alert('Weka kiasi!');
-    try{const{data,error}=await supabase.from('system_expenses').insert({category:f.category,amount:+f.amount,description:f.description,date:f.date,created_by:'accountant'}).select().single();
-    if(error){alert(error.message);return}setExpList(p=>[data,...p]);setShow(false);setF({category:CATS[0],amount:'',description:'',date:new Date().toISOString().split('T')[0]});
+    if(f.njia!=='taslimu'){
+      const kosa=MT.sababuYaKutolipika({...f,amount:+f.amount});
+      if(kosa)return alert(kosa);
+    }
+    try{const{data,error}=await supabase.from('system_expenses').insert({category:f.category,amount:+f.amount,description:f.description,date:f.date,
+      created_by:user?.name||'accountant',created_by_id:user?.id||null,
+      njia:f.njia,mpokeaji:f.mpokeaji.trim()||null,
+      namba:f.njia==='taslimu'?null:f.namba.trim(),
+      bank_code:f.njia==='bank'?f.bank_code.trim().toUpperCase():null,
+      hali:MT.haliYaMwanzo(f)}).select().single();
+    if(error){alert(error.message);return}setExpList(p=>[data,...p]);setShow(false);setF(TUPU);
     await supabase.from('audit_logs').insert({user_role:'accountant',action:'expense_create',details:`${f.category}: ${fm(+f.amount)}`}).catch(()=>{})}catch(e){alert(e.message)}};
   const maxCat=Math.max(...Object.values(byCat),1);
 
@@ -365,8 +391,12 @@ export function AccExpensesPage(){
     <div className="stagger" style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(102px,1fr))',gap:10,marginBottom:14}}>
       <SumCard label="Mwezi Huu" value={fm(totalMonth)} color="#C2412D" hint={`${monthExp.length} rekodi`}/>
       <SumCard label="Jumla" value={fm(totalAll)} color="#F2B705" hint={`${expList.length} rekodi`}/>
+      <SumCard label="Yanasubiri Malipo" value={fm(hz.jumlaYanayosubiri)} color="#B45309"
+        hint={`${hz.idadiYanayosubiri} rekodi${hz.yenyeTatizo?` · ${hz.yenyeTatizo} yenye tatizo`:''}`}/>
       <SumCard label="Kategoria" value={Object.keys(byCat).length} color="#0A6E47"/>
     </div>
+    {msg&&<div style={{background:'#F6F8F7',border:'1px solid #D6E2DB',borderRadius:10,
+      padding:10,marginBottom:12,fontSize:13,color:'#17231D'}}>{msg}</div>}
     <div className="card" style={{marginBottom:14}}>
       <h3 style={{fontSize:14.5,fontWeight:800,margin:'0 0 10px',color:'#17231D'}}>📊 Kwa Kategoria</h3>
       {Object.keys(byCat).length?Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([c,a])=>
@@ -383,12 +413,41 @@ export function AccExpensesPage(){
       {expList.map(e=><div key={e.id} style={{padding:'10px 12px',borderRadius:10,background:'#F6F8F7',display:'flex',justifyContent:'space-between',alignItems:'center',gap:10}}>
         <div style={{minWidth:0}}>
           <div style={{fontSize:12.5,fontWeight:700,color:'#17231D'}}>{e.description||e.category}</div>
-          <div style={{fontSize:10.5,color:'#5C6A62',marginTop:2}}>{e.category} • {fmtDate(e.date||e.created_at)}</div>
+          <div style={{fontSize:10.5,color:'#5C6A62',marginTop:2}}>
+            {e.category} • {fmtDate(e.date||e.created_at)}
+            {e.mpokeaji&&` • ${e.mpokeaji}`}
+            {MT.njiaYa(e)!=='taslimu'&&` • ${MT.lengoLaMalipo(e)}`}
+          </div>
+          {e.pay_error&&<div style={{fontSize:10.5,color:'#C2412D',marginTop:2}}>{e.pay_error}</div>}
         </div>
-        <span style={{fontWeight:900,color:'#C2412D',fontSize:14,whiteSpace:'nowrap'}}>{fm(e.amount)}</span>
+        <div style={{textAlign:'right',whiteSpace:'nowrap'}}>
+          <span style={{fontWeight:900,color:'#C2412D',fontSize:14}}>{fm(e.amount)}</span>
+          <div style={{fontSize:10.5,color:MT.haliRangi(e.hali),marginTop:2}}>{MT.haliLab(e.hali||'imeandikwa')}</div>
+          {MT.anawezaKulipa(user)&&MT.yanawezaKulipwa(e)&&
+            <button onClick={()=>lipa(e)} disabled={busy===e.id}
+              style={{marginTop:4,background:'none',border:'none',color:'#0A6E47',
+                fontSize:11.5,fontWeight:800,cursor:'pointer',padding:0}}>
+              {busy===e.id?'Inatuma…':'💸 Lipa sasa'}
+            </button>}
+        </div>
       </div>)}
       {!expList.length&&<Empty icon="🧾" text="Hakuna matumizi"/>}</div></div>
-    {show&&<Modal open onClose={()=>setShow(false)} title="+ Matumizi"><Sel label="Kategoria" value={f.category} onChange={e=>s('category',e.target.value)} options={CATS.map(c=>({value:c,label:c}))}/><Input label="Kiasi (TZS)" type="number" value={f.amount} onChange={e=>s('amount',e.target.value)}/><Input label="Maelezo" value={f.description} onChange={e=>s('description',e.target.value)}/><Input label="Tarehe" type="date" value={f.date} onChange={e=>s('date',e.target.value)}/><Btn onClick={handleAdd} style={{marginTop:8,width:'100%'}}>💸 Hifadhi</Btn></Modal>}
+    {show&&<Modal open onClose={()=>setShow(false)} title="+ Matumizi"><Sel label="Kategoria" value={f.category} onChange={e=>s('category',e.target.value)} options={CATS.map(c=>({value:c,label:c}))}/><Input label="Kiasi (TZS)" type="number" value={f.amount} onChange={e=>s('amount',e.target.value)}/><Input label="Maelezo" value={f.description} onChange={e=>s('description',e.target.value)}/><Input label="Tarehe" type="date" value={f.date} onChange={e=>s('date',e.target.value)}/>
+      <Sel label="Yatalipwaje?" value={f.njia} onChange={e=>s('njia',e.target.value)}
+        options={Object.entries(MT.NJIA_ZA_MATUMIZI).map(([v,l])=>({value:v,label:l}))}/>
+      {f.njia!=='taslimu'&&<>
+        <Input label="Mpokeaji" placeholder="Jina la mtu au kampuni" value={f.mpokeaji} onChange={e=>s('mpokeaji',e.target.value)}/>
+        {f.njia==='bank'
+          ?<div style={{display:'grid',gridTemplateColumns:'1fr 1.4fr',gap:10}}>
+             <Input label="Msimbo wa benki" placeholder="CRDB" value={f.bank_code} onChange={e=>s('bank_code',e.target.value)}/>
+             <Input label="Namba ya akaunti" value={f.namba} onChange={e=>s('namba',e.target.value)}/>
+           </div>
+          :<Input label="Namba ya simu" placeholder="0712345678" value={f.namba} onChange={e=>s('namba',e.target.value)}/>}
+        <div style={{fontSize:12,color:'#5C6A62',margin:'6px 0 10px'}}>
+          Yatahifadhiwa kama yanayosubiri malipo. Pesa haitoki mpaka ubonyeze "Lipa sasa".
+        </div>
+      </>}
+      <Btn onClick={handleAdd} style={{marginTop:8,width:'100%'}}>💸 Hifadhi</Btn></Modal>}
   </div>;
 }
 
@@ -482,7 +541,7 @@ export function AccReportsPage(){
 
 // ===== KUTOA PESA (PAYOUT) — Snippe =====
 export function AccPayoutPage(){
-  const{user}=useApp();
+  const{user,supabase}=useApp();
   const[balance,setBalance]=useState(null);
   const[balErr,setBalErr]=useState('');
   const[loadingBal,setLoadingBal]=useState(true);
@@ -560,16 +619,13 @@ export function AccPayoutPage(){
     if(!reason.trim())return setErr('Andika sababu ya matumizi.');
     setConfirm(false);setSending(true);setErr('');setMsg('');
     try{
-      const r=await fetch(API_BASE+'/api/payments?action=payout_request',{
-        method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({
-          amount:amt,method,channel:method==='mobile'?channel:null,
-          recipient_number:recipient.trim(),recipient_name:recipientName.trim(),
-          bank_code:method==='bank'?bankCode.trim():null,reason:reason.trim(),
-          requested_by:user?.name||user?.email,requested_by_id:user?.id,
-        }),
+      // Jina la aliyeomba halitumwi tena — seva inalichukua
+      // kwenye tokeni, ili kumbukumbu isiweze kudanganya.
+      const d=await ombiLaMalipo(supabase,'payout_request',{
+        amount:amt,method,channel:method==='mobile'?channel:null,
+        recipient_number:recipient.trim(),recipient_name:recipientName.trim(),
+        bank_code:method==='bank'?bankCode.trim():null,reason:reason.trim(),
       });
-      const d=await r.json();
       if(!d.success){setErr(d.error||'Imeshindwa kutuma ombi.');setSending(false);return;}
       setMsg('✅ '+(d.message||'Ombi limetumwa kwa idhini.'));
       setAmount('');setRecipient('');setRecipientName('');setReason('');

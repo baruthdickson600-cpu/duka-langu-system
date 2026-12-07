@@ -1,0 +1,119 @@
+// ============================================================
+// MATUMIZI — mantiki safi
+//
+// TATIZO LILILOKUWEPO:
+//   Matumizi yaliandikwa mahali pamoja, pesa ikatoka mahali
+//   pengine, na hakuna kilichoviunganisha. Ungeweza kuandika
+//   matumizi usiyolipa, au kulipa usiyoandika — vitabu na benki
+//   vikatofautiana bila mtu kugundua.
+//
+// SASA:
+//   Kila matumizi yana njia yake ya malipo na hali yake.
+//   Yaliyolipwa kwa taslimu yanaandikwa kuwa yameisha. Yale
+//   yanayohitaji kutumwa yanabaki kwenye orodha ya deni mpaka
+//   pesa itoke kweli.
+// ============================================================
+
+const n = v => { const x = parseFloat(v); return Number.isFinite(x) ? x : 0; };
+
+// ---------- NJIA ----------
+export const NJIA_ZA_MATUMIZI = {
+  taslimu: 'Taslimu / imeshalipwa',
+  mobile: 'Tuma kwa simu',
+  bank: 'Tuma benki',
+};
+export const njiaYa = m => {
+  const j = String(m?.njia || 'taslimu').toLowerCase();
+  return ['taslimu', 'mobile', 'bank'].includes(j) ? j : 'taslimu';
+};
+
+// Taslimu haitoi pesa kwenye mfumo — imeshalipwa mkononi.
+export const inahitajiKutumwa = m => njiaYa(m) !== 'taslimu';
+
+// ---------- HALI ----------
+export const HALI = {
+  imeandikwa: 'Imeandikwa',
+  inasubiri_malipo: 'Inasubiri malipo',
+  inatumwa: 'Inatumwa',
+  imelipwa: 'Imelipwa',
+  imeshindwa: 'Imeshindwa',
+};
+export const haliLab = h => HALI[h] || h || '—';
+export const haliRangi = h => ({
+  imeandikwa: '#5C6A62',
+  inasubiri_malipo: '#B45309',
+  inatumwa: '#0A6E47',
+  imelipwa: '#0A6E47',
+  imeshindwa: '#C2412D',
+}[h] || '#5C6A62');
+
+export const haliYaMwanzo = m => (inahitajiKutumwa(m) ? 'inasubiri_malipo' : 'imelipwa');
+
+// ---------- NAMBA YA SIMU ----------
+export const safishaSimu = p => String(p || '').replace(/[^0-9+]/g, '');
+export const simuSahihi = (p) => {
+  const s = safishaSimu(p);
+  return (s.length === 10 && s.startsWith('0'))
+      || (s.length === 12 && s.startsWith('255'))
+      || (s.length === 13 && s.startsWith('+255'));
+};
+
+// Snippe hairuhusu chini ya hii. Tulijifunza kwa malipo
+// yaliyokataliwa baada ya kutumwa.
+export const KIASI_CHA_CHINI = 5000;
+
+// ---------- JE YANAWEZA KULIPWA? ----------
+export const sababuYaKutolipika = (m = {}) => {
+  if (!inahitajiKutumwa(m)) return 'Haya ni ya taslimu — hayatumwi na mfumo.';
+  if (n(m.amount) <= 0) return 'Kiasi ni sifuri.';
+  if (n(m.amount) < KIASI_CHA_CHINI)
+    return `Chini ya kiwango cha chini cha TZS ${KIASI_CHA_CHINI.toLocaleString('en-US')}.`;
+  if (!String(m.mpokeaji || '').trim()) return 'Hakuna jina la mpokeaji.';
+  if (njiaYa(m) === 'bank') {
+    if (!String(m.bank_code || '').trim()) return 'Hakuna msimbo wa benki.';
+    if (!String(m.namba || '').trim()) return 'Hakuna namba ya akaunti.';
+  } else {
+    if (!String(m.namba || '').trim()) return 'Hakuna namba ya simu.';
+    if (!simuSahihi(m.namba)) return 'Namba ya simu si sahihi.';
+  }
+  return null;
+};
+
+export const yanawezaKulipwa = m =>
+  sababuYaKutolipika(m) === null
+  && ['inasubiri_malipo', 'imeshindwa'].includes(m?.hali);
+
+export const lengoLaMalipo = (m) => njiaYa(m) === 'bank'
+  ? `${String(m?.bank_code || '').toUpperCase()} ${m?.namba || ''}`.trim()
+  : (m?.namba || '');
+
+// Yaliyokwisha lipwa hayaguswi — kubadilisha kiasi cha
+// kilichokwisha tolewa kungefanya kumbukumbu iwe uongo.
+export const yamefungwa = m => ['inatumwa', 'imelipwa'].includes(m?.hali);
+
+// ---------- HESABU ----------
+export const jumla = (orodha = []) => (orodha || []).reduce((t, m) => t + n(m.amount), 0);
+
+export const hesabuZaMatumizi = (orodha = []) => {
+  const zote = orodha || [];
+  const yanayosubiri = zote.filter(m => ['inasubiri_malipo', 'imeshindwa'].includes(m.hali));
+  const yaliyolipwa = zote.filter(m => m.hali === 'imelipwa');
+  return {
+    idadi: zote.length,
+    jumla: jumla(zote),
+    jumlaYanayosubiri: jumla(yanayosubiri),
+    idadiYanayosubiri: yanayosubiri.length,
+    jumlaYaliyolipwa: jumla(yaliyolipwa),
+    yenyeTatizo: yanayosubiri.filter(m => sababuYaKutolipika(m) !== null).length,
+  };
+};
+
+// ---------- NANI ANAFANYA NINI ----------
+const cheo = u => String(u?.role || '').trim().toLowerCase();
+export const anawezaKuandika = u => ['admin', 'accountant'].includes(cheo(u));
+export const anawezaKulipa = u => ['admin', 'accountant'].includes(cheo(u));
+
+// ---------- SMS ----------
+const fedha = v => `TZS ${Math.round(n(v)).toLocaleString('en-US')}`;
+export const smsMatumizi = ({ aina, kiasi, mpokeaji }) =>
+  `Matumizi: ${aina} ${fedha(kiasi)} yametumwa kwa ${mpokeaji}. DUKALANGU`;

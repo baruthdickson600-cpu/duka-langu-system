@@ -1097,7 +1097,20 @@ export default async function handler(req, res) {
     // ===== 6. PAYOUT: ANZISHA OMBI (request) — mhasibu, hakuna pesa inayotoka bado =====
     if (action === 'payout_request' && req.method === 'POST') {
       const body = parseJSON(await readRawBody(req));
-      const { amount, method = 'mobile', channel, recipient_number, recipient_name, bank_code, reason, requested_by, requested_by_id } = body;
+      const { amount, method = 'mobile', channel, recipient_number, recipient_name, bank_code, reason } = body;
+
+      // Hapo awali kitendo hiki hakikuwa na uthibitisho wowote:
+      // yeyote angeweza kutengeneza ombi la malipo, na jina la
+      // "aliyeomba" liliandikwa na anayetuma ombi lenyewe. Pesa
+      // haikuweza kutoka bila idhini, lakini kumbukumbu
+      // ingeweza kudanganya kuhusu nani aliomba.
+      const mimi = await mwombaji(supabase, req);
+      if (!mimi) return res.status(401).json({ success: false, error: 'Ingia mfumoni kwanza.' });
+      if (!['admin', 'accountant', 'marketing'].includes(mimi.role))
+        return res.status(403).json({ success: false, error: 'Hauruhusiwi kuomba malipo.' });
+      const requested_by = mimi.name || mimi.email;
+      const requested_by_id = mimi.id;
+
       if (!amount || amount <= 0) return res.status(400).json({ success: false, error: 'Weka kiasi sahihi.' });
       if (!recipient_number) return res.status(400).json({ success: false, error: 'Weka namba ya kupokea.' });
       if (!reason || !reason.trim()) return res.status(400).json({ success: false, error: 'Andika sababu ya matumizi.' });
@@ -1716,6 +1729,82 @@ export default async function handler(req, res) {
       const matokeo = [];
       for (const run of (runs || [])) matokeo.push({ mwezi: run.mwezi, ...(await tumaMzunguko(supabase, run)) });
       return res.status(200).json({ success: true, leo, mizunguko: matokeo.length, matokeo });
+    }
+
+    // ----- LIPA MATUMIZI -----
+    // Matumizi na malipo vilikuwa mifumo miwili isiyogusana:
+    // ungeweza kuandika usiyolipa, au kulipa usiyoandika. Hapa
+    // kumbukumbu na pesa vinafungamanishwa kwa payout_id mmoja.
+    if (action === 'matumizi_lipa' && req.method === 'POST') {
+      const mimi = await mwombaji(supabase, req);
+      if (!mimi) return res.status(401).json({ success: false, error: 'Ingia mfumoni kwanza.' });
+      if (!['admin', 'accountant'].includes(mimi.role))
+        return res.status(403).json({ success: false, error: 'Ni Mhasibu au Msimamizi pekee wanaolipa matumizi.' });
+
+      const { expense_id } = parseJSON(await readRawBody(req));
+      if (!expense_id) return res.status(400).json({ success: false, error: 'expense_id inahitajika.' });
+
+      const { data: m, error: ge } = await supabase
+        .from('system_expenses').select('*').eq('id', expense_id).maybeSingle();
+      if (ge) return res.status(400).json({ success: false, error: 'DB: ' + kosaLaDb(ge) });
+      if (!m) return res.status(404).json({ success: false, error: 'Matumizi hayajapatikana.' });
+      if (m.payout_id) return res.status(400).json({ success: false, error: 'Yameshalipwa.' });
+
+      const njia = String(m.njia || 'taslimu').toLowerCase();
+      if (!['mobile', 'bank'].includes(njia))
+        return res.status(400).json({ success: false, error: 'Haya ni ya taslimu — hayatumwi na mfumo.' });
+      const lengo = String(m.namba || '').trim();
+      if (!lengo) return res.status(400).json({ success: false, error: 'Hakuna namba ya mpokeaji.' });
+      if (njia === 'bank' && !String(m.bank_code || '').trim())
+        return res.status(400).json({ success: false, error: 'Hakuna msimbo wa benki.' });
+
+      const reference = 'MAT-' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substr(2, 4).toUpperCase();
+      const ada = await snippeFee(m.amount);
+
+      const { data: po, error: pe } = await supabase.from('payouts').insert({
+        amount: m.amount, fee: ada.fee || 0, method: njia,
+        bank_code: njia === 'bank' ? String(m.bank_code).trim().toUpperCase() : null,
+        recipient_name: m.mpokeaji || null, recipient_number: lengo,
+        reason: `Matumizi: ${m.category || ''}`.trim(),
+        provider: 'snippe', provider_ref: reference,
+        status: 'approved', admin_approved: true, marketing_approved: true,
+        admin_approved_by: mimi.name || 'Msimamizi',
+        marketing_approved_by: mimi.name || 'Mhasibu',
+        requested_by: mimi.name || mimi.email, requested_by_id: mimi.id,
+      }).select().single();
+      if (pe || !po) return res.status(400).json({ success: false, error: 'DB: ' + kosaLaDb(pe) });
+
+      // Dai safu kabla ya kutuma. Index ya kipekee kwenye
+      // payout_id inazuia malipo mawili kwa matumizi moja.
+      const { data: imedaiwa } = await supabase.from('system_expenses')
+        .update({ payout_id: po.id, hali: 'inatumwa' })
+        .eq('id', m.id).is('payout_id', null).select('id');
+      if (!imedaiwa || !imedaiwa.length) {
+        await supabase.from('payouts').update({ status: 'cancelled' }).eq('id', po.id).then(() => {}, () => {});
+        return res.status(409).json({ success: false, error: 'Mtu mwingine ameshaanza kulipa haya.' });
+      }
+
+      const gw = await executePayout(supabase, po);
+      await supabase.from('system_expenses').update({
+        hali: gw.ok ? 'imelipwa' : 'imeshindwa',
+        pay_error: gw.ok ? null : (gw.error || 'hitilafu'),
+        paid_at: gw.ok ? new Date().toISOString() : null,
+        // Yakishindwa, alama inafutwa ili yajaribiwe tena —
+        // pesa haikutoka, mtoa huduma aliikataa.
+        ...(gw.ok ? {} : { payout_id: null }),
+      }).eq('id', m.id);
+
+      if (gw.ok) {
+        const kiasi = Math.round(+m.amount || 0).toLocaleString('en-US');
+        await arifaViongozi(supabase,
+          `Matumizi: ${m.category || 'bila aina'} TZS ${kiasi} yametumwa kwa ${m.mpokeaji || lengo}. DUKALANGU`);
+      }
+
+      return res.status(gw.ok ? 200 : 400).json({
+        success: !!gw.ok,
+        message: gw.ok ? 'Matumizi yamelipwa.' : null,
+        error: gw.ok ? null : (gw.error || 'Malipo yameshindwa.'),
+      });
     }
 
     if (action === 'name_lookup') {
