@@ -122,6 +122,12 @@ export const tayariKutumwa = (run, mtindo = 'mmoja') => {
   return !!run.admin_ameidhinisha || !!run.masoko_ameidhinisha;
 };
 
+// ---------- UKOMO WA MTOA HUDUMA ----------
+// Snippe hairuhusu malipo chini ya TZS 5,000. Tulijifunza hili
+// kwa malipo yaliyokataliwa baada ya kutumwa. Sasa linasemwa
+// kwenye fomu, kabla ya kutuma.
+export const KIASI_CHA_CHINI = 5000;
+
 // ---------- MFANYAKAZI YUKO TAYARI KULIPWA? ----------
 // Kila sababu inasemwa wazi ili mhasibu ajue la kurekebisha,
 // badala ya kukutana na kosa siku ya malipo.
@@ -130,8 +136,22 @@ export const sababuYaKutolipwa = (safu = {}) => {
   if (!safu.phone) return 'Hana namba ya simu kwenye wasifu wake.';
   if (!simuSahihi(safu.phone)) return 'Namba ya simu si sahihi.';
   if (netiYa(safu) <= 0) return 'Mshahara halisi ni sifuri.';
+  if (netiYa(safu) < KIASI_CHA_CHINI)
+    return `Chini ya kiwango cha chini cha TZS ${KIASI_CHA_CHINI.toLocaleString('en-US')}. Mtoa huduma hatatuma.`;
   return null;
 };
+
+// Mzunguko unaweza kubadilishwa mpaka pesa ianze kutoka.
+// Kuidhinisha hakuufungi — mtu anaweza kusahaulika, na ilikuwa
+// inabidi kuanza upya.
+export const unaweezaKuhaririwa = run =>
+  !!run && ['rasimu', 'inasubiri_idhini', 'imeidhinishwa'].includes(run.hali);
+
+// Safu iliyoshindwa inaweza kujaribiwa tena: pesa haikutoka,
+// mtoa huduma aliikataa. Tunafuta alama ya malipo ili isiwe
+// imezuiliwa milele na kinga ya kulipa mara mbili.
+export const inawezaKujaribiwaTena = s =>
+  !!s && s.pay_status === 'imeshindwa';
 
 export const tayariKulipwa = safu => sababuYaKutolipwa(safu) === null;
 

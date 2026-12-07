@@ -4,7 +4,7 @@ import {
   netiYa, KIWANGO_CHA_MAKATO, makatoYanayopendekezwa, makatoNiMakubwa,
   jumlaYaMzunguko, safishaSimu, simuSahihi,
   haliLab, anawezaKuandaa, anawezaKuidhinisha, anawezaKutuma,
-  idhiniZilizobaki, tayariKutumwa,
+  idhiniZilizobaki, tayariKutumwa, KIASI_CHA_CHINI, unaweezaKuhaririwa, inawezaKujaribiwaTena,
   sababuYaKutolipwa, tayariKulipwa, hesabuZaMzunguko, smsMshahara,
 } from './mishahara.js';
 
@@ -239,5 +239,40 @@ describe('hali', () => {
     expect(haliLab('inasubiri_idhini')).toBe('Inasubiri idhini');
     expect(haliLab('imelipwa')).toBe('Imelipwa');
     expect(haliLab(null)).toBe('—');
+  });
+});
+
+describe('ukomo wa mtoa huduma na kuhariri', () => {
+  const mzima = { user_id: 'u1', phone: '0628986770', salary: 500000 };
+
+  it('chini ya TZS 5,000 hailipwi', () => {
+    expect(KIASI_CHA_CHINI).toBe(5000);
+    expect(sababuYaKutolipwa({ ...mzima, salary: 1000 })).toMatch(/kiwango cha chini/);
+    expect(sababuYaKutolipwa({ ...mzima, salary: 4999 })).toMatch(/kiwango cha chini/);
+  });
+
+  it('TZS 5,000 kamili inakubalika', () => {
+    expect(sababuYaKutolipwa({ ...mzima, salary: 5000 })).toBe(null);
+  });
+
+  it('makato yakishusha chini ya kiwango, inaonywa', () => {
+    expect(sababuYaKutolipwa({ ...mzima, salary: 50000, deductions: 46000 }))
+      .toMatch(/kiwango cha chini/);
+  });
+
+  it('mzunguko unahaririwa mpaka pesa ianze kutoka', () => {
+    expect(unaweezaKuhaririwa({ hali: 'rasimu' })).toBe(true);
+    expect(unaweezaKuhaririwa({ hali: 'inasubiri_idhini' })).toBe(true);
+    expect(unaweezaKuhaririwa({ hali: 'imeidhinishwa' })).toBe(true);
+    expect(unaweezaKuhaririwa({ hali: 'inatumwa' })).toBe(false);
+    expect(unaweezaKuhaririwa({ hali: 'imelipwa' })).toBe(false);
+    expect(unaweezaKuhaririwa(null)).toBe(false);
+  });
+
+  it('safu iliyoshindwa inaweza kujaribiwa tena', () => {
+    expect(inawezaKujaribiwaTena({ pay_status: 'imeshindwa' })).toBe(true);
+    expect(inawezaKujaribiwaTena({ pay_status: 'imetumwa' })).toBe(false);
+    expect(inawezaKujaribiwaTena({ pay_status: 'inasubiri' })).toBe(false);
+    expect(inawezaKujaribiwaTena(null)).toBe(false);
   });
 });

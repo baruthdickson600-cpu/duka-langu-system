@@ -8,6 +8,7 @@ import {
   mweziHuu,tarehehYaKulipa,netiYa,makatoYanayopendekezwa,makatoNiMakubwa,
   simuSahihi,haliLab,haliRangi,anawezaKuandaa,anawezaKuidhinisha,anawezaKutuma,
   idhiniZilizobaki,sababuYaKutolipwa,hesabuZaMzunguko,
+  KIASI_CHA_CHINI,unaweezaKuhaririwa,inawezaKujaribiwaTena,
 } from '../../utils/mishahara';
 
 const G1='#0A6E47',INK='#17231D',MUT='#5C6A62',LINE='#D6E2DB';
@@ -39,6 +40,7 @@ export default function MishaharaPage(){
   const[habari,setHabari]=useState('');
   const[busy,setBusy]=useState('');
   const[ongeza,setOngeza]=useState(false);
+  const[hariri,setHariri]=useState(null);
   const[f,setF]=useState({user_id:'',salary:'',bonus:'0',allowance:'0',deductions:'0'});
 
   const naweza=anawezaKuandaa(user);
@@ -103,7 +105,15 @@ export default function MishaharaPage(){
   const deniLake=madeni[f.user_id]||0;
 
   const fungua=()=>{
+    setHariri(null);
     setF({user_id:'',salary:'',bonus:'0',allowance:'0',deductions:'0'});
+    setOngeza(true);
+  };
+
+  const funguaKuhariri=(s)=>{
+    setHariri(s);
+    setF({user_id:s.user_id||'',salary:String(s.salary||''),bonus:String(s.bonus||0),
+      allowance:String(s.allowance||0),deductions:String(s.deductions||0)});
     setOngeza(true);
   };
 
@@ -119,6 +129,30 @@ export default function MishaharaPage(){
   const hifadhi=async()=>{
     if(!f.user_id){setKosa('Chagua mfanyakazi.');return}
     if(!(+f.salary>0)){setKosa('Weka mshahara wa msingi.');return}
+    const neti=netiYa(f);
+    if(neti<KIASI_CHA_CHINI){
+      setKosa(`Atakachopokea ni ${fm(neti)} — chini ya kiwango cha chini cha ${fm(KIASI_CHA_CHINI)}. Mtoa huduma hatatuma.`);
+      return;
+    }
+
+    // Kuhariri safu iliyopo
+    if(hariri){
+      setBusy('hifadhi');setKosa('');
+      const{data,error}=await supabase.from('payroll').update({
+        salary:+f.salary,bonus:+f.bonus||0,allowance:+f.allowance||0,deductions:+f.deductions||0,
+        net_pay:neti,
+        // Safu iliyoshindwa inarudi kwenye foleni baada ya kurekebishwa
+        ...(hariri.pay_status==='imeshindwa'
+          ?{payout_id:null,pay_status:'inasubiri',pay_error:null,status:'pending'}:{}),
+      }).eq('id',hariri.id).select().single();
+      setBusy('');
+      if(error){setKosa('Imeshindikana: '+error.message);return}
+      setSafu(p=>p.map(x=>x.id===hariri.id?data:x));
+      setOngeza(false);setHariri(null);
+      setHabari(`${data.employee_name} amesahihishwa.`);
+      return;
+    }
+
     const u=mtuAliyechaguliwa;
     setBusy('hifadhi');setKosa('');
     const{data,error}=await supabase.from('payroll').insert({
@@ -139,6 +173,19 @@ export default function MishaharaPage(){
     }
     setSafu(p=>[...p,data]);setOngeza(false);
     setHabari(`${u.name||u.email} ameongezwa.`);
+  };
+
+  // Pesa haikutoka — mtoa huduma aliikataa. Tunafuta alama ya
+  // malipo ili kinga ya kulipa mara mbili isiizuie milele.
+  const jaribuTena=async(s)=>{
+    setBusy('jaribu'+s.id);setKosa('');
+    const{error}=await supabase.from('payroll').update({
+      payout_id:null,pay_status:'inasubiri',pay_error:null,status:'pending',
+    }).eq('id',s.id);
+    setBusy('');
+    if(error){setKosa('Imeshindikana: '+error.message);return}
+    setHabari(`${s.employee_name} amerudishwa kwenye foleni. Bonyeza "Tuma mishahara sasa".`);
+    soma();
   };
 
   const ondoa=async(s)=>{
@@ -201,7 +248,7 @@ export default function MishaharaPage(){
   const wanaopatikana=watu.filter(u=>!walioko.has(u.id));
   const naidhini=anawezaKuidhinisha(user,run);
   const kusubiri=idhiniZilizobaki(run);
-  const imefungwa=run&&!['rasimu','inasubiri_idhini'].includes(run.hali);
+  const imefungwa=!unaweezaKuhaririwa(run);
 
   return(
     <div>
@@ -308,10 +355,22 @@ export default function MishaharaPage(){
                         {s.pay_status&&s.pay_status!=='inasubiri'&&
                           <div style={{fontSize:12,color:MUT}}>{s.pay_status}</div>}
                         {naweza&&!imefungwa&&
-                          <button onClick={()=>ondoa(s)} style={{marginTop:6,background:'none',
-                            border:'none',color:NYEKUNDU,fontSize:13,cursor:'pointer',padding:0}}>
-                            Ondoa
-                          </button>}
+                          <div style={{marginTop:6,display:'flex',gap:10,justifyContent:'flex-end'}}>
+                            {inawezaKujaribiwaTena(s)&&
+                              <button onClick={()=>jaribuTena(s)} disabled={busy==='jaribu'+s.id}
+                                style={{background:'none',border:'none',color:G1,fontSize:13,
+                                  cursor:'pointer',padding:0,fontWeight:700}}>
+                                Jaribu tena
+                              </button>}
+                            <button onClick={()=>funguaKuhariri(s)} style={{background:'none',
+                              border:'none',color:G1,fontSize:13,cursor:'pointer',padding:0}}>
+                              Badilisha
+                            </button>
+                            <button onClick={()=>ondoa(s)} style={{background:'none',
+                              border:'none',color:NYEKUNDU,fontSize:13,cursor:'pointer',padding:0}}>
+                              Ondoa
+                            </button>
+                          </div>}
                       </div>
                     </div>
                   </div>
@@ -323,10 +382,12 @@ export default function MishaharaPage(){
       )}
 
       {/* Fomu ya kuongeza */}
-      <Modal open={ongeza} onClose={()=>setOngeza(false)} title="Ongeza mfanyakazi">
-        <Sel label="Mfanyakazi" value={f.user_id} onChange={e=>chagua(e.target.value)}
-          options={[{value:'',label:'— Chagua —'},
-            ...wanaopatikana.map(u=>({value:u.id,label:`${u.name||u.email} (${cheoLab(cheoCha(u))})`}))]}/>
+      <Modal open={ongeza} onClose={()=>{setOngeza(false);setHariri(null)}}
+        title={hariri?`Badilisha mshahara — ${hariri.employee_name}`:'Ongeza mfanyakazi'}>
+        {!hariri&&
+          <Sel label="Mfanyakazi" value={f.user_id} onChange={e=>chagua(e.target.value)}
+            options={[{value:'',label:'— Chagua —'},
+              ...wanaopatikana.map(u=>({value:u.id,label:`${u.name||u.email} (${cheoLab(cheoCha(u))})`}))]}/>}
 
         {mtuAliyechaguliwa&&(
           <div style={{background:'#F6F8F7',border:`1px solid ${LINE}`,borderRadius:10,
@@ -358,14 +419,21 @@ export default function MishaharaPage(){
             Makato yamezidi nusu ya mshahara. Mfanyakazi atabaki na kidogo mno mwezi huu.
           </div>}
 
-        <div style={{background:'#E6F2EC',borderRadius:10,padding:12,margin:'10px 0',
+        <div style={{background:netiYa(f)&&netiYa(f)<KIASI_CHA_CHINI?'#FDECEA':'#E6F2EC',
+          borderRadius:10,padding:12,margin:'10px 0',
           display:'flex',justifyContent:'space-between',alignItems:'center'}}>
           <span style={{color:MUT,fontSize:14}}>Atakachopokea</span>
-          <strong style={{color:G1,fontSize:19}}>{fm(netiYa(f))}</strong>
+          <strong style={{color:netiYa(f)&&netiYa(f)<KIASI_CHA_CHINI?NYEKUNDU:G1,fontSize:19}}>
+            {fm(netiYa(f))}
+          </strong>
         </div>
+        {netiYa(f)>0&&netiYa(f)<KIASI_CHA_CHINI&&
+          <div style={{fontSize:13,color:NYEKUNDU,marginBottom:10}}>
+            Mtoa huduma hatatuma chini ya {fm(KIASI_CHA_CHINI)}.
+          </div>}
 
-        <GBtn onClick={hifadhi} disabled={busy==='hifadhi'||!f.user_id}>
-          {busy==='hifadhi'?'Inahifadhi…':'Hifadhi'}
+        <GBtn onClick={hifadhi} disabled={busy==='hifadhi'||(!hariri&&!f.user_id)}>
+          {busy==='hifadhi'?'Inahifadhi…':hariri?'Hifadhi mabadiliko':'Hifadhi'}
         </GBtn>
       </Modal>
     </div>
