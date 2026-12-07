@@ -352,6 +352,28 @@ async function tumaSmsMoja(phone, message) {
   } catch (e) { return { ok: false, error: e?.message }; }
 }
 
+// ---- ARIFA YA SMS KWA VIONGOZI ----
+// Msimamizi, Mhasibu na Afisa Masoko. Pesa inapotoka, wanaojibika
+// wanatakiwa kujua mara moja — si kusubiri kufungua mfumo.
+//
+// Waliotoka kazini hawajumuishwi (is_active = false). Namba
+// zinazojirudia zinatumiwa mara moja.
+const VYEO_VYA_ARIFA = ['admin', 'accountant', 'marketing'];
+
+async function arifaViongozi(supabase, ujumbe) {
+  try {
+    const { data } = await supabase
+      .from('users').select('name,phone,role,is_active');
+    const namba = [...new Set((data || [])
+      .filter(u => u.is_active !== false
+                && VYEO_VYA_ARIFA.includes(String(u.role || '').trim().toLowerCase())
+                && u.phone)
+      .map(u => String(u.phone).trim()))];
+    await Promise.all(namba.map(p => tumaSmsMoja(p, ujumbe)));
+    return namba.length;
+  } catch (_) { return 0; }
+}
+
 // ---- KUTUMA MISHAHARA YA MZUNGUKO MMOJA ----
 // Mpangilio wa hatua hapa ni wa makusudi:
 //   1. Angalia salio KABLA ya kutuma hata mmoja. Mishahara
@@ -391,12 +413,14 @@ async function tumaMzunguko(supabase, run) {
         title: '❌ Mishahara Haijatumwa',
         message: `Salio halitoshi kwa mishahara ya ${run.mwezi}. Linahitajika TZS ${jumla.toLocaleString()}.` },
     ]).then(() => {}, () => {});
+    await arifaViongozi(supabase,
+      `Mishahara ${run.mwezi} HAIJATUMWA: salio halitoshi. Inahitajika TZS ${jumla.toLocaleString()}. DUKALANGU`);
     return { ok: false, error: `Salio halitoshi: lipo ${bal.balance}, linahitajika ${jumla}.`, wamelipwa: 0 };
   }
 
   await supabase.from('payroll_runs').update({ hali: 'inatumwa' }).eq('id', run.id);
 
-  let wamelipwa = 0, wameshindwa = 0;
+  let wamelipwa = 0, wameshindwa = 0, kiasiKilichotoka = 0;
   for (const s of zaKulipa) {
     if (!s.phone) {
       await supabase.from('payroll')
@@ -443,6 +467,7 @@ async function tumaMzunguko(supabase, run) {
 
     if (gw.ok) {
       wamelipwa++;
+      kiasiKilichotoka += (+s.net_pay || 0);
       await tumaSmsMoja(s.phone,
         `Mshahara wako wa ${run.mwezi} TZS ${(+s.net_pay).toLocaleString()} umetumwa kwenye ${s.phone}. DUKALANGU`);
     } else {
@@ -467,7 +492,15 @@ async function tumaMzunguko(supabase, run) {
       message: `${run.mwezi}: wamelipwa ${wamelipwa}/${zote}.` },
   ]).then(() => {}, () => {});
 
-  return { ok: true, wamelipwa, wameshindwa, waliobaki: bado };
+  // SMS kwa viongozi. Kiasi ni kile KILICHOTOKA hasa, kilichohesabiwa
+  // wakati wa kulipa — si kile kilichopangwa. Baadhi wanaweza kuwa
+  // wameshindikana, na arifa isiyo sahihi ni mbaya kuliko kutokuwepo.
+  const arifa = wameshindwa
+    ? `Mishahara ${run.mwezi}: wamelipwa ${wamelipwa}/${zote}, wameshindwa ${wameshindwa}. Angalia mfumo. DUKALANGU`
+    : `Mishahara ${run.mwezi} imetumwa: watu ${wamelipwa}, TZS ${Math.round(kiasiKilichotoka).toLocaleString('en-US')}. DUKALANGU`;
+  const waliopata = await arifaViongozi(supabase, arifa);
+
+  return { ok: true, wamelipwa, wameshindwa, waliobaki: bado, viongozi_waliopata_sms: waliopata };
 }
 
 // ---- KUANGALIA JINA LA MMILIKI WA NAMBA (Abliner) ----

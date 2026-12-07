@@ -63,6 +63,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS payroll_runs_mwezi_moja
 
 -- ---------- 2. UNGANISHA payroll NA MFANYAKAZI HALISI ----------
 ALTER TABLE public.payroll
+  ADD COLUMN IF NOT EXISTS phone       text,
+  ADD COLUMN IF NOT EXISTS net_pay     numeric,
+  ADD COLUMN IF NOT EXISTS month       text,
+  ADD COLUMN IF NOT EXISTS status      text DEFAULT 'pending',
   ADD COLUMN IF NOT EXISTS run_id      uuid,
   ADD COLUMN IF NOT EXISTS user_id     uuid,
   ADD COLUMN IF NOT EXISTS payout_id   uuid,
@@ -189,6 +193,10 @@ CREATE POLICY dl_payroll_soma ON public.payroll
 INSERT INTO public.system_settings (key, value)
 SELECT 'siku_ya_mshahara', '28'
 WHERE NOT EXISTS (SELECT 1 FROM public.system_settings WHERE key = 'siku_ya_mshahara');
+
+-- Supabase inahifadhi ramani ya jedwali kwenye kumbukumbu. Bila
+-- hii, inaweza kuendelea kusema safu mpya haipo kwa sekunde kadhaa.
+NOTIFY pgrst, 'reload schema';
 
 -- ---------- 7. THIBITISHA ----------
 SELECT
