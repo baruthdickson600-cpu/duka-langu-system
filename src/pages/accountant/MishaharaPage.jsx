@@ -163,6 +163,8 @@ export default function MishaharaPage(){
       salary:+f.salary,bonus:+f.bonus||0,allowance:+f.allowance||0,deductions:+f.deductions||0,
       net_pay:netiYa({salary:f.salary,bonus:f.bonus,allowance:f.allowance,deductions:f.deductions}),
       month:mwezi,status:'pending',pay_status:'inasubiri',
+      // Namba ya mlolongo: malipo ya ngapi kwa mtu huyu mwezi huu
+      mlolongo:safu.filter(s=>s.user_id===u.id).length+1,
     }).select().single();
     setBusy('');
     if(error){
@@ -253,8 +255,16 @@ export default function MishaharaPage(){
     }
   };
 
-  const walioko=new Set(safu.map(s=>s.user_id));
-  const wanaopatikana=watu.filter(u=>!walioko.has(u.id));
+  // Mtu mwenye malipo ambayo BADO hayajatoka hawezi kuongezwa tena —
+  // hiyo ingekuwa safu mbili zinazosubiri, na angelipwa mara mbili.
+  // Mwenye malipo yaliyokwisha toka anaweza kuongezwa kwa NYONGEZA:
+  // alilipwa sehemu, anadai salio.
+  const yanayosubiri=new Set(safu.filter(s=>!safuImefungwa(s)).map(s=>s.user_id));
+  const walioshalipwa=new Map();
+  safu.filter(safuImefungwa).forEach(s=>{
+    walioshalipwa.set(s.user_id,(walioshalipwa.get(s.user_id)||0)+(+s.net_pay||0));
+  });
+  const wanaopatikana=watu.filter(u=>!yanayosubiri.has(u.id));
   const naidhini=anawezaKuidhinisha(user,run);
   const kusubiri=idhiniZilizobaki(run);
   const imefungwa=!unaweezaKuhaririwa(run);
@@ -396,7 +406,18 @@ export default function MishaharaPage(){
         {!hariri&&
           <Sel label="Mfanyakazi" value={f.user_id} onChange={e=>chagua(e.target.value)}
             options={[{value:'',label:'— Chagua —'},
-              ...wanaopatikana.map(u=>({value:u.id,label:`${u.name||u.email} (${cheoLab(cheoCha(u))})`}))]}/>}
+              ...wanaopatikana.map(u=>({value:u.id,
+              label:walioshalipwa.has(u.id)
+                ?`${u.name||u.email} — NYONGEZA (ameshalipwa ${fm(walioshalipwa.get(u.id))})`
+                :`${u.name||u.email} (${cheoLab(cheoCha(u))})`}))]}/>}
+
+        {!hariri&&f.user_id&&walioshalipwa.has(f.user_id)&&
+          <div style={{background:'#FFF7E6',border:`1px solid ${MANJANO}`,borderRadius:10,
+            padding:12,margin:'10px 0',fontSize:13,color:MANJANO}}>
+            Ameshalipwa <strong>{fm(walioshalipwa.get(f.user_id))}</strong> mwezi huu.
+            Kiasi utakachoweka hapa ni <strong>nyongeza</strong>, si mshahara mzima —
+            kitatumwa juu ya kile alichokwisha pokea.
+          </div>}
 
         {mtuAliyechaguliwa&&(
           <div style={{background:'#F6F8F7',border:`1px solid ${LINE}`,borderRadius:10,
