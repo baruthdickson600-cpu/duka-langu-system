@@ -6,7 +6,7 @@ import {IC,Badge,Empty,Input,Sel,Btn,Modal} from '../../components/UI';
 import {CHEO_ZA_KAZI,cheoCha,cheoLab} from '../../utils/tiketi';
 import {
   mweziHuu,tarehehYaKulipa,netiYa,makatoYanayopendekezwa,makatoNiMakubwa,
-  simuSahihi,haliLab,haliRangi,anawezaKuandaa,anawezaKuidhinisha,
+  simuSahihi,haliLab,haliRangi,anawezaKuandaa,anawezaKuidhinisha,anawezaKutuma,
   idhiniZilizobaki,sababuYaKutolipwa,hesabuZaMzunguko,
 } from '../../utils/mishahara';
 
@@ -164,6 +164,11 @@ export default function MishaharaPage(){
 
   const idhinisha=async()=>{
     setBusy('idhini');setKosa('');setHabari('');
+    // Hifadhi jumla na tarehe kabla ya kuidhinisha, ili kumbukumbu
+    // ionyeshe kilichoidhinishwa hasa — si kilichokuwepo mwanzoni.
+    await supabase.from('payroll_runs').update({
+      jumla:hesabu.jumlaTayari,idadi:hesabu.tayari,tarehe_ya_kulipa:tarehe,
+    }).eq('id',run.id).then(()=>{},()=>{});
     const d=await ombiLaMalipo(supabase,'mshahara_idhinisha',{run_id:run.id});
     setBusy('');
     if(!d?.success){setKosa(d?.error||'Imeshindikana.');return}
@@ -261,18 +266,20 @@ export default function MishaharaPage(){
           <div style={{display:'flex',gap:10,flexWrap:'wrap',marginBottom:16}}>
             {naweza&&!imefungwa&&
               <GBtn onClick={fungua} disabled={!wanaopatikana.length}>+ Ongeza mfanyakazi</GBtn>}
-            {naweza&&run.hali==='rasimu'&&hesabu.tayari>0&&
-              <Btn onClick={pelekaKwaIdhini} disabled={busy==='peleka'}>
-                {busy==='peleka'?'Inapeleka…':'Peleka kwa idhini'}
-              </Btn>}
-            {naidhini&&
+            {naidhini&&hesabu.tayari>0&&
               <Btn onClick={idhinisha} disabled={busy==='idhini'}>
-                {busy==='idhini'?'Inaidhinisha…':'Idhinisha mishahara hii'}
+                {busy==='idhini'?'Inaidhinisha…':'✓ Idhinisha mishahara hii'}
               </Btn>}
-            {cheoCha(user)==='admin'&&run.hali==='imeidhinishwa'&&
+            {naweza&&run.hali==='rasimu'&&hesabu.tayari>0&&
+              <Btn v="ghost" onClick={pelekaKwaIdhini} disabled={busy==='peleka'}>
+                {busy==='peleka'?'Inapeleka…':'Peleka kwa mwingine aidhinishe'}
+              </Btn>}
+            {anawezaKutuma(user)&&run.hali==='imeidhinishwa'&&
               <Btn v="danger" onClick={tumaSasa} disabled={busy==='tuma'}>
-                {busy==='tuma'?'Inatuma…':'Tuma sasa (kabla ya tarehe)'}
+                {busy==='tuma'?'Inatuma…':'💸 Tuma mishahara sasa'}
               </Btn>}
+            {anawezaKutuma(user)&&['inatumwa','imeidhinishwa'].includes(run.hali)&&hesabu.zenyeTatizo===0&&
+              <Btn v="ghost" onClick={soma} disabled={inasoma}>Hakiki hali ya malipo</Btn>}
           </div>
 
           {/* Orodha */}

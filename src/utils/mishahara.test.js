@@ -3,7 +3,8 @@ import {
   mweziHuu, sikuZaMwezi, tarehehYaKulipa, imefikaTarehe,
   netiYa, KIWANGO_CHA_MAKATO, makatoYanayopendekezwa, makatoNiMakubwa,
   jumlaYaMzunguko, safishaSimu, simuSahihi,
-  haliLab, anawezaKuandaa, anawezaKuidhinisha, idhiniZilizobaki, tayariKutumwa,
+  haliLab, anawezaKuandaa, anawezaKuidhinisha, anawezaKutuma,
+  idhiniZilizobaki, tayariKutumwa,
   sababuYaKutolipwa, tayariKulipwa, hesabuZaMzunguko, smsMshahara,
 } from './mishahara.js';
 
@@ -115,17 +116,23 @@ describe('namba ya simu', () => {
   });
 });
 
-describe('idhini — kutenganisha kazi', () => {
+describe('idhini', () => {
   const rasimu = { hali: 'rasimu', admin_ameidhinisha: false, masoko_ameidhinisha: false };
 
-  it('mhasibu anaandaa lakini HAIDHINISHI', () => {
+  it('mhasibu anaandaa NA anaidhinisha', () => {
     expect(anawezaKuandaa({ role: 'accountant' })).toBe(true);
-    expect(anawezaKuidhinisha({ role: 'accountant' }, rasimu)).toBe(false);
+    expect(anawezaKuidhinisha({ role: 'accountant' }, rasimu)).toBe(true);
   });
 
-  it('msimamizi na masoko wanaidhinisha', () => {
+  it('msimamizi na masoko pia wanaidhinisha', () => {
     expect(anawezaKuidhinisha({ role: 'admin' }, rasimu)).toBe(true);
     expect(anawezaKuidhinisha({ role: 'marketing' }, rasimu)).toBe(true);
+  });
+
+  it('wafanyakazi wengine hawaidhinishi', () => {
+    expect(anawezaKuidhinisha({ role: 'employee' }, rasimu)).toBe(false);
+    expect(anawezaKuidhinisha({ role: 'supervisor' }, rasimu)).toBe(false);
+    expect(anawezaKuidhinisha({ role: 'office' }, rasimu)).toBe(false);
   });
 
   it('cheo chenye nafasi na herufi kubwa kinakubalika', () => {
@@ -133,26 +140,43 @@ describe('idhini — kutenganisha kazi', () => {
     expect(anawezaKuandaa({ role: ' ACCOUNTANT ' })).toBe(true);
   });
 
-  it('hawezi kuidhinisha mara mbili', () => {
+  it('mhasibu na msimamizi wanashiriki nafasi moja', () => {
     const r = { ...rasimu, admin_ameidhinisha: true };
+    expect(anawezaKuidhinisha({ role: 'accountant' }, r)).toBe(false);
     expect(anawezaKuidhinisha({ role: 'admin' }, r)).toBe(false);
     expect(anawezaKuidhinisha({ role: 'marketing' }, r)).toBe(true);
   });
 
   it('mzunguko uliolipwa hauidhinishwi tena', () => {
-    expect(anawezaKuidhinisha({ role: 'admin' }, { hali: 'imelipwa' })).toBe(false);
+    expect(anawezaKuidhinisha({ role: 'accountant' }, { hali: 'imelipwa' })).toBe(false);
+    expect(anawezaKuidhinisha({ role: 'admin' }, { hali: 'inatumwa' })).toBe(false);
   });
 
-  it('inaorodhesha wanaosubiriwa', () => {
-    expect(idhiniZilizobaki(rasimu)).toEqual(['Msimamizi', 'Afisa Masoko']);
-    expect(idhiniZilizobaki({ ...rasimu, admin_ameidhinisha: true })).toEqual(['Afisa Masoko']);
-    expect(idhiniZilizobaki({ admin_ameidhinisha: true, masoko_ameidhinisha: true })).toEqual([]);
+  it('mhasibu na msimamizi wanaweza kutuma; wengine hapana', () => {
+    expect(anawezaKutuma({ role: 'accountant' })).toBe(true);
+    expect(anawezaKutuma({ role: ' Admin ' })).toBe(true);
+    expect(anawezaKutuma({ role: 'marketing' })).toBe(false);
+    expect(anawezaKutuma({ role: 'employee' })).toBe(false);
+    expect(anawezaKutuma(null)).toBe(false);
   });
 
-  it('idhini moja haitoshi kutuma', () => {
-    expect(tayariKutumwa({ admin_ameidhinisha: true })).toBe(false);
-    expect(tayariKutumwa({ admin_ameidhinisha: true, masoko_ameidhinisha: true })).toBe(true);
+  it('mtindo wa mmoja: idhini moja inatosha', () => {
+    expect(tayariKutumwa({ admin_ameidhinisha: true })).toBe(true);
+    expect(tayariKutumwa({ masoko_ameidhinisha: true })).toBe(true);
+    expect(tayariKutumwa(rasimu)).toBe(false);
     expect(tayariKutumwa(null)).toBe(false);
+  });
+
+  it('mtindo wa wawili: moja haitoshi', () => {
+    expect(tayariKutumwa({ admin_ameidhinisha: true }, 'wawili')).toBe(false);
+    expect(tayariKutumwa({ admin_ameidhinisha: true, masoko_ameidhinisha: true }, 'wawili')).toBe(true);
+  });
+
+  it('inaorodhesha wanaosubiriwa kwa kila mtindo', () => {
+    expect(idhiniZilizobaki(rasimu)).toEqual(['Mhasibu au Msimamizi']);
+    expect(idhiniZilizobaki(rasimu, 'wawili')).toEqual(['Mhasibu au Msimamizi', 'Afisa Masoko']);
+    expect(idhiniZilizobaki({ ...rasimu, admin_ameidhinisha: true })).toEqual([]);
+    expect(idhiniZilizobaki({ ...rasimu, admin_ameidhinisha: true }, 'wawili')).toEqual(['Afisa Masoko']);
   });
 });
 

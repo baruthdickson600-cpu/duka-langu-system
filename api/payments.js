@@ -1572,8 +1572,8 @@ export default async function handler(req, res) {
       if (!mimi) return res.status(401).json({ success: false, error: 'Ingia mfumoni kwanza.' });
       // Cheo kinatoka kwenye TOKENI, si kwenye ombi. Mtumiaji
       // anaweza kubadilisha anachotuma; hawezi kubadilisha tokeni.
-      if (!['admin', 'marketing'].includes(mimi.role))
-        return res.status(403).json({ success: false, error: 'Ni Msimamizi au Afisa Masoko pekee wanaoidhinisha.' });
+      if (!['admin', 'marketing', 'accountant'].includes(mimi.role))
+        return res.status(403).json({ success: false, error: 'Ni Mhasibu, Msimamizi au Afisa Masoko pekee wanaoidhinisha.' });
 
       const { run_id } = parseJSON(await readRawBody(req));
       if (!run_id) return res.status(400).json({ success: false, error: 'run_id inahitajika.' });
@@ -1585,26 +1585,44 @@ export default async function handler(req, res) {
       if (!['rasimu', 'inasubiri_idhini', 'imeidhinishwa'].includes(run.hali))
         return res.status(400).json({ success: false, error: `Mzunguko huu hauwezi kuidhinishwa (hali: ${run.hali}).` });
 
+      // Idhini moja au mbili? Inatoka kwenye mipangilio, si kwenye
+      // msimbo, ili ibadilishwe bila kusubiri deploy.
+      //   'mmoja'  — mhasibu anaweza kuidhinisha na kutuma peke yake
+      //   'wawili' — Msimamizi NA Afisa Masoko wote wanahitajika
+      let mtindo = 'mmoja';
+      try {
+        const { data: st } = await supabase.from('system_settings')
+          .select('value').eq('key', 'idhini_ya_mshahara').maybeSingle();
+        if (st?.value) mtindo = String(st.value).trim().toLowerCase();
+      } catch (_) { /* mipangilio haijasomeka — tunabaki na 'mmoja' */ }
+
       const sasa = new Date().toISOString();
+      const jinaLangu = mimi.name || mimi.email || 'Mtumiaji';
+      const lebo = { admin: 'Msimamizi', accountant: 'Mhasibu', marketing: 'Afisa Masoko' }[mimi.role];
       const upd = {};
-      if (mimi.role === 'admin') {
-        upd.admin_ameidhinisha = true; upd.admin_jina = mimi.name || 'Msimamizi'; upd.admin_saa = sasa;
+      if (mimi.role === 'marketing') {
+        upd.masoko_ameidhinisha = true; upd.masoko_jina = `${lebo}: ${jinaLangu}`; upd.masoko_saa = sasa;
       } else {
-        upd.masoko_ameidhinisha = true; upd.masoko_jina = mimi.name || 'Afisa Masoko'; upd.masoko_saa = sasa;
+        // Mhasibu na Msimamizi wanashiriki nafasi moja. Jina
+        // linaandikwa na cheo chake ili kumbukumbu iseme ukweli
+        // kuhusu NANI aliidhinisha.
+        upd.admin_ameidhinisha = true; upd.admin_jina = `${lebo}: ${jinaLangu}`; upd.admin_saa = sasa;
       }
-      const adminOk  = mimi.role === 'admin'     ? true : !!run.admin_ameidhinisha;
-      const masokoOk = mimi.role === 'marketing' ? true : !!run.masoko_ameidhinisha;
-      const zoteMbili = adminOk && masokoOk;
-      upd.hali = zoteMbili ? 'imeidhinishwa' : 'inasubiri_idhini';
+
+      const upandeMmoja  = mimi.role === 'marketing' ? true : !!run.admin_ameidhinisha;
+      const upandePili   = mimi.role === 'marketing' ? !!run.admin_ameidhinisha : !!run.masoko_ameidhinisha;
+      const zoteMbili    = mimi.role === 'marketing' ? (upandeMmoja && upandePili) : true;
+      const imetosha     = mtindo === 'wawili' ? (upandeMmoja && upandePili) : true;
+      upd.hali = imetosha ? 'imeidhinishwa' : 'inasubiri_idhini';
 
       const { error: ue } = await supabase.from('payroll_runs').update(upd).eq('id', run_id);
       if (ue) return res.status(400).json({ success: false, error: 'DB: ' + kosaLaDb(ue) });
 
       return res.status(200).json({
-        success: true, imeidhinishwa: zoteMbili,
-        message: zoteMbili
-          ? `✅ Idhini zote mbili zimekamilika. Mishahara itatumwa tarehe ${run.tarehe_ya_kulipa}.`
-          : `✅ Umeidhinisha. Sasa inasubiri idhini ya ${mimi.role === 'admin' ? 'Afisa Masoko' : 'Msimamizi'}.`,
+        success: true, imeidhinishwa: imetosha, mtindo,
+        message: imetosha
+          ? `✅ Imeidhinishwa. Mishahara itatumwa tarehe ${run.tarehe_ya_kulipa}.`
+          : '✅ Umeidhinisha. Sasa inasubiri idhini ya pili.',
       });
     }
 
@@ -1612,8 +1630,8 @@ export default async function handler(req, res) {
     if (action === 'mshahara_tuma' && req.method === 'POST') {
       const mimi = await mwombaji(supabase, req);
       if (!mimi) return res.status(401).json({ success: false, error: 'Ingia mfumoni kwanza.' });
-      if (mimi.role !== 'admin')
-        return res.status(403).json({ success: false, error: 'Ni Msimamizi pekee anayeweza kutuma kabla ya tarehe.' });
+      if (!['admin', 'accountant'].includes(mimi.role))
+        return res.status(403).json({ success: false, error: 'Ni Mhasibu au Msimamizi pekee wanaoweza kutuma.' });
 
       const { run_id } = parseJSON(await readRawBody(req));
       if (!run_id) return res.status(400).json({ success: false, error: 'run_id inahitajika.' });

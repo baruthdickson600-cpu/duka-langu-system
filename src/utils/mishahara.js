@@ -93,24 +93,34 @@ const cheo = u => String(u?.role || '').trim().toLowerCase();
 // Mhasibu anaandaa; haidhinishi. Ndiyo maana ya kutenganisha kazi.
 export const anawezaKuandaa = u => ['admin', 'accountant'].includes(cheo(u));
 
+// Mhasibu na Msimamizi wanashiriki nafasi moja ya idhini;
+// Afisa Masoko ana yake. Mtindo wa 'mmoja' (chaguo-msingi)
+// unamruhusu mhasibu kuidhinisha na kutuma peke yake — ndivyo
+// siku ya malipo inavyokwenda bila kusubiri mtu. Mtindo wa
+// 'wawili' unarudisha macho mawili.
 export const anawezaKuidhinisha = (u, run) => {
   if (!u || !run) return false;
   if (!['rasimu', 'inasubiri_idhini'].includes(run.hali)) return false;
-  if (cheo(u) === 'admin') return !run.admin_ameidhinisha;
+  if (['admin', 'accountant'].includes(cheo(u))) return !run.admin_ameidhinisha;
   if (cheo(u) === 'marketing') return !run.masoko_ameidhinisha;
   return false;
 };
 
-export const idhiniZilizobaki = (run) => {
+export const anawezaKutuma = u => ['admin', 'accountant'].includes(cheo(u));
+
+export const idhiniZilizobaki = (run, mtindo = 'mmoja') => {
   if (!run) return [];
   const bado = [];
-  if (!run.admin_ameidhinisha) bado.push('Msimamizi');
-  if (!run.masoko_ameidhinisha) bado.push('Afisa Masoko');
+  if (!run.admin_ameidhinisha) bado.push('Mhasibu au Msimamizi');
+  if (mtindo === 'wawili' && !run.masoko_ameidhinisha) bado.push('Afisa Masoko');
   return bado;
 };
 
-export const tayariKutumwa = run =>
-  !!run && !!run.admin_ameidhinisha && !!run.masoko_ameidhinisha;
+export const tayariKutumwa = (run, mtindo = 'mmoja') => {
+  if (!run) return false;
+  if (mtindo === 'wawili') return !!run.admin_ameidhinisha && !!run.masoko_ameidhinisha;
+  return !!run.admin_ameidhinisha || !!run.masoko_ameidhinisha;
+};
 
 // ---------- MFANYAKAZI YUKO TAYARI KULIPWA? ----------
 // Kila sababu inasemwa wazi ili mhasibu ajue la kurekebisha,
