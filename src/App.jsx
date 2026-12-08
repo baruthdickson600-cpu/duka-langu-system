@@ -486,7 +486,12 @@ export default function App(){
     <div className={`sidebar ${sidebar?'open':''}`} style={{width:240,background:'linear-gradient(180deg,#0A6E47 0%,#0A6E47 100%)',color:'#fff',display:'flex',flexDirection:'column',position:'fixed',left:0,top:0,bottom:0,zIndex:5001,transition:'transform .3s'}}>
       <div style={{padding:'16px 14px',borderBottom:'1px solid rgba(255,255,255,.15)'}}>
         <div style={{display:'flex',alignItems:'center',gap:8}}>
-          <img src="/logo-white.png" alt="Logo" style={{width:36,height:36,objectFit:'contain'}}/>
+          {/* Kofia inaonekana tu <body> ikiwa .sikukuu — swichi ileile
+              ya taa, kwenye Mipangilio. CSS yake iko index.html. */}
+          <span className="kofia-mzazi" style={{width:36,height:36,flexShrink:0}}>
+            <span className="kofia"></span>
+            <img src="/logo-white.png" alt="Logo" style={{width:36,height:36,objectFit:'contain'}}/>
+          </span>
           <div><div style={{fontSize:15,fontWeight:800}}>Duka Langu</div><div style={{fontSize:9,opacity:.7}}>Together for the better</div></div>
         </div>
         <div style={{marginTop:6}}><OnlineStatus isOnline={online}/></div>

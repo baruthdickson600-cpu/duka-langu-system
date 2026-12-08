@@ -241,6 +241,40 @@
 
        Hazionekani kabisa mpaka <body> ipewe .sikukuu.
        ============================================================ */
+
+    /* ============================================================
+       KOFIA YA KRISMASI
+       Inakaa kwenye kona ya juu-kushoto ya logo. Vipimo ni vya
+       asilimia, kwa hiyo inapanda na ukubwa wa logo popote
+       ilipowekwa — splash, kando, au mahali pengine.
+       Inaonekana tu <body> ikiwa na .sikukuu, kama taa. Swichi ni
+       ileile ya Mipangilio: Kwa tarehe / Washa daima / Zima.
+       ============================================================ */
+    .kofia { display: none; }
+    body.sikukuu .kofia {
+      display: block;
+      position: absolute;
+      top: -42%;
+      left: -24%;
+      width: 78%;
+      height: 70%;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 58'%3E%3Cpath d='M7 44C11 24 26 7 45 3c5 10 2 28-3 41z' fill='%23C2412D'/%3E%3Cpath d='M7 44C11 24 26 7 45 3c1 2 1.6 4.6 1.9 7.5C32 16 18 29 12 45z' fill='%23D9573F' opacity='.85'/%3E%3Crect x='2' y='41' width='46' height='13' rx='6.5' fill='%23ffffff'/%3E%3Crect x='2' y='41' width='46' height='5' rx='2.5' fill='%23F1F5F3'/%3E%3Ccircle cx='48' cy='7' r='7' fill='%23ffffff'/%3E%3C/svg%3E") no-repeat center/contain;
+      transform: rotate(-12deg);
+      transform-origin: bottom right;
+      pointer-events: none;
+      z-index: 3;
+    }
+    /* Mzazi lazima awe relative ili kofia ikae kwenye kona yake */
+    .kofia-mzazi { position: relative; display: inline-block; }
+
+    /* Logo ya splash ni pana (340x150) na picha imekaa katikati
+       kwa object-fit. Asilimia hazifai hapo, kwa hiyo kofia ya
+       splash ina vipimo vyake. */
+    body.sikukuu .kofia-splash {
+      width: 70px; height: 64px;
+      top: -28px; left: -4px;
+    }
+
     .kamba-taa { display: none; }
     body.sikukuu .kamba-taa { display: block; }
 
@@ -316,6 +350,7 @@
       <div class="logo-ring">
         <div class="logo-card">
           <div class="logo-burst"></div>
+          <span class="kofia kofia-splash"></span>
           <img src="/logo-white.png" alt="Duka Langu" class="logo-img" 
                onerror="this.src='/logo.png'" />
         </div>
