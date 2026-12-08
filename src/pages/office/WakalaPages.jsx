@@ -21,6 +21,7 @@ import { fmtMoney, localDateStr, fmtDate } from '../../utils/helpers';
 import Risiti from '../../components/Risiti';
 import { risitiKutoka, RISITI } from '../../utils/risiti';
 import { TiketiBar } from '../../components/Tiketi';
+import Matangazo from '../../components/Matangazo';
 import { TX, txLabel, varianceState, doesWakala,
          GHARAMA, CHANZO, gharamaLabel, gharamaIcon,
          mtandaoUnalingana, mtandaoJina, nambaKamili,
@@ -738,7 +739,7 @@ function Mstari({ l, v, color = C.ink, big, tag }) {
 // ============================================================
 // 📊 DASHIBODI YA UWAKALA — mmiliki
 // ============================================================
-export function WakalaDash() {
+export function WakalaDash({ onNav }) {
   const wk = useWakala();
   const { employees, user } = useApp();
   const wakalaStaff = (employees || []).filter(doesWakala);
@@ -778,6 +779,7 @@ export function WakalaDash() {
     <PageHead icon="📊" title="Uwakala" sub="Kutuma na kutoa pesa — hesabu kamili" />
     <Hali wk={wk} />
     {user?.role === 'office' && <TiketiBar />}
+    <Matangazo onNav={onNav} />
 
     <HeroCard
       tone={mwezi.hasara ? 'red' : undefined}

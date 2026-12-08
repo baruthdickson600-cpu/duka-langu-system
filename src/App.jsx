@@ -29,7 +29,6 @@ import {MarketingDash,MktAgentsPage,PipelinePage,MktReportsPage,MktBroadcastPage
 import {AgentDashboard,AgentRegisterPage,AgentCustomersPage,AgentTiersPage,SupervisorVisitsPage,AgentToolsPage} from './pages/supervisor/AgentPages';
 import {AccountantDashboard,AccBudgetPage,AccPayrollPage,AccDebtsPage,AccAuditPage,AccPaymentsPage,AccExpensesPage,AccRevenuePage,AccCustomersPage,AccReportsPage,AccPayoutPage} from './pages/accountant/AccountantPages';
 import MishaharaPage from './pages/accountant/MishaharaPage';
-import FedhaPage from './pages/accountant/FedhaPage';
 import PayoutApprovals from './pages/shared/PayoutApprovals';
 import SmsBundlePage from './pages/office/SmsBundlePage';
 import {WakalaDash,WakalaRecordPage,WakalaClosePage,WakalaReportPage,WakalaLinesPage,WakalaGharamaPage} from './pages/office/WakalaPages';
@@ -99,14 +98,13 @@ const MENUS={
   accountant:[
     {id:'dashboard',icon:IC.home,label:'Dashboard'},
     {id:'payments',icon:IC.dollar,label:'Malipo'},
-    // Bajeti, Matumizi, Mishahara na Kutoa Pesa sasa zipo ndani
-    // ya "Fedha" kama vichupo. Zilikuwa kurasa tano tofauti kwa
-    // kazi moja, na mhasibu alilazimika kuruka kati yake.
-    {id:'expenses',icon:IC.dollar,label:'💰 Fedha'},
+    {id:'payout',icon:IC.dollar,label:'💸 Kutoa Pesa'},
+    {id:'revenue',icon:IC.chart,label:'💰 Mapato'},
+    {id:'budget',icon:IC.chart,label:'Bajeti'},
+    {id:'expenses',icon:IC.file,label:'Matumizi'},
+    {id:'payroll',icon:IC.people,label:'Mishahara'},
     {id:'debts',icon:IC.warn,label:'Madeni'},
-    // Zilikuwa mbili zenye id moja ('revenue') — zote zilijionyesha
-    // kama zilizochaguliwa kwa wakati mmoja. Imebaki moja.
-    {id:'revenue',icon:IC.chart,label:'Chaneli'},
+    {id:'revenue',icon:IC.dollar,label:'Chaneli'},
     {id:'customers',icon:IC.store,label:'Wateja'},
     {id:'reports',icon:IC.file,label:'Ripoti'},
     {id:'audit',icon:IC.shield,label:'Audit'},
@@ -391,7 +389,7 @@ export default function App(){
         case'payout':return <AccPayoutPage/>;
         case'tokens':return <TokensPage/>;
         case'budget':return <AccBudgetPage/>;
-        case'expenses':return <FedhaPage/>;
+        case'expenses':return <AccExpensesPage/>;
         case'payroll':return <MishaharaPage/>;
         case'debts':return <AccDebtsPage/>;
         case'revenue':return <RevenuePage/>;
@@ -437,7 +435,7 @@ export default function App(){
     // zinafungwa na uwakala pekee unafanya kazi.
     if(wkAllowed){
       switch(page){
-        case'wakala':return role==='office'?<WakalaDash/>:<WakalaRecordPage/>;
+        case'wakala':return role==='office'?<WakalaDash onNav={setPage}/>:<WakalaRecordPage/>;
         case'wakala_rekodi':return <WakalaRecordPage/>;
         case'wakala_funga':return <WakalaClosePage/>;
         case'wakala_gharama':return <WakalaGharamaPage/>;
@@ -449,7 +447,7 @@ export default function App(){
     if(shell==='wakala'){
       // Duka limefungwa — hakuna ukurasa wa duka unaofunguka
       if(page==='notifications')return <NotifsPage/>;
-      return role==='office'?<WakalaDash/>:<WakalaRecordPage/>;
+      return role==='office'?<WakalaDash onNav={setPage}/>:<WakalaRecordPage/>;
     }
 
     switch(page){
@@ -486,12 +484,7 @@ export default function App(){
     <div className={`sidebar ${sidebar?'open':''}`} style={{width:240,background:'linear-gradient(180deg,#0A6E47 0%,#0A6E47 100%)',color:'#fff',display:'flex',flexDirection:'column',position:'fixed',left:0,top:0,bottom:0,zIndex:5001,transition:'transform .3s'}}>
       <div style={{padding:'16px 14px',borderBottom:'1px solid rgba(255,255,255,.15)'}}>
         <div style={{display:'flex',alignItems:'center',gap:8}}>
-          {/* Kofia inaonekana tu <body> ikiwa .sikukuu — swichi ileile
-              ya taa, kwenye Mipangilio. CSS yake iko index.html. */}
-          <span className="kofia-mzazi" style={{width:36,height:36,flexShrink:0}}>
-            <span className="kofia"></span>
-            <img src="/logo-white.png" alt="Logo" style={{width:36,height:36,objectFit:'contain'}}/>
-          </span>
+          <img src="/logo-white.png" alt="Logo" style={{width:36,height:36,objectFit:'contain'}}/>
           <div><div style={{fontSize:15,fontWeight:800}}>Duka Langu</div><div style={{fontSize:9,opacity:.7}}>Together for the better</div></div>
         </div>
         <div style={{marginTop:6}}><OnlineStatus isOnline={online}/></div>

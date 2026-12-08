@@ -76,7 +76,10 @@ export function TiketiBar(){
 // ============================================================
 // 2. FOMU YA KUTUMA
 // ============================================================
-function TiketiFomu({open,onClose,onTuma}){
+// `awali` inaruhusu mahali pengine (mf. banana la matangazo) kufungua
+// fomu hii ikiwa tayari imejazwa: {kichwa, ujumbe, kitengo}. Mtumiaji
+// bado anaona na anaweza kuhariri kabla ya kutuma — hatutumi kwa niaba yake.
+function TiketiFomu({open,onClose,onTuma,awali}){
   const{createTicket}=useApp();
   const[kitengo,setKitengo]=useState('kiufundi');
   const[subject,setSubject]=useState('');
@@ -85,7 +88,12 @@ function TiketiFomu({open,onClose,onTuma}){
   const[busy,setBusy]=useState(false);
   const[kosa,setKosa]=useState('');
 
-  useEffect(()=>{if(open){setSubject('');setMessage('');setKitengo('kiufundi');setPriority('normal');setKosa('')}},[open]);
+  useEffect(()=>{if(open){
+    setSubject(awali?.kichwa||'');
+    setMessage(awali?.ujumbe||'');
+    setKitengo(awali?.kitengo||'kiufundi');
+    setPriority('normal');setKosa('');
+  }},[open,awali?.kichwa,awali?.ujumbe,awali?.kitengo]);
 
   const tuma=async()=>{
     if(subject.trim().length<4)return setKosa('Andika kichwa cha tatizo (angalau herufi 4).');
