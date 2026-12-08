@@ -4,6 +4,7 @@ import { beiYaUwakala } from '../src/utils/wakala.js';
 import { ujumbeWaRisiti, kifurushiJina, RISITI } from '../src/utils/risiti.js';
 import { smsTiketiKazi, wapokeajiWaTiketi } from '../src/utils/tiketi.js';
 import { smsLimelipwa, smsAsantePoMalipo, smsDeniJipya, wapokeajiWaArifa } from '../src/utils/madeni.js';
+import { ujumbeWaAsubuhi } from '../src/utils/asubuhi.js';
 
 // ============================================================
 // DukaLangu — Mfumo wa Malipo (Auto-activation) — SNIPPE
@@ -1729,6 +1730,98 @@ export default async function handler(req, res) {
       const matokeo = [];
       for (const run of (runs || [])) matokeo.push({ mwezi: run.mwezi, ...(await tumaMzunguko(supabase, run)) });
       return res.status(200).json({ success: true, leo, mizunguko: matokeo.length, matokeo });
+    }
+
+    // ----- SMS YA ASUBUHI KWA MHASIBU -----
+    // Inatumwa TU kukiwa na kitu cha kufanya. Barua pepe ya
+    // asubuhi inabeba maelezo marefu; hii ni ya kinachogharimu
+    // pesa kisipofanyika leo.
+    if (action === 'mhasibu_asubuhi') {
+      const siri = process.env.CRON_SECRET;
+      if (!siri) return res.status(503).json({ success: false, error: 'CRON_SECRET haijawekwa kwenye Vercel.' });
+      if ((req.headers?.authorization || '') !== `Bearer ${siri}`)
+        return res.status(401).json({ success: false, error: 'Hairuhusiwi.' });
+
+      const leo = leoEAT();
+      const mweziHuu = leo.slice(0, 7);
+      const wikiNyuma = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+
+      const [mz, msh, mat, maombi, tx] = await Promise.all([
+        supabase.from('payroll_runs').select('*').eq('mwezi', mweziHuu).maybeSingle(),
+        supabase.from('payroll').select('net_pay,pay_status,run_id'),
+        supabase.from('system_expenses').select('amount,hali,idhini_inahitajika,admin_ameidhinisha,masoko_ameidhinisha'),
+        supabase.from('payment_requests').select('amount,status').eq('status', 'pending'),
+        supabase.from('payment_transactions').select('amount,paid_at,created_at').eq('status', 'paid').gte('created_at', wikiNyuma),
+      ]);
+
+      const mzunguko = mz.data || null;
+      const safuZote = msh.data || [];
+      const matumizi = mat.data || [];
+
+      // Ahadi: mishahara iliyoidhinishwa bado haijalipwa, pamoja
+      // na matumizi yaliyopata idhini zote.
+      const mishaharaAhadi = (mzunguko && mzunguko.hali === 'imeidhinishwa')
+        ? safuZote.filter(s => s.run_id === mzunguko.id && s.pay_status !== 'imetumwa')
+            .reduce((t, s) => t + (+s.net_pay || 0), 0)
+        : 0;
+      const matumiziAhadi = matumizi
+        .filter(m => m.hali === 'inasubiri_malipo'
+                  && (!m.idhini_inahitajika || (m.admin_ameidhinisha && m.masoko_ameidhinisha)))
+        .reduce((t, m) => t + (+m.amount || 0), 0);
+
+      const bal = await snippeBalance();
+
+      const mshFail = safuZote.filter(s => s.pay_status === 'imeshindwa');
+      const matFail = matumizi.filter(m => m.hali === 'imeshindwa');
+
+      const wikiMapato = (tx.data || []).reduce((t, x) => t + (+x.amount || 0), 0);
+      const wikiMatumizi = matumizi.filter(m => m.hali === 'imelipwa')
+        .reduce((t, m) => t + (+m.amount || 0), 0);
+
+      const orodha = ujumbeWaAsubuhi({
+        leo,
+        mzunguko,
+        salio: bal.ok ? (bal.balance || 0) : null,
+        ahadi: mishaharaAhadi + matumiziAhadi,
+        yaliyoshindwa: {
+          mishahara: mshFail.length, matumizi: matFail.length,
+          jumla: mshFail.reduce((t, s) => t + (+s.net_pay || 0), 0)
+               + matFail.reduce((t, m) => t + (+m.amount || 0), 0),
+        },
+        maombi: {
+          idadi: (maombi.data || []).length,
+          jumla: (maombi.data || []).reduce((t, p) => t + (+p.amount || 0), 0),
+        },
+        wiki: { mapato: wikiMapato, matumizi: wikiMatumizi },
+      });
+
+      if (!orodha.length)
+        return res.status(200).json({ success: true, leo, zimetumwa: 0, sababu: 'Hakuna la kufanya.' });
+
+      const { data: watu } = await supabase.from('users').select('phone,role,is_active');
+      const simu = (cheo) => [...new Set((watu || [])
+        .filter(u => u.is_active !== false && u.phone
+                  && String(u.role || '').trim().toLowerCase() === cheo)
+        .map(u => String(u.phone).trim()))];
+
+      const wahasibu = simu('accountant');
+      const wasimamizi = simu('admin');
+
+      let zimetumwa = 0;
+      for (const m of orodha) {
+        const namba = m.kwaMsimamizi
+          ? [...new Set([...wahasibu, ...wasimamizi])]
+          : wahasibu;
+        for (const p of namba) {
+          const r = await tumaSmsMoja(p, m.ujumbe);
+          if (r.ok) zimetumwa++;
+        }
+      }
+
+      return res.status(200).json({
+        success: true, leo, ujumbe: orodha.length, zimetumwa,
+        aina: orodha.map(m => m.aina),
+      });
     }
 
     // ----- IDHINISHA MATUMIZI MAKUBWA -----

@@ -1,98 +1,168 @@
-// ============================================================
-// Ujumbe wa uchambuzi wa asubuhi
-//
-// SMS inalipiwa kwa kila herufi 160. Ujumbe huu LAZIMA ukae
-// ndani ya mbili (320), vinginevyo mmiliki analipa mara tatu
-// kila siku bila kujua.
-// ============================================================
 import { describe, it, expect } from 'vitest';
-import { tengenezaUjumbe } from '../../api/cron/wakala-asubuhi.js';
+import {
+  sikuHadi, SIKU_ZA_ONYO, niJumatatu,
+  onyoLaMishahara, onyoLaSalio, onyoLaYaliyoshindwa, onyoLaMaombi,
+  muhtasariWaWiki, ujumbeWaAsubuhi, kwaMhasibu, kwaMsimamizi,
+} from './asubuhi.js';
 
-const biz = { name: 'Duka la Baruth' };
-const base = {
-  day: '2026-11-21', idadi: 34, zaMteja: 32, marekebisho: 0,
-  kuweka: 820000, kutoa: 640000, kamisheni: 12400, gharama: 0,
-  thibitishwa: 30, imefungwa: true, tofautiTaslimu: 0, tofautiFloat: 0,
-  float: { 'M-Pesa': 230000, 'Airtel Money': 88000 },
+const mzunguko = {
+  mwezi: '2026-12', tarehe_ya_kulipa: '2026-12-28',
+  hali: 'rasimu', jumla: 1250000, idadi: 8,
 };
 
-describe('ujumbe wa asubuhi', () => {
-  it('siku ya kawaida inasomeka na ni fupi', () => {
-    const m = tengenezaUjumbe(biz, base);
-    expect(m).toContain('UWAKALA 21/11');
-    expect(m).toContain('Miamala 32');
-    expect(m).toContain('12,400');
-    expect(m).toContain('M-Pesa 230,000');
-    expect(m).toContain('hesabu ziko sawa');
-    expect(m.length).toBeLessThanOrEqual(320);
+describe('tarehe', () => {
+  it('siku zilizobaki', () => {
+    expect(sikuHadi('2026-12-25', '2026-12-28')).toBe(3);
+    expect(sikuHadi('2026-12-28', '2026-12-28')).toBe(0);
+    expect(sikuHadi('2026-12-30', '2026-12-28')).toBe(-2);
+    expect(sikuHadi(null, '2026-12-28')).toBe(null);
   });
 
-  it('SIKU ISIYOFUNGWA ndiyo hoja kuu ya arifa hii', () => {
-    const m = tengenezaUjumbe(biz, { ...base, imefungwa: false });
-    expect(m).toContain('SIKU HAIKUFUNGWA');
-    expect(m).not.toContain('hesabu ziko sawa');
-  });
-
-  it('tofauti inatajwa kwa namba', () => {
-    const m = tengenezaUjumbe(biz, { ...base, tofautiTaslimu: -25000, tofautiFloat: 4000 });
-    expect(m).toContain('taslimu -25,000');
-    expect(m).toContain('float 4,000');
-  });
-
-  it('faida inaonyeshwa pale gharama zilipoandikwa', () => {
-    const m = tengenezaUjumbe(biz, { ...base, gharama: 35000 });
-    expect(m).toContain('Gharama 35,000');
-    expect(m).toContain('Faida -22,600');
-  });
-
-  it('gharama sifuri hazijazi ujumbe bure', () => {
-    expect(tengenezaUjumbe(biz, base)).not.toContain('Gharama');
-  });
-
-  it('kiwango cha uthibitisho kinatajwa kikishuka tu', () => {
-    expect(tengenezaUjumbe(biz, base)).not.toContain('Majina');
-    const m = tengenezaUjumbe(biz, { ...base, thibitishwa: 10 });  // 31%
-    expect(m).toContain('Majina yaliyothibitishwa 31%');
-  });
-
-  it('sampuli ndogo haitoi lawama', () => {
-    const m = tengenezaUjumbe(biz, { ...base, zaMteja: 6, thibitishwa: 1 });
-    expect(m).not.toContain('Majina');
-  });
-
-  it('hata siku mbaya kabisa inakaa ndani ya SMS mbili', () => {
-    const m = tengenezaUjumbe(biz, {
-      ...base, gharama: 125000, imefungwa: true,
-      tofautiTaslimu: -250000, tofautiFloat: -180000,
-      thibitishwa: 2, marekebisho: 7,
-      float: { 'M-Pesa': 1230000, 'Airtel Money': 880000, 'Mixx by Yas': 440000 },
-    });
-    expect(m.length).toBeLessThanOrEqual(320);
-  });
-
-  it('data tupu haitoi NaN', () => {
-    const m = tengenezaUjumbe(biz, { day: '2026-11-21' });
-    expect(m).not.toMatch(/NaN|undefined/);
+  it('inajua Jumatatu', () => {
+    expect(niJumatatu('2026-12-07')).toBe(true);
+    expect(niJumatatu('2026-12-08')).toBe(false);
+    expect(niJumatatu('bla')).toBe(false);
   });
 });
 
-// Emoji moja inabadilisha SMS kuwa Unicode: kikomo 160 -> 70.
-// Ujumbe wa herufi 200 ungekuwa SMS TATU badala ya MBILI.
-describe('gharama ya SMS', () => {
-  const kesi = [
-    { ...base },
-    { ...base, imefungwa: false },
-    { ...base, gharama: 35000, tofautiTaslimu: -25000, tofautiFloat: 4000 },
-    { ...base, thibitishwa: 3, marekebisho: 4, gharama: 99000 },
-  ];
-  it('hakuna emoji wala herufi zinazolazimisha Unicode', () => {
-    kesi.forEach(k => {
-      const m = tengenezaUjumbe(biz, k);
-      // eslint-disable-next-line no-control-regex
-      expect(m).not.toMatch(/[^\u0000-\u007F -ÿ\n]/);
-    });
+describe('onyo la mishahara', () => {
+  it('linatoka tu tarehe ikikaribia', () => {
+    expect(onyoLaMishahara({ mzunguko, leo: '2026-12-20' })).toBe(null);
+    expect(onyoLaMishahara({ mzunguko, leo: '2026-12-25' })).not.toBe(null);
+    expect(SIKU_ZA_ONYO).toBe(3);
   });
-  it('kila ujumbe ni SMS mbili au chini', () => {
-    kesi.forEach(k => expect(Math.ceil(tengenezaUjumbe(biz, k).length / 153)).toBeLessThanOrEqual(2));
+
+  it('halitoki ikishaidhinishwa', () => {
+    expect(onyoLaMishahara({ mzunguko: { ...mzunguko, hali: 'imeidhinishwa' }, leo: '2026-12-27' })).toBe(null);
+    expect(onyoLaMishahara({ mzunguko: { ...mzunguko, hali: 'imelipwa' }, leo: '2026-12-27' })).toBe(null);
+  });
+
+  it('linasema tarehe imepita', () => {
+    const o = onyoLaMishahara({ mzunguko, leo: '2026-12-30' });
+    expect(o.ujumbe).toContain('IMEPITA siku 2');
+  });
+
+  it('linasema ni leo', () => {
+    expect(onyoLaMishahara({ mzunguko, leo: '2026-12-28' }).ujumbe).toContain('ni LEO');
+  });
+
+  it('linakwenda pia kwa msimamizi', () => {
+    expect(onyoLaMishahara({ mzunguko, leo: '2026-12-27' }).kwaMsimamizi).toBe(true);
+  });
+
+  it('bila mzunguko hakuna onyo', () => {
+    expect(onyoLaMishahara({ mzunguko: null, leo: '2026-12-27' })).toBe(null);
+  });
+
+  it('ujumbe hauzidi SMS moja', () => {
+    expect(onyoLaMishahara({ mzunguko, leo: '2026-12-27' }).ujumbe.length).toBeLessThanOrEqual(160);
+  });
+});
+
+describe('onyo la salio', () => {
+  it('linatoka salio likipungua ahadi', () => {
+    const o = onyoLaSalio({ salio: 400000, ahadi: 1250000 });
+    expect(o.ujumbe).toContain('Pungufu TZS 850,000');
+    expect(o.kwaMsimamizi).toBe(true);
+    expect(o.ujumbe.length).toBeLessThanOrEqual(160);
+  });
+
+  it('halitoki salio likitosha', () => {
+    expect(onyoLaSalio({ salio: 2000000, ahadi: 1250000 })).toBe(null);
+    expect(onyoLaSalio({ salio: 1250000, ahadi: 1250000 })).toBe(null);
+  });
+
+  it('bila ahadi hakuna onyo', () => {
+    expect(onyoLaSalio({ salio: 0, ahadi: 0 })).toBe(null);
+  });
+
+  it('salio lisilojulikana halitoi onyo la uongo', () => {
+    expect(onyoLaSalio({ salio: null, ahadi: 900000 })).toBe(null);
+  });
+});
+
+describe('onyo la yaliyoshindwa', () => {
+  it('linaorodhesha aina zote mbili', () => {
+    const o = onyoLaYaliyoshindwa({ mishahara: 1, matumizi: 1, jumla: 365000 });
+    expect(o.ujumbe).toContain('Malipo 2 yameshindwa');
+    expect(o.ujumbe).toContain('mishahara 1');
+    expect(o.ujumbe).toContain('matumizi 1');
+    expect(o.kwaMsimamizi).toBe(false);
+  });
+
+  it('linataja aina iliyopo pekee', () => {
+    expect(onyoLaYaliyoshindwa({ matumizi: 2, jumla: 100000 }).ujumbe).not.toContain('mishahara');
+  });
+
+  it('hakuna lililoshindwa, hakuna onyo', () => {
+    expect(onyoLaYaliyoshindwa({})).toBe(null);
+  });
+});
+
+describe('onyo la maombi', () => {
+  it('linatoka kukiwa na maombi', () => {
+    const o = onyoLaMaombi({ idadi: 5, jumla: 340000 });
+    expect(o.ujumbe).toContain('Maombi 5');
+    expect(o.ujumbe).toContain('340,000');
+  });
+
+  it('hakuna maombi, hakuna onyo', () => {
+    expect(onyoLaMaombi({ idadi: 0, jumla: 0 })).toBe(null);
+  });
+});
+
+describe('kanuni ya ukimya', () => {
+  const kimya = { leo: '2026-12-08', mzunguko: null, salio: 900000, ahadi: 0 };
+
+  it('hakuna la kufanya na si Jumatatu: hakuna SMS kabisa', () => {
+    expect(ujumbeWaAsubuhi(kimya)).toEqual([]);
+  });
+
+  it('Jumatatu bila tatizo: muhtasari mmoja', () => {
+    const u = ujumbeWaAsubuhi({ ...kimya, leo: '2026-12-07',
+      wiki: { mapato: 1200000, matumizi: 840000 } });
+    expect(u.length).toBe(1);
+    expect(u[0].aina).toBe('wiki');
+    expect(u[0].ujumbe).toContain('faida TZS 360,000');
+    expect(u[0].ujumbe.length).toBeLessThanOrEqual(160);
+  });
+
+  it('Jumatatu YENYE tatizo: muhtasari hautumwi, tatizo linatumwa', () => {
+    const u = ujumbeWaAsubuhi({ leo: '2026-12-07', mzunguko: null,
+      maombi: { idadi: 3, jumla: 90000 }, wiki: { mapato: 1, matumizi: 1 } });
+    expect(u.length).toBe(1);
+    expect(u[0].aina).toBe('maombi');
+  });
+
+  it('matatizo mengi: yote yanatumwa', () => {
+    const u = ujumbeWaAsubuhi({
+      leo: '2026-12-27', mzunguko, salio: 100000, ahadi: 1250000,
+      yaliyoshindwa: { matumizi: 1, jumla: 65000 },
+      maombi: { idadi: 2, jumla: 50000 },
+    });
+    expect(u.map(x => x.aina)).toEqual(['mishahara', 'salio', 'yaliyoshindwa', 'maombi']);
+  });
+
+  it('mishahara na salio pekee ndiyo yanayomfikia msimamizi', () => {
+    const u = ujumbeWaAsubuhi({
+      leo: '2026-12-27', mzunguko, salio: 100000, ahadi: 1250000,
+      maombi: { idadi: 2, jumla: 50000 },
+    });
+    expect(kwaMhasibu(u).length).toBe(3);
+    expect(kwaMsimamizi(u).length).toBe(2);
+  });
+
+  it('kila ujumbe ni SMS moja', () => {
+    const u = ujumbeWaAsubuhi({
+      leo: '2026-12-28', mzunguko, salio: 0, ahadi: 9999999,
+      yaliyoshindwa: { mishahara: 12, matumizi: 9, jumla: 4500000 },
+      maombi: { idadi: 99, jumla: 12345678 },
+    });
+    u.forEach(x => expect(x.ujumbe.length).toBeLessThanOrEqual(160));
+  });
+
+  it('hali tupu kabisa haivunji kitu', () => {
+    expect(ujumbeWaAsubuhi({})).toEqual([]);
+    expect(kwaMhasibu(null)).toEqual([]);
   });
 });

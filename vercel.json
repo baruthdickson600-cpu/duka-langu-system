@@ -65,6 +65,10 @@
     {
       "path": "/api/payments?action=mshahara_cron",
       "schedule": "20 2 * * *"
+    },
+    {
+      "path": "/api/payments?action=mhasibu_asubuhi",
+      "schedule": "40 3 * * *"
     }
   ]
 }
