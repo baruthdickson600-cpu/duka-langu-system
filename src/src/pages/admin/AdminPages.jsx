@@ -94,7 +94,7 @@ export function AdminDashboard({onNav}){
     </div>
 
     {/* PRIMARY STATS — 4 BIG CARDS */}
-    <div className="stagger" style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(155px,1fr))',gap:12,marginBottom:16}}>
+    <div className="stagger" style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(155px,100%),1fr))',gap:12,marginBottom:16}}>
       <div className="card" style={{padding:18,borderTop:'4px solid #0A6E47',transition:'transform 0.2s'}} onMouseOver={e=>e.currentTarget.style.transform='translateY(-3px)'} onMouseOut={e=>e.currentTarget.style.transform='translateY(0)'}>
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:8}}>
           <div style={{fontSize:32}}>🏪</div>
@@ -135,7 +135,7 @@ export function AdminDashboard({onNav}){
     </div>
 
     {/* SECONDARY STATS — 4 SMALL */}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(160px,1fr))',gap:12,marginBottom:16}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(160px,100%),1fr))',gap:12,marginBottom:16}}>
       <div className="card" style={{padding:14,borderLeft:'4px solid #8B5CF6'}}>
         <div style={{fontSize:11,color:'#5C6A62',fontWeight:600}}>SUSPENDED</div>
         <div style={{fontSize:22,fontWeight:900,color:'#8B5CF6'}}>{suspendedBiz.length}</div>
@@ -155,7 +155,7 @@ export function AdminDashboard({onNav}){
     </div>
 
     {/* MAIN GRID — CHARTS & LISTS */}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(340px,1fr))',gap:16}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(340px,100%),1fr))',gap:16}}>
       {/* Monthly registration chart */}
       <div className="card">
         <h3 style={{fontSize:14,fontWeight:800,margin:'0 0 14px',color:'#0A6E47',display:'flex',alignItems:'center',gap:6}}>📊 Usajili wa Mwezi</h3>
@@ -398,7 +398,7 @@ export function StoresPage(){
     </div>
 
     {/* MUHTASARI (KPIs) */}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(120px,1fr))',gap:10,marginBottom:14}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(120px,100%),1fr))',gap:10,marginBottom:14}}>
       {[
         {l:'👥 Wateja Wote',v:summary.total,c:'#0A6E47',f:'all'},
         {l:'✅ Active',v:summary.active,c:'#0A6E47',f:'active'},
@@ -431,7 +431,7 @@ export function StoresPage(){
     </div>
 
     {/* Customer Cards */}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(340px,1fr))',gap:14}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(340px,100%),1fr))',gap:14}}>
       {filtered.map(b=>{const dl=getDaysLeft(b);const st=getBizStats(b.id);
         return <div key={b.id} className="card" style={{border:b.is_suspended?'2px solid #F0D9D4':b.token_active?'1px solid #C2DED1':'1px solid #F2D98B',cursor:'pointer'}} onClick={()=>setDetail(b)}>
           {/* Header */}
@@ -571,7 +571,7 @@ export function StoresPage(){
 
           {/* Quick Actions */}
           <div style={{fontSize:13,fontWeight:700,color:'#475569',marginBottom:8}}>Vitendo vya Haraka</div>
-          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(140px,1fr))',gap:8,marginBottom:16}}>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(140px,100%),1fr))',gap:8,marginBottom:16}}>
             <button onClick={()=>{setDetail(null);setActionModal({type:'extend',biz:detail})}} style={{padding:'12px',borderRadius:10,border:'1px solid #C2DED1',background:'#E6F2EC',color:'#15803D',fontWeight:700,fontSize:13,cursor:'pointer',textAlign:'center'}}>⏳ Ongeza Siku</button>
             <button onClick={()=>{setEditForm({name:detail.name||'',email:detail.email||'',phone:detail.phone||'',owner_name:detail.owner_name||''});setDetail(null);setActionModal({type:'edit',biz:detail})}} style={{padding:'12px',borderRadius:10,border:'1px solid #F2D98B',background:'#FFF8E6',color:'#B45309',fontWeight:700,fontSize:13,cursor:'pointer',textAlign:'center'}}>✏️ Hariri Taarifa</button>
             <button onClick={()=>{setResetPass('');setResetMsg(null);setDetail(null);setActionModal({type:'reset',biz:detail})}} style={{padding:'12px',borderRadius:10,border:'1px solid #FBCFE8',background:'#FDF2F8',color:'#BE185D',fontWeight:700,fontSize:13,cursor:'pointer',textAlign:'center'}}>🔑 Reset Password</button>
@@ -904,7 +904,7 @@ export function TokensPage(){
     </div>
 
     {/* QUICK STATS */}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(180px,1fr))',gap:12,marginBottom:16}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(180px,100%),1fr))',gap:12,marginBottom:16}}>
       <div style={{background:'#fff',borderRadius:12,padding:16,borderLeft:'4px solid #0A6E47',boxShadow:'0 2px 8px rgba(0,0,0,0.04)'}}>
         <div style={{fontSize:11,color:'#15803D',fontWeight:700,letterSpacing:0.5}}>ZINAPATIKANA</div>
         <div style={{fontSize:28,fontWeight:900,color:'#0A6E47',marginTop:4}}>{freeTokens.length}</div>
@@ -930,7 +930,7 @@ export function TokensPage(){
     {/* REVENUE BY PLAN — Breakdown */}
     <div className="card" style={{marginBottom:16}}>
       <h3 style={{fontSize:15,fontWeight:800,color:'#0A6E47',margin:'0 0 14px'}}>📊 Mahesabu kwa Kila Plan</h3>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(220px,1fr))',gap:14}}>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(220px,100%),1fr))',gap:14}}>
         {['basic','premium','biashara'].map(p=>{
           const planRevenue=revenueByPlan[p];
           const planCount=tokensByPlan[p];
@@ -970,7 +970,7 @@ export function TokensPage(){
           <div style={{fontSize:11,color:'#5C6A62'}}>Token itamruhusu mteja kufungua mfumo</div>
         </div>
       </div>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(160px,1fr))',gap:10,marginBottom:14}}>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(160px,100%),1fr))',gap:10,marginBottom:14}}>
         <div>
           <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>Muda (Siku)</label>
           <div style={{display:'flex',gap:4,flexWrap:'wrap'}}>
@@ -1126,7 +1126,7 @@ export function PromoPage(){
     </div>
 
     {/* Supervisor Cards */}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(340px,1fr))',gap:14}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(340px,100%),1fr))',gap:14}}>
       {agentLeaderboard.map((a,i)=>{
         const agentBiz=businesses.filter(b=>b.promo_code===a.code);
         const activeBiz=agentBiz.filter(b=>b.token_active);
@@ -1369,7 +1369,7 @@ function DataCleanupSection(){
     
     {result&&<div style={{background:result.ok?'#E6F2EC':'#FBECE9',color:result.ok?'#15803D':'#B91C1C',padding:'10px 14px',borderRadius:10,fontSize:13,marginBottom:12,borderLeft:`4px solid ${result.ok?'#0A6E47':'#C2412D'}`}}>{result.msg}</div>}
     
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(220px,1fr))',gap:8,marginBottom:14}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(220px,100%),1fr))',gap:8,marginBottom:14}}>
       {tables.map(t=><div key={t.key} style={{background:'#FAFBFC',borderRadius:10,padding:'10px 12px',border:'1px solid #D6E2DB',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
         <div>
           <div style={{fontSize:12,fontWeight:700}}>{t.icon} {t.label}</div>
@@ -1407,7 +1407,7 @@ function SystemStatusSection(){
 
   return <div className="card" style={{marginBottom:16,border:'2px solid #0A6E47'}}>
     <h3 style={{fontSize:16,fontWeight:800,margin:'0 0 12px',color:'#0A6E47'}}>📊 System Status</h3>
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(120px,1fr))',gap:8}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(120px,100%),1fr))',gap:8}}>
       {Object.entries(dbStats).map(([t,c])=><div key={t} style={{background:'#F6F8F7',borderRadius:8,padding:'8px 10px',border:'1px solid #D6E2DB',textAlign:'center'}}>
         <div style={{fontSize:9,color:'#5C6A62',fontWeight:600,textTransform:'uppercase'}}>{t.replace(/_/g,' ')}</div>
         <div style={{fontSize:18,fontWeight:900,color:'#0A6E47'}}>{c}</div>
@@ -1881,7 +1881,7 @@ export function BackupPage(){
         </div>
       </div>
       
-      {lastBackup&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(120px,1fr))',gap:10,marginTop:14,paddingTop:14,borderTop:'1px solid rgba(255,255,255,0.2)'}}>
+      {lastBackup&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(120px,100%),1fr))',gap:10,marginTop:14,paddingTop:14,borderTop:'1px solid rgba(255,255,255,0.2)'}}>
         <div>
           <div style={{fontSize:10,opacity:0.85,letterSpacing:1}}>ROWS</div>
           <div style={{fontSize:18,fontWeight:900}}>{(lastBackup.total_rows||0).toLocaleString()}</div>
@@ -1901,7 +1901,7 @@ export function BackupPage(){
       </div>}
     </div>
     
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(180px,1fr))',gap:12,marginBottom:16}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(180px,100%),1fr))',gap:12,marginBottom:16}}>
       <div style={{background:'#fff',borderRadius:12,padding:16,borderLeft:'4px solid #0A6E47'}}>
         <div style={{fontSize:11,color:'#15803D',fontWeight:700,letterSpacing:0.5}}>BACKUPS ZOTE</div>
         <div style={{fontSize:28,fontWeight:900,color:'#0A6E47',marginTop:4}}>{backups.length}</div>
@@ -2209,7 +2209,7 @@ export function PartnersPage(){
       <Btn onClick={()=>setModal(true)}>{IC.plus} Ongeza Mshirika</Btn>
     </div>
 
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))',gap:12}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(300px,100%),1fr))',gap:12}}>
       {partners.map(p=><div key={p.id} className="card">
         <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10}}>
           <div style={{width:44,height:44,borderRadius:'50%',background:'linear-gradient(135deg,#8B5CF6,#6D28D9)',display:'flex',alignItems:'center',justifyContent:'center',color:'#fff',fontSize:18,fontWeight:700}}>{p.name?.[0]?.toUpperCase()}</div>
@@ -2294,7 +2294,7 @@ export function SystemUsagePage(){
       <Stat icon={IC.store} label="Maduka" value={su.totalBiz} color="#8B5CF6"/>
     </div>
 
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))',gap:16}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(300px,100%),1fr))',gap:16}}>
       {/* Feature Usage */}
       <div className="card">
         <h3 style={{fontSize:14,fontWeight:700,margin:'0 0 12px'}}>🔧 Features Zinazotumika (Wiki Hii)</h3>
@@ -2452,7 +2452,7 @@ export function AdminReportsPage(){
       <Stat icon={IC.warn} label="Expired" value={expired.length} color="#C2412D"/>
       <Stat icon={IC.dollar} label="Mapato" value={`TZS ${totalRev.toLocaleString()}`} color="#3B82F6"/>
     </div>
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(340px,1fr))',gap:16}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(340px,100%),1fr))',gap:16}}>
       {/* Active Customers */}
       <div className="card"><h3 style={{fontSize:14,fontWeight:700,margin:'0 0 10px',color:'#0A6E47'}}>✅ Active ({active.length})</h3>
         <div style={{maxHeight:300,overflowY:'auto'}}>{active.map(b=><div key={b.id} style={{padding:'6px 0',borderBottom:'1px solid #F6F8F7',display:'flex',justifyContent:'space-between',fontSize:12}}>
@@ -2812,7 +2812,7 @@ export function ReferralManagementPage(){
     </div>
 
     {/* TIERS DISPLAY */}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(220px,1fr))',gap:12,marginBottom:18}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(220px,100%),1fr))',gap:12,marginBottom:18}}>
       {tiers.map(t=><div key={t.id} className="card" style={{padding:16,textAlign:'center',borderTop:`4px solid ${t.color}`,background:`linear-gradient(135deg,#fff,${t.color}10)`}}>
         <div style={{fontSize:36,marginBottom:6}}>{t.icon}</div>
         <div style={{fontSize:11,fontWeight:800,color:t.color,letterSpacing:1,marginBottom:4}}>{t.label.toUpperCase()}</div>
@@ -2822,7 +2822,7 @@ export function ReferralManagementPage(){
     </div>
 
     {/* STATS */}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(160px,1fr))',gap:10,marginBottom:14}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(160px,100%),1fr))',gap:10,marginBottom:14}}>
       <div className="card" style={{padding:14,textAlign:'center',borderLeft:'4px solid #F2B705'}}>
         <div style={{fontSize:11,color:'#5C6A62',fontWeight:600}}>WANAOSUBIRI</div>
         <div style={{fontSize:24,fontWeight:900,color:'#F2B705'}}>{totalPending}</div>
@@ -3072,7 +3072,7 @@ export function SupervisorVisitsAdminPage(){
     </div>}
     
     {/* Stats */}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(150px,1fr))',gap:10,marginBottom:16}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(150px,100%),1fr))',gap:10,marginBottom:16}}>
       <div style={{background:'#fff',borderRadius:12,padding:14,borderLeft:'4px solid #0A6E47'}}>
         <div style={{fontSize:10,color:'#15803D',fontWeight:700}}>JUMLA</div>
         <div style={{fontSize:24,fontWeight:900,color:'#0A6E47',marginTop:4}}>{stats.total}</div>
@@ -3469,7 +3469,7 @@ export function SupervisorTargetsPage(){
     </div>
     
     {/* Overall Stats */}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(160px,1fr))',gap:10,marginBottom:16}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(160px,100%),1fr))',gap:10,marginBottom:16}}>
       <div style={{background:'#fff',borderRadius:12,padding:14,borderLeft:'4px solid #0A6E47'}}>
         <div style={{fontSize:10,color:'#15803D',fontWeight:700}}>MASUPERVAIZA</div>
         <div style={{fontSize:24,fontWeight:900,color:'#0A6E47',marginTop:4}}>{totalStats.totalAgents}</div>
@@ -3550,7 +3550,7 @@ export function SupervisorTargetsPage(){
             </div>
             
             {/* Performance Grid */}
-            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(140px,1fr))',gap:10,marginBottom:12}}>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(140px,100%),1fr))',gap:10,marginBottom:12}}>
               {/* New Customers */}
               <div style={{background:'#EFF6FF',padding:'10px 12px',borderRadius:10}}>
                 <div style={{fontSize:10,color:'#1D4ED8',fontWeight:700}}>👥 WATEJA WAPYA</div>

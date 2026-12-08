@@ -163,7 +163,7 @@ export default function FedhaPage(){
 
           {inasoma?<Empty icon="⏳" text="Inasoma miamala yote…"/>:<>
             {/* Muhtasari */}
-            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))',
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(140px,100%),1fr))',
               gap:10,marginBottom:14}}>
               <SumCard label="Mapato" value={fm(mh.jumlaMapato)} color={G1}
                 hint={`${mh.idadiMapato} miamala`}/>

@@ -344,7 +344,7 @@ export default function SMSCenterPage(){
 
       {/* ===== STATS: mstari mmoja mwembamba ===== */}
       <div style={{
-        display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(105px,1fr))',
+        display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(105px,100%),1fr))',
         gap:0,marginBottom:14,background:'#fff',borderRadius:16,
         border:'1px solid #EEF2F6',overflow:'hidden',
         boxShadow:'0 1px 3px rgba(16,24,40,0.04)',
@@ -367,7 +367,7 @@ export default function SMSCenterPage(){
       </div>
 
       {/* ===== SHUGHULI + OTOMATIKI (safu mbili) ===== */}
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:12}}>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(280px,100%),1fr))',gap:12}}>
 
         {/* Shughuli */}
         <div style={{background:'#fff',borderRadius:16,border:'1px solid #EEF2F6',padding:16,boxShadow:'0 1px 3px rgba(16,24,40,0.04)'}}>
@@ -513,7 +513,7 @@ export default function SMSCenterPage(){
         <Input placeholder="🔍 Tafuta template..." value={tplSearch} onChange={e=>setTplSearch(e.target.value)} style={{marginBottom:0,flex:1,minWidth:180}}/>
         <Btn onClick={()=>{setTplForm({name:'',body:''});setTplModal('new')}}>{IC.plus} Mpya</Btn>
       </div>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(250px,1fr))',gap:12}}>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(250px,100%),1fr))',gap:12}}>
         {filteredTpls.map(t=>(
           <div key={t.id} className="card" style={{padding:14}}>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:6}}>
@@ -605,7 +605,7 @@ export default function SMSCenterPage(){
         </div>
 
         {/* Takwimu za mwezi */}
-        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10,marginBottom:12}}>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:10,marginBottom:12}}>
           {[['SMS mwezi huu',wkSms.length],
             ['Gharama',`TZS ${(wkSms.length*BEI_SMS).toLocaleString()}`],
             ['Zilizoshindwa',zilizoshindwa],

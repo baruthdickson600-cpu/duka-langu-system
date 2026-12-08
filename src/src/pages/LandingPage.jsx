@@ -136,7 +136,7 @@ export default function LandingPage({onLogin,onSignup,onDemo}){
         <h2 style={{fontSize:'clamp(28px,3.4vw,40px)',fontWeight:900,color:'#17231D',margin:'0 0 12px',letterSpacing:-0.8}}>Kila Kitu Unachohitaji</h2>
         <p style={{fontSize:16,color:'#5C6A62',maxWidth:600,margin:'0 auto'}}>Mfumo kamili wa kuendesha biashara yako bila kuwa na ujuzi wa kompyuta</p>
       </div>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(280px,1fr))',gap:20}}>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(280px,100%),1fr))',gap:20}}>
         {[
           {i:'🛒',t:'Mauzo ya Kasi',d:'Uza kwa sekunde 5! Bonyeza bidhaa, ingiza kiasi, kamilisha mauzo. Risiti automatic.'},
           {i:'📦',t:'Stock Automatic',d:'Mfumo unahesabu stock peke yake. Bidhaa ikipungua, unapata arifa kabla ya kuisha kabisa.'},
@@ -162,7 +162,7 @@ export default function LandingPage({onLogin,onSignup,onDemo}){
         <h2 style={{fontSize:'clamp(28px,3.4vw,40px)',fontWeight:900,color:'#17231D',margin:'0 0 12px',letterSpacing:-0.8}}>Anza Kwa Hatua 4 Tu</h2>
         <p style={{fontSize:16,color:'#5C6A62'}}>Ndani ya dakika 10 unaweza kuanza kuuza</p>
       </div>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(220px,1fr))',gap:18}}>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(220px,100%),1fr))',gap:18}}>
         {[
           {n:'1',t:'Jisajili',d:'Toa email na password. Sekunde 30 tu.'},
           {n:'2',t:'Ingiza Bidhaa',d:'Weka bei, stock, na picha. Au upload Excel.'},
@@ -183,7 +183,7 @@ export default function LandingPage({onLogin,onSignup,onDemo}){
         <h2 style={{fontSize:38,fontWeight:900,color:'#17231D',margin:'0 0 12px'}}>Wajasiriamali Tanzania Wanaamini</h2>
         <p style={{fontSize:16,color:'#5C6A62',margin:0}}>Zaidi ya wajasiriamali 500+ wanategemea Duka Langu kila siku</p>
       </div>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))',gap:20}}>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(300px,100%),1fr))',gap:20}}>
         {[
           {q:'Duka Langu imenisaidia kujua faida yangu halisi kila siku. Nilikuwa nadhani ninafanya vizuri, lakini baada ya kutumia mfumo nilifahamu wapi pesa zilikuwa zinaendelea kupotea. Sasa biashara yangu iko imara.',n:'Asha Mwakihaba',b:'Duka la Vipodozi, Mbeya',r:5,color:'#0A6E47'},
           {q:'Nimepunguza wizi wa wafanyakazi kwa 90%. Kila mauzo yanarekodiwa automatically — sasa najua kila kitu kinachoendelea kwenye duka langu saa yoyote hata nikiwa mbali.',n:'Hassan Juma',b:'Duka la Madawa, Dar es Salaam',r:5,color:'#8B5CF6'},
@@ -263,7 +263,7 @@ export default function LandingPage({onLogin,onSignup,onDemo}){
         <h2 style={{fontSize:'clamp(26px,3.2vw,38px)',fontWeight:900,color:'#17231D',margin:'0 0 12px',letterSpacing:-0.5}}>Bei Bila Kuficha</h2>
         <p style={{fontSize:16,color:'#5C6A62'}}>Lipa unayoona — hakuna ada za ziada</p>
       </div>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))',gap:22,maxWidth:720,margin:'0 auto'}}>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(300px,100%),1fr))',gap:22,maxWidth:720,margin:'0 auto'}}>
         {[
           {n:'BASIC',p:'15,000',sub:'Kifurushi cha Kuanza',f:['✅ Mauzo ya POS','✅ Usimamizi wa Stock','✅ Wateja & Madeni','✅ Matumizi','✅ Wafanyakazi 3','✅ Tawi 1','✅ Ripoti za Msingi','✅ Supervisors','✅ Arifa & Notification'],c:'#3B82F6',pop:false},
           {n:'PREMIUM',p:'25,000',sub:'Biashara Inayokua',f:['🔵 Yote ya Basic','⭐ Matawi Mengi (hadi 10)','⭐ Wafanyakazi Wasio na Kikomo','⭐ Ripoti za Kina','⭐ AI Uchambuzi wa Biashara','⭐ SMS Center (Auto)','⭐ Export CSV & PDF','⭐ Priority Support'],c:'#8B5CF6',pop:true},
@@ -293,7 +293,7 @@ export default function LandingPage({onLogin,onSignup,onDemo}){
         <p style={{fontSize:15,color:'#5C6A62',maxWidth:520,margin:'0 auto'}}>Wajasiriamali halisi wa Tanzania wanaotumia Duka Langu kila siku</p>
       </div>
 
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))',gap:20,maxWidth:1000,margin:'0 auto'}}>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(300px,100%),1fr))',gap:20,maxWidth:1000,margin:'0 auto'}}>
         {[
           {n:'Mwajuma S.',b:'Duka la Vyakula, Urambo',t:'Zamani nilikuwa naandika mauzo kwenye daftari. Sasa kila kitu kiko kwenye simu. Naona faida yangu ya kila siku bila kuhesabu.',r:5,i:'👩🏾'},
           {n:'Emmanuel K.',b:'Agrovet, Urambo',t:'Ripoti za kila siku zinanifikia kwa email saa mbili asubuhi. Najua stock inayoisha kabla haijaisha kabisa. Hii imeniokoa hasara kubwa.',r:5,i:'👨🏿'},
@@ -409,7 +409,7 @@ export default function LandingPage({onLogin,onSignup,onDemo}){
     {/* FOOTER */}
     <div style={{background:'#17231D',color:'#9AA5A0',padding:'40px 16px 20px'}}>
       <div style={{maxWidth:1100,margin:'0 auto'}}>
-        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(200px,1fr))',gap:24,marginBottom:30}}>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(200px,100%),1fr))',gap:24,marginBottom:30}}>
           <div>
             <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:14}}>
               <img src="/logo.png" alt="Duka Langu" style={{height:50,width:'auto',filter:'brightness(1.2)'}}/>

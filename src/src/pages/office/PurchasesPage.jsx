@@ -67,7 +67,7 @@ export default function PurchasesPage(){
     </div>
 
     {/* STATS */}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10,marginBottom:16}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:10,marginBottom:16}}>
       {[
         {l:'🛒 Manunuzi Leo',v:fm(stats.todayTotal),c:'#0A6E47'},
         {l:'💵 Pesa ya Duka (Leo)',v:fm(stats.todayShop),c:'#C2412D'},

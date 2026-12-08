@@ -21,6 +21,7 @@ import { fmtMoney, localDateStr, fmtDate } from '../../utils/helpers';
 import Risiti from '../../components/Risiti';
 import { risitiKutoka, RISITI } from '../../utils/risiti';
 import { TiketiBar } from '../../components/Tiketi';
+import Matangazo from '../../components/Matangazo';
 import { TX, txLabel, varianceState, doesWakala,
          GHARAMA, CHANZO, gharamaLabel, gharamaIcon,
          mtandaoUnalingana, mtandaoJina, nambaKamili,
@@ -271,7 +272,7 @@ export function WakalaRecordPage() {
     </div>}
 
     {/* ---------- Salio la sasa ---------- */}
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 10, marginBottom: 14 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(130px,100%),1fr))', gap: 10, marginBottom: 14 }}>
       <SumCard label="Taslimu kasheni" value={money(wk.balances.cash)} color={wk.balances.cash < 0 ? C.red : C.green} />
       {wk.balances.lines.map(l => <SumCard key={l.id} label={`Float ${l.name}`} value={money(l.float)} color={l.float < 0 ? C.red : C.dark} />)}
       <SumCard label="Kamisheni leo" value={money(wk.balances.commission)} color={C.gold} />
@@ -307,7 +308,7 @@ export function WakalaRecordPage() {
         fontSize: 12, cursor: 'pointer', padding: '0 0 10px',
       }}>{showMore ? '▴ Ficha nyingine' : '▾ Float na mtaji'}</button>
 
-      {showMore && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(110px,1fr))', gap: 7, marginBottom: 12 }}>
+      {showMore && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(110px,100%),1fr))', gap: 7, marginBottom: 12 }}>
         {MORE.map(t => <button key={t} onClick={() => setType(t)} style={{
           padding: '10px 6px', borderRadius: 12, cursor: 'pointer', fontSize: 12, fontWeight: 700,
           border: type === t ? `2px solid ${C.green}` : `1.5px solid ${C.line}`,
@@ -738,7 +739,7 @@ function Mstari({ l, v, color = C.ink, big, tag }) {
 // ============================================================
 // 📊 DASHIBODI YA UWAKALA — mmiliki
 // ============================================================
-export function WakalaDash() {
+export function WakalaDash({ onNav }) {
   const wk = useWakala();
   const { employees, user } = useApp();
   const wakalaStaff = (employees || []).filter(doesWakala);
@@ -778,6 +779,7 @@ export function WakalaDash() {
     <PageHead icon="📊" title="Uwakala" sub="Kutuma na kutoa pesa — hesabu kamili" />
     <Hali wk={wk} />
     {user?.role === 'office' && <TiketiBar />}
+    <Matangazo onNav={onNav} />
 
     <HeroCard
       tone={mwezi.hasara ? 'red' : undefined}
@@ -888,7 +890,7 @@ export function WakalaDash() {
     </div>}
 
     {/* Float ya kila laini */}
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: 10, marginBottom: 14 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(140px,100%),1fr))', gap: 10, marginBottom: 14 }}>
       {wk.balances.lines.map(l => <SumCard key={l.id} label={`🔌 ${l.name}`} value={money(l.float)}
         color={l.float <= 0 ? C.red : C.dark} hint={l.float <= 0 ? 'Float imeisha!' : `asubuhi ${money(l.opening)}`} />)}
       <SumCard label="💵 Taslimu" value={money(wk.balances.cash)} color={wk.balances.cash < 0 ? C.red : C.green}
@@ -996,7 +998,7 @@ export function WakalaReportPage() {
       <div style={{ flex: '1 1 140px' }}><Input label="Hadi" type="date" value={to} onChange={e => setTo(e.target.value)} /></div>
     </div>
 
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 10, marginBottom: 14 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(130px,100%),1fr))', gap: 10, marginBottom: 14 }}>
       <SumCard label="Kamisheni" value={money(s.kamisheni)} color={C.gold} />
       <SumCard label="Kuweka" value={money(s.kuweka)} color={C.green} hint={`${s.idadiKuweka} miamala`} />
       <SumCard label="Kutoa" value={money(s.kutoa)} color={C.dark} hint={`${s.idadiKutoa} miamala`} />
@@ -1293,7 +1295,7 @@ export function WakalaGharamaPage() {
     <div className="card" style={{ padding: 16, marginBottom: 14 }}>
       <div style={{ fontWeight: 900, color: C.green, marginBottom: 12 }}>➕ Andika gharama</div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(104px,1fr))', gap: 7, marginBottom: 12 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(104px,100%),1fr))', gap: 7, marginBottom: 12 }}>
         {Object.entries(GHARAMA).map(([k, o]) => <button key={k} onClick={() => set('aina', k)} style={{
           padding: '9px 5px', borderRadius: 12, cursor: 'pointer', fontSize: 11.5, fontWeight: 700, lineHeight: 1.3,
           border: f.aina === k ? `2px solid ${C.green}` : `1.5px solid ${C.line}`,

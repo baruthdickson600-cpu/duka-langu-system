@@ -437,7 +437,7 @@ export default function App(){
     // zinafungwa na uwakala pekee unafanya kazi.
     if(wkAllowed){
       switch(page){
-        case'wakala':return role==='office'?<WakalaDash/>:<WakalaRecordPage/>;
+        case'wakala':return role==='office'?<WakalaDash onNav={setPage}/>:<WakalaRecordPage/>;
         case'wakala_rekodi':return <WakalaRecordPage/>;
         case'wakala_funga':return <WakalaClosePage/>;
         case'wakala_gharama':return <WakalaGharamaPage/>;
@@ -449,7 +449,7 @@ export default function App(){
     if(shell==='wakala'){
       // Duka limefungwa — hakuna ukurasa wa duka unaofunguka
       if(page==='notifications')return <NotifsPage/>;
-      return role==='office'?<WakalaDash/>:<WakalaRecordPage/>;
+      return role==='office'?<WakalaDash onNav={setPage}/>:<WakalaRecordPage/>;
     }
 
     switch(page){
@@ -591,7 +591,7 @@ export default function App(){
     {/* ===== PROFILE SETTINGS MODAL ===== */}
     {profileOpen&&<ProfileModal user={user} supabase={supabase} updateUserProfile={updateUserProfile} onClose={()=>setProfileOpen(false)}/>}
     {/* Main */}
-    <div className="main-content" style={{flex:1,marginLeft:240,minHeight:'100vh'}}>
+    <div className="main-content" style={{flex:1,minWidth:0,maxWidth:'100%',marginLeft:240,minHeight:'100vh'}}>
       <div style={{background:'#fff',padding:'10px 20px',display:'flex',alignItems:'center',justifyContent:'space-between',boxShadow:'0 1px 3px rgba(0,0,0,.05)',position:'sticky',top:0,zIndex:4000}}>
         <div style={{display:'flex',alignItems:'center',gap:12}}>
           <button className="mobile-btn" onClick={()=>setSidebar(true)} style={{background:'none',border:'none',color:'#17231D',padding:4}}>{IC.menu}</button>
@@ -695,7 +695,7 @@ export default function App(){
           <div style={{width:32,height:32,borderRadius:'50%',background:'#0A6E47',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontSize:13,fontWeight:700}}>{user.name?.[0]?.toUpperCase()}</div>
         </div>
       </div>
-      <div key={page} className="page-enter" style={{padding:'16px 20px',maxWidth:1200,margin:'0 auto'}}>{renderPage()}</div>
+      <div key={page} className="ukurasa page-enter" style={{maxWidth:1200,margin:'0 auto'}}>{renderPage()}</div>
       {/* Ask Me FAQ - office users kwenye dashboard pekee */}
       {role==='office'&&(page==='dashboard'||!page)&&<AskMe/>}
     </div>

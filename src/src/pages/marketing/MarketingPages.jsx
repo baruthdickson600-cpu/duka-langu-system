@@ -69,7 +69,7 @@ export function MarketingDash({onNav}){
     </div>}
     {unreadMsgs>0&&<div style={{background:'#EFF6FF',border:'1px solid #93C5FD',borderRadius:12,padding:'10px 16px',marginBottom:14,fontSize:13,color:'#1E40AF',fontWeight:600}}>💬 Ujumbe {unreadMsgs} mpya kutoka Admin!</div>}
 
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(320px,1fr))',gap:16}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(320px,100%),1fr))',gap:16}}>
       <div className="card"><h3 style={{fontSize:14.5,fontWeight:800,margin:'0 0 12px',color:'#17231D'}}>📈 Usajili (Siku 7)</h3>
         <ResponsiveContainer width="100%" height={160}><BarChart data={regData}><XAxis dataKey="day" tick={{fontSize:11}}/><YAxis tick={{fontSize:11}} allowDecimals={false}/><Tooltip/><Bar dataKey="count" fill="#0A6E47" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></div>
       <div className="card"><h3 style={{fontSize:14.5,fontWeight:800,margin:'0 0 12px',color:'#17231D'}}>📊 Pipeline</h3>
@@ -115,7 +115,7 @@ export function MktAgentsPage(){
       <h3 style={{fontSize:19,fontWeight:900,margin:0,color:'#0A6E47'}}>Mawakala ({promoCodes.length})</h3>
       <Btn onClick={()=>setModal(true)}>{IC.plus} Sajili Supevaiza</Btn>
     </div>
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(340px,1fr))',gap:14}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(340px,100%),1fr))',gap:14}}>
       {agentRevenue.map((a,i)=><div key={a.id} className="card">
         {/* Tier Badge at top */}
         <div style={{background:a.tier?.color+'15',borderRadius:10,padding:'8px 12px',marginBottom:10,display:'flex',justifyContent:'space-between',alignItems:'center',border:`1.5px solid ${a.tier?.color||'#D6E2DB'}33`}}>
@@ -218,7 +218,7 @@ export function CampaignPage(){
       <h3 style={{fontSize:19,fontWeight:900,margin:0,color:'#0A6E47'}}>📢 Kampeni ({campaigns.length})</h3>
       <Btn onClick={()=>setModal(true)}>{IC.plus} Kampeni Mpya</Btn>
     </div>
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(320px,1fr))',gap:14}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(320px,100%),1fr))',gap:14}}>
       {campaigns.map(c=>{const st=getCampaignStats(c);return <div key={c.id} className="card" style={{borderLeft:`4px solid ${c.status==='active'?'#0A6E47':'#9AA5A0'}`}}>
         <div style={{display:'flex',justifyContent:'space-between',marginBottom:8}}>
           <div style={{fontWeight:800,fontSize:15}}>{c.name}</div>
@@ -302,7 +302,7 @@ export function TestimonialsPage(){
       <h3 style={{fontSize:19,fontWeight:900,margin:0,color:'#0A6E47'}}>⭐ Testimonials ({testimonials.length})</h3>
       <Btn onClick={()=>setModal(true)}>{IC.plus} Ongeza</Btn>
     </div>
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))',gap:14}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(300px,100%),1fr))',gap:14}}>
       {testimonials.map(t=><div key={t.id} className="card" style={{borderLeft:'4px solid #F2B705'}}>
         <div style={{display:'flex',justifyContent:'space-between',marginBottom:8}}>
           <div style={{fontWeight:700,fontSize:14}}>{t.customer_name}</div>
@@ -445,7 +445,7 @@ export function MktReportsPage(){
       <Stat icon={IC.dollar} label="Mapato/Mwezi" value={fm(monthRev)} color="#F2B705"/>
       <Stat icon={IC.warn} label="Churn Risk" value={churnRisk.length} color="#C2412D"/>
     </div>
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(340px,1fr))',gap:16}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(340px,100%),1fr))',gap:16}}>
       <div className="card"><h3 style={{fontSize:14.5,fontWeight:800,margin:'0 0 12px',color:'#17231D'}}>📈 Usajili/Mwezi</h3>
         {monthData.length>0?<ResponsiveContainer width="100%" height={180}><BarChart data={monthData}><XAxis dataKey="month" tick={{fontSize:11}}/><YAxis tick={{fontSize:11}} allowDecimals={false}/><Tooltip/><Bar dataKey="signups" fill="#0A6E47" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer>:<Empty icon="📊" text="Hakuna"/>}</div>
       <div className="card"><h3 style={{fontSize:14.5,fontWeight:800,margin:'0 0 12px',color:'#17231D'}}>💰 Mapato/Mwezi</h3>

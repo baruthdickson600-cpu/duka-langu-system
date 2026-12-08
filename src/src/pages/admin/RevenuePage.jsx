@@ -209,7 +209,7 @@ export default function RevenuePage(){
     </div>
 
     {/* Chanzo cha mapato */}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:12,marginBottom:14}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(180px,100%),1fr))',gap:12,marginBottom:14}}>
       <div className="card" style={{padding:16}}>
         <div style={{fontSize:11,color:'#5C6A62',fontWeight:700,marginBottom:6}}>👑 ULIZOONGEZA WEWE</div>
         <div style={{fontSize:22,fontWeight:900,color:'#0A6E47'}}>{fm(stats.adminRevenue)}</div>

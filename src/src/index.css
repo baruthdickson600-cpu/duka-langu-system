@@ -127,10 +127,24 @@ span[style*="borderRadius"]{transition:all 0.2s ease}
 .stat-value{animation:countUp 0.5s cubic-bezier(.4,0,.2,1) both}
 
 /* ===== RESPONSIVE ===== */
+/* ===== UPANA WA UKURASA =====
+   .main-content ni flex item. Bila min-width:0, `min-width:auto`
+   inaifanya ipanuke kufuata mtoto mpana zaidi — ndiyo maana
+   dashibodi nzima ilikuwa inateleza kushoto-kulia kwenye simu.
+   overflow-x:clip inakata kilichobaki BILA kutengeneza scroll
+   container mpya (tofauti na hidden), kwa hiyo sticky header
+   inaendelea kufanya kazi. */
+.main-content{min-width:0;max-width:100%;overflow-x:clip}
+.ukurasa{padding:16px 20px;width:100%;min-width:0}
+
+/* Banana la matangazo: mstari wa kusogeza bila mwambaa unaoonekana */
+.banana-matangazo::-webkit-scrollbar{display:none;width:0;height:0}
+
 @media(max-width:768px){
   .sidebar{transform:translateX(-100%)!important;transition:transform 0.35s cubic-bezier(.4,0,.2,1)}
   .sidebar.open{transform:translateX(0)!important;box-shadow:8px 0 30px rgba(0,0,0,.2)}
   .main-content{margin-left:0!important}
+  .ukurasa{padding:12px 12px 20px}
   .mobile-btn{display:flex!important}
   .hide-mobile{display:none!important}
   .card{border-radius:14px;padding:16px;animation-duration:0.25s}

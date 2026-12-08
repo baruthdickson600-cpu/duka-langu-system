@@ -153,7 +153,7 @@ export function AgentDashboard({onNav}){
       </div>;
     })()}
 
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))',gap:16}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(300px,100%),1fr))',gap:16}}>
       {/* ===== SUPEVAIZA: mchanganuo wa mawakala ===== */}
       {niSup&&<div className="card">
         <h3 style={{fontSize:14,fontWeight:700,margin:'0 0 4px'}}>🤝 Mawakala</h3>
@@ -327,7 +327,7 @@ export function AgentCustomersPage(){
     </div>
 
     {/* Customer Cards */}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(320px,1fr))',gap:12}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(320px,100%),1fr))',gap:12}}>
       {myBiz.map(b=>{const dl=getDaysLeft(b);
         return <div key={b.id} className="card" style={{border:b.token_active?'1px solid #C2DED1':b.is_suspended?'1px solid #F0D9D4':'1px solid #F2D98B'}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:8}}>
@@ -682,7 +682,7 @@ export function SupervisorVisitsPage(){
     </div>
     
     {/* Stats */}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(160px,1fr))',gap:10,marginBottom:16}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(160px,100%),1fr))',gap:10,marginBottom:16}}>
       <div style={{background:'#fff',borderRadius:12,padding:14,borderLeft:'4px solid #0A6E47',boxShadow:'0 2px 8px rgba(0,0,0,0.04)'}}>
         <div style={{fontSize:10,color:'#15803D',fontWeight:700,letterSpacing:0.5}}>JUMLA YA ZIARA</div>
         <div style={{fontSize:24,fontWeight:900,color:'#0A6E47',marginTop:4}}>{totalVisits}</div>

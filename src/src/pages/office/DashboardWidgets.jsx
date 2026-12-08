@@ -234,7 +234,7 @@ export function BusinessHealthWidget(){
         <ProgressCircle percent={stats.score} color={scoreColor} size={80} value={`${stats.score}%`} label="Alama"/>
       </div>
 
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(140px,1fr))',gap:10}}>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(140px,100%),1fr))',gap:10}}>
         {items.map((it,i)=>(
           <div key={i} style={{background:`${it.color}08`,border:`1px solid ${it.color}18`,borderRadius:14,padding:'12px 14px'}}>
             <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:4}}>
@@ -254,7 +254,7 @@ export function DashboardWidgets(){
   return(
     <>
       <style>{`@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}`}</style>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))',gap:16,marginBottom:20}}>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(300px,100%),1fr))',gap:16,marginBottom:20}}>
         <SubscriptionWidget/>
         <NotificationWidget/>
       </div>
