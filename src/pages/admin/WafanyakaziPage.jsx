@@ -117,7 +117,7 @@ export default function WafanyakaziPage(){
     {jibu&&<div style={{background:jibu.ok?SOFT:'#FBECE9',color:jibu.ok?'#15803D':'#B91C1C',
       padding:'10px 14px',borderRadius:11,marginBottom:12,fontWeight:600,fontSize:13}}>{jibu.text}</div>}
 
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10,marginBottom:14}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(130px,100%),1fr))',gap:10,marginBottom:14}}>
       <Kadi lab="Wanaofanya kazi" n={hai.length} rangi={G1}/>
       <Kadi lab="Wasio na taarifa kamili" n={wasiokamilika} rangi={wasiokamilika?'#B45309':'#9AA5A0'}/>
       <Kadi lab="Walioacha kazi" n={walioacha.length} rangi={MUT}/>
@@ -258,7 +258,7 @@ function HaririMfanyakazi({row,onClose,onSave}){
     {onyoNida?<Onyo>{onyoNida}</Onyo>
       :f.nida?<div style={{fontSize:11,color:G1,marginTop:-6,marginBottom:10,fontFamily:'ui-monospace,Menlo,monospace'}}>{fmtNida(f.nida)}</div>:null}
 
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:10}}>
       <div>
         <Input label="Tarehe ya kuzaliwa" type="date" value={f.tarehe_kuzaliwa||''} onChange={e=>set('tarehe_kuzaliwa',e.target.value)}/>
         {onyoDob?<Onyo>{onyoDob}</Onyo>
@@ -270,7 +270,7 @@ function HaririMfanyakazi({row,onClose,onSave}){
     <Input label="Anwani" value={f.anwani||''} onChange={e=>set('anwani',e.target.value)} placeholder="Mfano: Bomavillage, Urambo"/>
 
     <Sehemu>Kazi</Sehemu>
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:10}}>
       <Input label="Cheo cha kazi" value={f.cheo_kazi||''} onChange={e=>set('cheo_kazi',e.target.value)} placeholder="Mfano: Afisa Masoko Mkuu"/>
       <Input label="Tarehe ya kuanza" type="date" value={f.tarehe_kuanza||''} onChange={e=>set('tarehe_kuanza',e.target.value)}/>
     </div>
@@ -279,7 +279,7 @@ function HaririMfanyakazi({row,onClose,onSave}){
     <div style={{fontSize:11,color:MUT,marginTop:-4,marginBottom:9,lineHeight:1.6}}>
       Mtu wa kumfuata dharura ikitokea.
     </div>
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:10}}>
       <Input label="Jina" value={f.ndugu_jina||''} onChange={e=>set('ndugu_jina',e.target.value)}/>
       <div>
         <Input label="Namba ya simu" value={f.ndugu_simu||''} onChange={e=>set('ndugu_simu',safishaSimu(e.target.value))}/>

@@ -82,7 +82,7 @@ export default function OrdersPage(){
     </div>
 
     {/* Stats */}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10,marginBottom:16}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:10,marginBottom:16}}>
       {[
         {l:'Oda Zinazoendelea',v:stats.count,c:'#F2B705',icon:'📋'},
         {l:'Thamani Jumla',v:fm(stats.value),c:'#3B82F6',icon:'💰'},

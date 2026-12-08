@@ -1,20 +1,8 @@
 import {describe,it,expect} from 'vitest';
 import {
-  MATANGAZO,MICHORO,KIKOMO,KURASA,niMsimuWaSikukuu,haliYaMtumiaji,yanayofaa,
-  funguoLa,soma,ficha,ifuatayo,
+  MATANGAZO,MICHORO,KURASA,MAELEZO_BILA_KITUFE,
+  niMsimuWaSikukuu,orodhaYa,ifuatayo,MUDA_WA_KUBADILI,
 } from './matangazo';
-
-// Hifadhi bandia — localStorage bila kivinjari
-const hifadhiBandia=()=>{
-  const d={};
-  return {
-    getItem:k=>(k in d?d[k]:null),
-    setItem:(k,v)=>{d[k]=String(v)},
-    _data:d,
-  };
-};
-
-const duka={cheo:'office',wakalaOn:false,deni:0,bidhaa:0,bilaBei:0,mauzo:0,msimu:false};
 
 describe('uthabiti wa orodha',()=>{
   it('kila tangazo lina id ya kipekee',()=>{
@@ -32,21 +20,21 @@ describe('uthabiti wa orodha',()=>{
     const inatumika=new Set(MATANGAZO.map(t=>t.m));
     expect(Object.keys(MICHORO).filter(k=>!inatumika.has(k))).toEqual([]);
   });
-  it('kila cheo kinaruhusiwa kufungua ukurasa tangazo linapoelekea',()=>{
-    // Kitufe kinachofungua ukurasa mtupu ni mbaya kuliko kutokuwepo.
-    for(const t of MATANGAZO){
-      if(!t.nenda)continue;
-      const ruhusa=KURASA[t.nenda];
-      expect(ruhusa,`ukurasa "${t.nenda}" (${t.id}) haupo kwenye jedwali la KURASA`).toBeTruthy();
-      for(const cheo of t.vyeo)
-        expect(ruhusa.includes(cheo),`${t.id}: ${cheo} hawezi kufungua ${t.nenda}`).toBe(true);
-    }
-  });
   it('kila tangazo lina uzito',()=>{
     for(const t of MATANGAZO) expect(Number.isFinite(t.uzito),`${t.id} halina uzito`).toBe(true);
   });
   it('kila tangazo lina mahali pa kwenda',()=>{
     for(const t of MATANGAZO) expect(t.nenda||t.kitendo,`${t.id} halina nenda wala kitendo`).toBeTruthy();
+  });
+  it('kila cheo chenye kitufe kinaruhusiwa kufungua ukurasa husika',()=>{
+    // Kitufe kinachofungua ukurasa mtupu ni mbaya kuliko kutokuwepo.
+    for(const t of MATANGAZO){
+      if(!t.nenda)continue;
+      const ruhusa=KURASA[t.nenda];
+      expect(ruhusa,`ukurasa "${t.nenda}" (${t.id}) haupo kwenye jedwali la KURASA`).toBeTruthy();
+      for(const cheo of t.fungua)
+        expect(ruhusa.includes(cheo),`${t.id}: ${cheo} hawezi kufungua ${t.nenda}`).toBe(true);
+    }
   });
   it('hakuna nembo ya kampuni nyingine kwenye maandishi',()=>{
     // Mipaka ya neno ni muhimu: "mtazamo" lina "azam" ndani yake.
@@ -62,6 +50,9 @@ describe('uthabiti wa orodha',()=>{
       expect(t.ndogo.length,`${t.id}.ndogo`).toBeLessThanOrEqual(82);
       expect(t.kitufe.length,`${t.id}.kitufe`).toBeLessThanOrEqual(20);
     }
+  });
+  it('maelezo ya kadi isiyo na kitufe ni mafupi',()=>{
+    expect(MAELEZO_BILA_KITUFE.length).toBeLessThanOrEqual(34);
   });
 });
 
@@ -85,125 +76,70 @@ describe('niMsimuWaSikukuu',()=>{
   });
 });
 
-describe('haliYaMtumiaji',()=>{
-  it('inajaza chaguo-msingi salama',()=>{
-    const h=haliYaMtumiaji({});
-    expect(h.cheo).toBe('office');
-    expect(h.wakalaOn).toBe(false);
-    expect(h.deni).toBe(0);
+describe('orodhaYa — kila mtu anaona kila tangazo',()=>{
+  it('mwenye duka anaona yote',()=>{
+    expect(orodhaYa('office',false)).toHaveLength(MATANGAZO.length);
   });
-  it('inakataa namba hasi',()=>{
-    expect(haliYaMtumiaji({deni:-500}).deni).toBe(0);
+  it('muuzaji anaona yote pia — hata yasiyomhusu',()=>{
+    expect(orodhaYa('employee',false)).toHaveLength(MATANGAZO.length);
   });
-});
-
-describe('yanayofaa — mwenye duka',()=>{
-  it('duka jipya kabisa linaona tangazo moja tu — uwakala',()=>{
-    expect(yanayofaa(duka).map(t=>t.id)).toEqual(['uwakala']);
+  it('cheo kisichojulikana bado kinaona yote',()=>{
+    expect(orodhaYa('accountant',false)).toHaveLength(MATANGAZO.length);
   });
-  it('duka lililo sawa kabisa haliudhiwi na tangazo lolote',()=>{
-    // uwakala upo, bei zote zimewekwa, hakuna deni, nje ya msimu
-    expect(yanayofaa({...duka,wakalaOn:false,bidhaa:0,mauzo:0})).toHaveLength(1);
-    const safi=yanayofaa({cheo:'employee',wakalaOn:false,deni:0,bidhaa:9,bilaBei:0,mauzo:3,msimu:false});
-    expect(safi).toEqual([]);
-  });
-  it('bidhaa bila bei ya kununua linaonekana mara moja, bila kusubiri mauzo',()=>{
-    const ids=yanayofaa({...duka,bidhaa:12,bilaBei:4,mauzo:0}).map(t=>t.id);
-    expect(ids).toContain('bei_kununua');
-  });
-  it('bei zote zikiwekwa, tangazo linaondoka',()=>{
-    expect(yanayofaa({...duka,bidhaa:12,bilaBei:0}).map(t=>t.id)).not.toContain('bei_kununua');
-  });
-  it('mwenye uwakala haambiwi kuwasha uwakala',()=>{
-    const ids=yanayofaa({...duka,wakalaOn:true}).map(t=>t.id);
-    expect(ids).not.toContain('uwakala');
-  });
-  it('mwenye uwakala anaona matangazo ya uwakala',()=>{
-    const ids=yanayofaa({...duka,wakalaOn:true}).map(t=>t.id);
-    expect(ids).toContain('wk_float');
-    expect(ids).toContain('wk_funga');
-    expect(ids).toContain('wk_ripoti');
-  });
-  it('asiye na uwakala haoni matangazo ya uwakala',()=>{
-    const ids=yanayofaa(duka).map(t=>t.id);
-    expect(ids.filter(i=>i.startsWith('wk_'))).toEqual([]);
-  });
-  it('asiye na deni haambiwi kufuatilia madeni',()=>{
-    expect(yanayofaa({...duka,deni:0}).map(t=>t.id)).not.toContain('deni');
-    expect(yanayofaa({...duka,deni:45000}).map(t=>t.id)).toContain('deni');
-  });
-  it('asiyeuza bado haambiwi kununua bando',()=>{
-    expect(yanayofaa({...duka,mauzo:3}).map(t=>t.id)).not.toContain('bando');
-    expect(yanayofaa({...duka,mauzo:40}).map(t=>t.id)).toContain('bando');
-  });
-  it('faida kwa bidhaa inahitaji bidhaa NA mauzo',()=>{
-    expect(yanayofaa({...duka,bidhaa:20,mauzo:2}).map(t=>t.id)).not.toContain('faida');
-    expect(yanayofaa({...duka,bidhaa:2,mauzo:50}).map(t=>t.id)).not.toContain('faida');
-    expect(yanayofaa({...duka,bidhaa:20,mauzo:50}).map(t=>t.id)).toContain('faida');
-  });
-  it('tangazo la sikukuu linatoka nje ya msimu',()=>{
-    expect(yanayofaa({...duka,bidhaa:9,msimu:true}).map(t=>t.id)).toContain('sikukuu');
-    expect(yanayofaa({...duka,bidhaa:9,msimu:false}).map(t=>t.id)).not.toContain('sikukuu');
-  });
-  it('sikukuu halionekani kwa duka lisilo na bidhaa',()=>{
-    expect(yanayofaa({...duka,bidhaa:0,msimu:true}).map(t=>t.id)).not.toContain('sikukuu');
+  it('hakuna tangazo linalopotea kati ya vyeo',()=>{
+    const a=orodhaYa('office',true).map(t=>t.id).sort();
+    const b=orodhaYa('employee',true).map(t=>t.id).sort();
+    expect(a).toEqual(b);
   });
 });
 
-describe('yanayofaa — muuzaji',()=>{
-  it('muuzaji haoni ya kununua wala ya mwenye duka',()=>{
-    const ids=yanayofaa({...duka,cheo:'employee',deni:9000,bidhaa:30,mauzo:80}).map(t=>t.id);
-    expect(ids).not.toContain('bando');
-    expect(ids).not.toContain('bei_kununua');
-    expect(ids).not.toContain('uwakala');
-    expect(ids).not.toContain('faida');
+describe('orodhaYa — nani anapata kitufe',()=>{
+  it('mwenye duka anapata kitufe kwenye kila kadi',()=>{
+    expect(orodhaYa('office',false).every(t=>t.naKitufe)).toBe(true);
   });
-  it('muuzaji wa kibanda anaona kufunga siku na gharama',()=>{
-    const ids=yanayofaa({...duka,cheo:'employee',wakalaOn:true}).map(t=>t.id);
-    expect(ids).toContain('wk_funga');
-    expect(ids).toContain('wk_gharama');
+  it('muuzaji hapati kitufe cha ukurasa asioruhusiwa',()=>{
+    const z=orodhaYa('employee',false);
+    const kwa=id=>z.find(t=>t.id===id);
+    expect(kwa('bei_kununua').naKitufe,'purchases ni ya mwenye duka').toBe(false);
+    expect(kwa('sikukuu').naKitufe,'products ni ya mwenye duka').toBe(false);
+    expect(kwa('wk_sikukuu').naKitufe,'wakala_laini ni ya mwenye duka').toBe(false);
   });
-  it('cheo kisichojulikana hakioni chochote',()=>{
-    expect(yanayofaa({...duka,cheo:'admin',deni:5000,mauzo:99})).toEqual([]);
+  it('muuzaji anapata kitufe kwenye kurasa anazoruhusiwa',()=>{
+    const z=orodhaYa('employee',false);
+    const kwa=id=>z.find(t=>t.id===id);
+    expect(kwa('wk_funga').naKitufe).toBe(true);
+    expect(kwa('wk_gharama').naKitufe).toBe(true);
+    expect(kwa('oda').naKitufe).toBe(true);
   });
-});
-
-describe('kuficha',()=>{
-  it('bila uid hakuna kinachohifadhiwa',()=>{
-    const h=hifadhiBandia();
-    expect(funguoLa('')).toBe('');
-    ficha(h,'','uwakala');
-    expect(Object.keys(h._data)).toEqual([]);
-  });
-  it('lililofichwa haliwi kwenye orodha tena',()=>{
-    const h=hifadhiBandia();
-    ficha(h,'u1','uwakala');
-    expect(soma(h,'u1')).toEqual(['uwakala']);
-    expect(yanayofaa(duka,soma(h,'u1'))).toEqual([]);
-  });
-  it('kuficha mara mbili hakuongezi nakala',()=>{
-    const h=hifadhiBandia();
-    ficha(h,'u1','uwakala'); ficha(h,'u1','uwakala');
-    expect(soma(h,'u1')).toEqual(['uwakala']);
-  });
-  it('kila mtumiaji na orodha yake',()=>{
-    const h=hifadhiBandia();
-    ficha(h,'u1','uwakala');
-    expect(soma(h,'u2')).toEqual([]);
-  });
-  it('data mbovu hifadhini hairushi kosa',()=>{
-    const h=hifadhiBandia();
-    h.setItem(funguoLa('u1'),'{{si json');
-    expect(soma(h,'u1')).toEqual([]);
-  });
-  it('data isiyo orodha ya maneno inachujwa',()=>{
-    const h=hifadhiBandia();
-    h.setItem(funguoLa('u1'),JSON.stringify(['uwakala',7,null]));
-    expect(soma(h,'u1')).toEqual(['uwakala']);
+  it('cheo kisichojulikana hakipati kitufe chochote',()=>{
+    expect(orodhaYa('accountant',false).some(t=>t.naKitufe)).toBe(false);
   });
 });
 
-describe('ifuatayo',()=>{
+describe('orodhaYa — mpangilio',()=>{
+  it('msimu ukifika, matangazo ya sikukuu yanatangulia',()=>{
+    const ids=orodhaYa('office',true).map(t=>t.id);
+    expect(ids.slice(0,2).sort()).toEqual(['sikukuu','wk_sikukuu']);
+  });
+  it('nje ya msimu yanashuka chini kabisa, lakini hayapotei',()=>{
+    const ids=orodhaYa('office',false).map(t=>t.id);
+    expect(ids.slice(-2).sort()).toEqual(['sikukuu','wk_sikukuu']);
+    expect(ids).toContain('sikukuu');
+  });
+  it('bei ya kununua inatangulia nje ya msimu — bila yake faida ni uongo',()=>{
+    expect(orodhaYa('office',false)[0].id).toBe('bei_kununua');
+  });
+  it('deni linatangulia matangazo ya kujifunza',()=>{
+    const ids=orodhaYa('office',false).map(t=>t.id);
+    expect(ids.indexOf('deni')).toBeLessThan(ids.indexOf('risiti'));
+  });
+  it('mpangilio hauna mabadiliko ya bahati nasibu',()=>{
+    expect(orodhaYa('office',false).map(t=>t.id))
+      .toEqual(orodhaYa('office',false).map(t=>t.id));
+  });
+});
+
+describe('mzunguko',()=>{
   it('inazunguka hadi mwanzo',()=>{
     expect(ifuatayo(0,3)).toBe(1);
     expect(ifuatayo(2,3)).toBe(0);
@@ -215,27 +151,13 @@ describe('ifuatayo',()=>{
   it('index mbovu inaanzia 0',()=>{
     expect(ifuatayo(NaN,4)).toBe(1);
   });
-});
-
-describe('kikomo na kipaumbele',()=>{
-  const jaa={cheo:'office',wakalaOn:true,deni:67000,bidhaa:40,bilaBei:6,mauzo:120,msimu:true};
-  it('hayazidi kikomo hata yakistahili yote',()=>{
-    expect(yanayofaa(jaa).length).toBe(KIKOMO);
-    expect(yanayofaa(jaa,[],999).length).toBeGreaterThan(KIKOMO);
+  it('inapita kadi zote kabla ya kurudi mwanzo',()=>{
+    const n=orodhaYa('office',false).length;
+    let i=0;const kuona=new Set([0]);
+    for(let k=0;k<n*2;k++){i=ifuatayo(i,n);kuona.add(i)}
+    expect(kuona.size).toBe(n);
   });
-  it('bei ya kununua inatangulia yote — bila yake faida ni uongo',()=>{
-    expect(yanayofaa(jaa)[0].id).toBe('bei_kununua');
-  });
-  it('deni linatangulia matangazo ya kujifunza',()=>{
-    const ids=yanayofaa(jaa,[],999).map(t=>t.id);
-    expect(ids.indexOf('deni')).toBeLessThan(ids.indexOf('risiti'));
-  });
-  it('likifichwa lililo juu, linalofuata linapanda',()=>{
-    const kwanza=yanayofaa(jaa)[0].id;
-    expect(yanayofaa(jaa,[kwanza])[0].id).not.toBe(kwanza);
-    expect(yanayofaa(jaa,[kwanza]).length).toBe(KIKOMO);
-  });
-  it('kikomo 0 kinamaanisha hakuna kikomo, si kufuta yote',()=>{
-    expect(yanayofaa(jaa,[],0).length).toBeGreaterThan(KIKOMO);
+  it('muda wa kubadili ni sekunde 5',()=>{
+    expect(MUDA_WA_KUBADILI).toBe(5000);
   });
 });

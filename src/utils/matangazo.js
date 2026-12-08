@@ -7,14 +7,17 @@
 //
 // Kanuni tatu zinazoongoza faili hili:
 //
-//  1. Tangazo lisilomhusu ni kero. Kila tangazo lina `onyesha(h)` —
-//     halionekani kama halimfai. Mwenye uwakala haambiwi "washa
-//     uwakala"; asiye na deni hahubiriwi kufuatilia madeni.
+//  1. KILA MTUMIAJI ANAONA KILA TANGAZO. Hata kama hatumii huduma
+//     hiyo bado — ndiyo njia pekee ya kuijua. Hakuna kuchuja, na
+//     hakuna kufuta kadi.
 //
 //  2. Kila kitufe kinaenda mahali halisi ndani ya mfumo. Kitufe
 //     kisichofungua kitu ni uongo mdogo unaorudiwa kila siku.
+//     Kurasa ambazo cheo fulani hakiruhusiwi kuzifungua hazipati
+//     kitufe — zinapata maelezo mafupi badala yake.
 //
-//  3. Akiliondoa, linaondoka. Haliroudi tena.
+//  3. Matangazo ya msimu yanapanda juu msimu wake ukifika, na
+//     yanashuka chini ukiisha. Hayafichwi.
 //
 // Hakuna nembo ya kampuni nyingine popote hapa. Michoro yote ni
 // yetu — ukiweka nembo ya Vodacom au CRDB kwenye tangazo lako
@@ -84,183 +87,131 @@ export const KURASA={
 export const MATANGAZO=[
   // ===== MWENYE DUKA =====
   {
-    id:'uwakala', uzito:85, mpya:true, vyeo:['office'],
+    id:'uwakala', uzito:85, mpya:true, fungua:['office'],
     kuu:'Simamia uwakala wa PayPoint',
     ndogo:'Float, taslimu na kamisheni sasa vinakaa ndani ya DukaLangu.',
     kitufe:'Niwashie uwakala', kitendo:'omba_wakala',
     a:'#7A3E9D', b:'#3F1E55', m:'uwakala',
-    onyesha:h=>!h.wakalaOn,
   },
   {
-    id:'sikukuu', uzito:80, vyeo:['office'],
+    id:'sikukuu', uzito:80, fungua:['office'],
     kuu:'Msimu wa sikukuu umeanza',
     ndogo:'Angalia bidhaa zinazokaribia kuisha kabla ya wiki ya Krismasi.',
     kitufe:'Ona zinazoisha', nenda:'products',
     a:'#C2412D', b:'#8E2F20', m:'zawadi',
-    onyesha:h=>h.msimu&&h.bidhaa>0,
+    msimu:true,
   },
   {
-    id:'risiti', uzito:55, vyeo:['office'],
+    id:'risiti', uzito:55, fungua:['office'],
     kuu:'Risiti kwa SMS',
     ndogo:'Mteja apokee risiti kwenye simu yake mara tu baada ya kulipa.',
     kitufe:'Washa sasa', nenda:'sms',
     a:'#3F3D9E', b:'#24225F', m:'risiti',
-    onyesha:h=>h.mauzo>=5,
   },
   {
-    id:'deni', uzito:90, vyeo:['office'],
+    id:'deni', uzito:90, fungua:['office'],
     kuu:'Fuatilia madeni',
     ndogo:'Jua nani anadaiwa nini, na mkumbushe kwa SMS bila kupiga simu.',
     kitufe:'Ona madeni', nenda:'customers',
     a:'#B45309', b:'#7C3908', m:'deni',
-    onyesha:h=>h.deni>0,
   },
   {
-    id:'faida', uzito:50, vyeo:['office'],
+    id:'faida', uzito:50, fungua:['office'],
     kuu:'Faida kwa kila bidhaa',
     ndogo:'Jua inayokuingizia, na inayokula nafasi ya rafu bila faida.',
     kitufe:'Ona uchambuzi', nenda:'product_profit',
     a:'#BE3455', b:'#7A1C38', m:'faida',
-    onyesha:h=>h.bidhaa>=5&&h.mauzo>=10,
   },
   {
-    id:'bando', uzito:60, vyeo:['office'],
+    id:'bando', uzito:60, fungua:['office'],
     kuu:'Bando la SMS',
     ndogo:'Nunua bando ili risiti na ukumbusho visikatike katikati ya mwezi.',
     kitufe:'Nunua bando', nenda:'sms',
     a:'#1D5B8E', b:'#133D60', m:'sms',
-    onyesha:h=>h.mauzo>=10,
   },
   // Bila bei ya kununua, faida yote unayoiona ni uongo. Hili ndilo
   // tangazo muhimu kuliko yote — ndiyo maana halina sharti la mauzo.
   {
-    id:'bei_kununua', uzito:100, vyeo:['office'],
+    id:'bei_kununua', uzito:100, fungua:['office'],
     kuu:'Bidhaa bila bei ya kununua',
     ndogo:'Faida haiwezi kuhesabiwa bila bei uliyonunulia. Ziongeze.',
     kitufe:'Weka bei', nenda:'purchases',
     a:'#0E7490', b:'#07475A', m:'bei',
-    onyesha:h=>h.bilaBei>0,
   },
   {
-    id:'oda', uzito:30, vyeo:['office','employee'],
+    id:'oda', uzito:30, fungua:['office','employee'],
     kuu:'Pokea oda za wateja',
     ndogo:'Mteja aagize leo, achukue kesho — bila kuandika kwenye karatasi.',
     kitufe:'Fungua oda', nenda:'orders',
     a:'#0F766E', b:'#07443F', m:'oda',
-    onyesha:h=>h.mauzo>=20,
   },
 
   // ===== WAKALA WA PESA =====
   {
-    id:'wk_sikukuu', uzito:82, vyeo:['office'],
+    id:'wk_sikukuu', uzito:82, fungua:['office'],
     kuu:'Sikukuu: float inaisha haraka',
     ndogo:'Ongeza mapema. Wiki ya Krismasi watu wanatoa pesa mara mbili ya kawaida.',
     kitufe:'Ona laini zako', nenda:'wakala_laini',
     a:'#C2412D', b:'#8E2F20', m:'float_onyo',
-    onyesha:h=>h.wakalaOn&&h.msimu,
+    msimu:true,
   },
   {
-    id:'wk_float', uzito:48, vyeo:['office'],
+    id:'wk_float', uzito:48, fungua:['office'],
     kuu:'Kila laini na float yake',
     ndogo:'Kila mtandao unahesabiwa peke yake — float yake, kamisheni yake.',
     kitufe:'Panga laini', nenda:'wakala_laini',
     a:'#0E7490', b:'#07475A', m:'float',
-    onyesha:h=>h.wakalaOn,
   },
   {
-    id:'wk_shtuko', uzito:40, vyeo:['office'],
+    id:'wk_shtuko', uzito:40, fungua:['office'],
     kuu:'Hesabu ya kushtukiza',
     ndogo:'Bonyeza ukiwa popote. Wakala anahesabu float na taslimu sasa hivi.',
     kitufe:'Jaribu sasa', nenda:'wakala',
     a:'#7A3E9D', b:'#4E2566', m:'shtuko',
-    onyesha:h=>h.wakalaOn,
   },
   {
-    id:'wk_funga', uzito:70, vyeo:['office','employee'],
+    id:'wk_funga', uzito:70, fungua:['office','employee'],
     kuu:'Funga siku kwa uhakika',
     ndogo:'Tofauti kati ya ulichonacho na kinachotakiwa inajionyesha yenyewe.',
     kitufe:'Funga siku', nenda:'wakala_funga',
     a:'#1D5B8E', b:'#133D60', m:'funga',
-    onyesha:h=>h.wakalaOn,
   },
   {
-    id:'wk_gharama', uzito:45, vyeo:['office','employee'],
+    id:'wk_gharama', uzito:45, fungua:['office','employee'],
     kuu:'Gharama za uwakala',
     ndogo:'Vocha, usafiri, kodi ya kibanda — zitolewe kabla ya kuhesabu faida.',
     kitufe:'Andika gharama', nenda:'wakala_gharama',
     a:'#B45309', b:'#7C3908', m:'gharama',
-    onyesha:h=>h.wakalaOn,
   },
   {
-    id:'wk_ripoti', uzito:38, vyeo:['office'],
+    id:'wk_ripoti', uzito:38, fungua:['office'],
     kuu:'Ripoti ya uwakala',
     ndogo:'Kamisheni, miamala na faida halisi ya wiki kwa mtazamo mmoja.',
     kitufe:'Ona ripoti', nenda:'wakala_ripoti',
     a:'#3F3D9E', b:'#24225F', m:'ripoti',
-    onyesha:h=>h.wakalaOn,
   },
 ];
 
-// ---------- UCHAGUZI ----------
-// `hali` ni hali halisi ya mtumiaji sasa hivi. Chaguo-msingi ni
-// hali tupu ili tangazo lolote lisijionyeshe kwa bahati mbaya.
-export function haliYaMtumiaji(x={}){
-  return {
-    cheo:   x.cheo||'office',
-    wakalaOn:!!x.wakalaOn,
-    deni:   Math.max(0,+x.deni||0),
-    bidhaa: Math.max(0,+x.bidhaa||0),
-    bilaBei:Math.max(0,+x.bilaBei||0),   // bidhaa zisizo na bei ya kununua
-    mauzo:  Math.max(0,+x.mauzo||0),
-    msimu:  x.msimu===undefined?niMsimuWaSikukuu():!!x.msimu,
-  };
-}
+// ---------- ORODHA YA MTUMIAJI ----------
+// Kila mtumiaji anapata matangazo YOTE. Kinachobadilika ni mpangilio
+// tu: muhimu kwanza, na ya msimu zinapanda juu msimu wake ukifika.
+//
+// Nje ya msimu hatuyafichi — yanashuka chini ya orodha, mahali ambapo
+// hayamtangulii mtu kwa ujumbe wa Krismasi mwezi Machi.
+export const ADHABU_YA_NJE_YA_MSIMU=1000;
 
-// Banana linaloonyesha matangazo 13 halisomwi na mtu. Sekunde 5 kila
-// moja ni zaidi ya dakika — mtumiaji atakuwa ameshaondoka. Tunachukua
-// machache yenye uzito mkubwa, na mengine yatakuja yale yakishughulikiwa.
-export const KIKOMO=5;
-
-export function yanayofaa(hali,zilizofichwa=[],kikomo=KIKOMO){
-  const h=haliYaMtumiaji(hali);
-  const kuficha=new Set(zilizofichwa||[]);
-  const yote=MATANGAZO.filter(t=>{
-    if(kuficha.has(t.id))return false;
-    if(!t.vyeo.includes(h.cheo))return false;
-    try{return !!t.onyesha(h)}catch(_){return false}
-  });
-  // Uzito mkubwa kwanza; yenye uzito sawa zinabaki kwa mpangilio wa orodha.
-  const n=Math.max(0,+kikomo||0);
-  return yote
+export function orodhaYa(cheo='office',msimu){
+  const ni=msimu===undefined?niMsimuWaSikukuu():!!msimu;
+  const pointi=t=>t.msimu?(ni?t.uzito+ADHABU_YA_NJE_YA_MSIMU:t.uzito-ADHABU_YA_NJE_YA_MSIMU):t.uzito;
+  return MATANGAZO
     .map((t,i)=>({t,i}))
-    .sort((a,b)=>(b.t.uzito-a.t.uzito)||(a.i-b.i))
-    .slice(0,n||yote.length)
-    .map(x=>x.t);
+    .sort((a,b)=>(pointi(b.t)-pointi(a.t))||(a.i-b.i))
+    .map(x=>({...x.t, naKitufe:(x.t.fungua||[]).includes(cheo)}));
 }
 
-// ---------- KUFICHA ----------
-// Kila mtumiaji na orodha yake. Bila `uid` hatuhifadhi kitu —
-// bora tangazo lirudi kuliko kuficha la mtu mwingine.
-export const FUNGUO='dl_matangazo_yaliyofichwa';
-
-export function funguoLa(uid){ return uid?`${FUNGUO}:${uid}`:''; }
-
-export function soma(hifadhi,uid){
-  const k=funguoLa(uid); if(!k||!hifadhi)return [];
-  try{
-    const v=JSON.parse(hifadhi.getItem(k)||'[]');
-    return Array.isArray(v)?v.filter(x=>typeof x==='string'):[];
-  }catch(_){return []}
-}
-
-export function ficha(hifadhi,uid,id){
-  const k=funguoLa(uid); if(!k||!hifadhi||!id)return soma(hifadhi,uid);
-  const sasa=soma(hifadhi,uid);
-  if(sasa.includes(id))return sasa;
-  const mpya=[...sasa,id];
-  try{hifadhi.setItem(k,JSON.stringify(mpya))}catch(_){}
-  return mpya;
-}
+// Cheo kisichoruhusiwa kufungua ukurasa hakipati kitufe kinachodanganya.
+// Kinapata maelezo — tangazo bado linaonekana, na mtu anajua la kufanya.
+export const MAELEZO_BILA_KITUFE='Mwenye duka ndiye anaifungua';
 
 // ---------- MZUNGUKO ----------
 export function ifuatayo(sasa,jumla){

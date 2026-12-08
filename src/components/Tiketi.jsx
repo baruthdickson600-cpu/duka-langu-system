@@ -112,7 +112,7 @@ function TiketiFomu({open,onClose,onTuma,awali}){
     </div>
 
     <div style={{fontSize:11,fontWeight:800,color:MUT,letterSpacing:'.08em',textTransform:'uppercase',marginBottom:8}}>Ni jambo gani?</div>
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:8,marginBottom:16}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:8,marginBottom:16}}>
       {VITENGO_ZOTE.map(k=>{
         const hai=kitengo===k;
         return <button key={k} onClick={()=>setKitengo(k)} style={{

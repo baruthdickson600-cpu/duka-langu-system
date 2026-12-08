@@ -144,6 +144,13 @@ function SubscriptionMiniBar(){
   </>;
 }
 
+// Vigae vitatu vya LEO/WIKI/MWEZI vinagawana upana wa skrini.
+// Kwenye simu ya pikseli 360 kila kigae kinapata pikseli 72 tu za
+// maandishi; "4,032,000" kwa pikseli 15 kinahitaji 79 — kinakatika.
+// clamp inapunguza herufi kwenye simu na kuirudisha 15 kwenye
+// kompyuta, badala ya kuficha pesa ya mtu nyuma ya nukta tatu.
+const KIPIMO_NAMBA='clamp(11px,3.1vw,15px)';
+
 export function OfficeDash({onReceipt,onNav}){
   const{user,biz,products,sales,returns,expenses,purchases=[],daysLeft,online,currency,lowStockProducts,lowMarginProducts,autoReorderList,getDailyReport,settings,goalProgress,aiInsights,creditHistory=[],canUseFeature,currentPlan,orders=[],totalDebt=0,overdueTotal=0}=useApp();
   const cur=currency||'TZS';const fm=n=>fmtMoney(n,cur);
@@ -298,7 +305,12 @@ export function OfficeDash({onReceipt,onNav}){
           <span style={{marginLeft:'auto',fontSize:10,fontWeight:700,background:'rgba(242,183,5,.25)',color:'#F2B705',padding:'3px 10px',borderRadius:20}}>{bizTypeCfg.icon} {biz?.name||bizTypeCfg.label}</span>
         </div>
         <div style={{fontSize:34,fontWeight:900,letterSpacing:'-1px',margin:'2px 0 14px'}}>{fm(tBankAmount)}</div>
-        {/* Mauzo na faida yake kwa kila kipindi */}
+        {/* Mauzo na faida yake kwa kila kipindi.
+            Namba hapa HAZINA sarafu: kwenye simu ya inchi 5 "TZS 956,500"
+            kwenye theluthi ya skrini inakatika kuwa "TZS 95…" — mwenye
+            duka anashindwa kusoma pesa yake mwenyewe. Sarafu inaonekana
+            mara moja juu, kwenye namba kubwa. */}
+        <div style={{fontSize:9,fontWeight:800,opacity:.6,letterSpacing:.7,marginBottom:5}}>ZOTE KWA {cur}</div>
         <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:8}}>
           {[
             {l:'LEO',   s:tTotal, p:tProfit, n:tCashSales.length},
@@ -312,10 +324,10 @@ export function OfficeDash({onReceipt,onNav}){
                 <span style={{fontSize:9,fontWeight:700,opacity:.7,marginLeft:'auto'}}>🧾{k.n}</span>
               </div>
               <div style={{fontSize:9.5,opacity:.78,fontWeight:700}}>MAUZO</div>
-              <div style={{fontSize:15,fontWeight:900,letterSpacing:'-.3px',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{fm(k.s)}</div>
+              <div style={{fontSize:KIPIMO_NAMBA,fontWeight:900,letterSpacing:'-.4px',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{nm(k.s)}</div>
               <div style={{height:1,background:'rgba(255,255,255,.18)',margin:'7px 0 6px'}}/>
               <div style={{fontSize:9.5,opacity:.78,fontWeight:700}}>FAIDA</div>
-              <div style={{fontSize:15,fontWeight:900,letterSpacing:'-.3px',color:'#F2B705',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{fm(k.p)}</div>
+              <div style={{fontSize:KIPIMO_NAMBA,fontWeight:900,letterSpacing:'-.4px',color:'#F2B705',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{nm(k.p)}</div>
               <div style={{fontSize:9,opacity:.65,fontWeight:700,marginTop:2}}>{mg}% margin</div>
             </div>;
           })}
@@ -334,7 +346,7 @@ export function OfficeDash({onReceipt,onNav}){
     </div>
 
     {/* ===== KPI CARDS za kisasa ===== */}
-    <div className="stagger" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:12,marginBottom:20}}>
+    <div className="stagger" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:12,marginBottom:20}}>
       {[
         // Faida ya mwezi KASORO matumizi — hii ndiyo iliyobaki kweli
         {ic:'📈',k:'Faida Halisi (Mwezi)',v:fm(mProfit-mExp),c:'#0A6E47',bg:'#E6F2EC'},
@@ -452,7 +464,7 @@ export function OfficeDash({onReceipt,onNav}){
       </div>
     </div>}
 
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(320px,1fr))',gap:16}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(320px,100%),1fr))',gap:16}}>
       <div className="card"><h3 style={{fontSize:14.5,fontWeight:800,margin:'0 0 12px',color:'#17231D'}}>📈 Mauzo (Siku 7)</h3>
         <ResponsiveContainer width="100%" height={180}><BarChart data={dayData}><XAxis dataKey="day" tick={{fontSize:11}}/><YAxis tick={{fontSize:11}}/><Tooltip formatter={v=>fm(v)}/><Bar dataKey="total" fill="#0A6E47" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></div>
 
@@ -639,11 +651,11 @@ export function SalesPage({onDone}){
     <div style={{fontSize:13,color:'#92400E',lineHeight:1.6}}>Mmiliki wa biashara lazima akupangie tawi kabla ya kuanza kuuza. Wasiliana naye akupangie tawi lako.</div>
   </div>;
 
-  return <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))',gap:16}}>
+  return <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(300px,100%),1fr))',gap:16}}>
     <div className="card">
       <h3 style={{fontSize:16,fontWeight:800,margin:'0 0 12px',color:'#0A6E47'}}>🛍️ Chagua Bidhaa</h3>
       <input placeholder="🔍 Tafuta au scan barcode... (Enter kuongeza)" value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!processing){const first=avail[0];if(first){addToCart(first,false);setSearch('');}}}} style={{width:'100%',padding:'12px 14px',borderRadius:12,border:'1.5px solid #D6E2DB',fontSize:14,marginBottom:12,outline:'none',boxSizing:'border-box',background:'#F6F8F7'}}/>
-      <div style={{maxHeight:460,overflowY:'auto',display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(104px,1fr))',gap:10,paddingBottom:4}}>
+      <div style={{maxHeight:460,overflowY:'auto',display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(104px,100%),1fr))',gap:10,paddingBottom:4}}>
         {avail.map(p=>(
           <div key={p.id} onClick={()=>!processing&&addToCart(p,false)} style={{
             border:'1px solid #D6E2DB',borderRadius:16,padding:'12px 8px',textAlign:'center',cursor:processing?'not-allowed':'pointer',
@@ -937,7 +949,7 @@ export function ProductsPage(){
         <Btn onClick={()=>setModal({open:true,data:null})}>{IC.plus} Ongeza</Btn>
       </div>
     </div>
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(240px,1fr))',gap:12}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(240px,100%),1fr))',gap:12}}>
       {filtered.map(p=>{const isExp=p.expiry_date&&new Date(p.expiry_date)<new Date();const margin=p.buy_price&&p.sell_price?((p.sell_price-p.buy_price)/p.sell_price*100):100;
         return <div key={p.id} style={{background:'#fff',borderRadius:14,padding:14,boxShadow:'0 1px 4px rgba(0,0,0,.06)',border:isExp?'2px solid #C2412D':p.quantity<=p.min_stock?`2px solid ${p.quantity===0?'#C2412D':'#F2B705'}`:'1px solid #D6E2DB'}}>
         <div style={{display:'flex',justifyContent:'space-between'}}><span style={{fontSize:32}}>{p.image||'📦'}</span><div style={{display:'flex',gap:4}}>
@@ -1044,7 +1056,7 @@ export function ReturnsPage(){
     </div>
     
     {/* Stats */}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(140px,1fr))',gap:10,marginBottom:14}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(140px,100%),1fr))',gap:10,marginBottom:14}}>
       <div className="card" style={{padding:14,textAlign:'center'}}>
         <div style={{fontSize:11,color:'#5C6A62',fontWeight:600}}>JUMLA</div>
         <div style={{fontSize:22,fontWeight:900,color:'#0A6E47'}}>{returns.length}</div>
@@ -1602,7 +1614,7 @@ export function ReportsPage({onReceipt}){
               </div>
               <button onClick={()=>exportMonthlyStatement(m)} style={{padding:'8px 16px',borderRadius:10,border:'1.5px solid #0A6E47',background:'#fff',color:'#0A6E47',fontWeight:700,fontSize:12,cursor:'pointer'}}>📄 Statement PDF</button>
             </div>
-            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(120px,1fr))',gap:10,paddingTop:12,borderTop:'1px solid #F6F8F7'}}>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(120px,100%),1fr))',gap:10,paddingTop:12,borderTop:'1px solid #F6F8F7'}}>
               <div><div style={{fontSize:10,color:'#9AA5A0',fontWeight:600}}>MAUZO</div><div style={{fontSize:15,fontWeight:900,color:'#0A6E47'}}>{fm(m.netSales)}</div></div>
               <div><div style={{fontSize:10,color:'#9AA5A0',fontWeight:600}}>FAIDA</div><div style={{fontSize:15,fontWeight:900,color:'#3B82F6'}}>{fm(m.netProfit)}</div></div>
               <div><div style={{fontSize:10,color:'#9AA5A0',fontWeight:600}}>REJESHO</div><div style={{fontSize:15,fontWeight:900,color:'#C2412D'}}>{fm(m.refunds)}</div></div>
@@ -1633,7 +1645,7 @@ export function ReportsPage({onReceipt}){
     </div>
 
     {/* ===== KPI CARDS ===== */}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10,marginBottom:14}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:10,marginBottom:14}}>
       <KPI icon="🛒" label="Mauzo Ghafi" value={fm(fin.grossSales)} now={fin.grossSales} prev={prevFin?.grossSales} color="#0A6E47"/>
       <KPI icon="📈" label="Faida Halisi" value={fm(fin.netProfit)} now={fin.netProfit} prev={prevFin?.netProfit} color="#3B82F6"/>
       <KPI icon="📤" label="Matumizi" value={fm(fin.totalExpenses)} now={fin.totalExpenses} prev={prevFin?.totalExpenses} color="#C2412D" invert={true}/>
@@ -1915,7 +1927,7 @@ export function ExpensesPage(){
         </div>
       </div>
 
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10,marginBottom:12}}>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:10,marginBottom:12}}>
         {[
           {l:'Mauzo ya taslimu',v:kasa.taslimu,c:'#0A6E47',i:'💵'},
           {l:'Mauzo ya simu',v:kasa.simu,c:'#3B82F6',i:'📱',note:'haipo mkononi'},
@@ -1944,7 +1956,7 @@ export function ExpensesPage(){
       </p>}
     </div>
     
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(320px,1fr))',gap:16}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(320px,100%),1fr))',gap:16}}>
       {/* ADD FORM */}
       <div className="card" style={{border:'2px solid #C2DED1'}}>
         <h3 style={{fontSize:15,fontWeight:800,color:'#0A6E47',margin:'0 0 14px'}}>➕ Ongeza Matumizi Mpya</h3>
@@ -2142,7 +2154,7 @@ export function EmployeesPage(){
       <h3 style={{fontSize:15,fontWeight:700,margin:0}}>Wafanyakazi ({employees.length})</h3>
       <Btn onClick={()=>setModal(true)}>{IC.plus} Ongeza</Btn>
     </div>
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(280px,1fr))',gap:12}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(280px,100%),1fr))',gap:12}}>
       {employees.map(e=>{
         const logs=loginLogs.filter(l=>l.user_id===e.id||l.email===e.email).slice(0,3);
         const empBranch=myBranches.find(b=>b.id===e.branch_id);
@@ -2346,7 +2358,7 @@ export function CustomersPage(){
       </div>
 
       {/* Debt Aging Chart */}
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))',gap:14,marginBottom:16}}>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(300px,100%),1fr))',gap:14,marginBottom:16}}>
         <div className="card">
           <h3 style={{fontSize:14.5,fontWeight:800,margin:'0 0 12px',color:'#17231D'}}>📊 Umri wa Deni (Debt Aging)</h3>
           {[{label:'Siku 0-30 (Sasa)',value:debtAging.current,color:'#0A6E47',bg:'#E6F2EC'},
@@ -2438,7 +2450,7 @@ export function CustomersPage(){
       </div>
 
       {/* Customer Cards */}
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))',gap:12}}>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(300px,100%),1fr))',gap:12}}>
         {filtered.map(c=>{
           const hasDebt=(c.credit_balance||0)>0;const overdue=isOverdue(c.id);const age=getCustDebtAge(c.id);
           const custSales=getCustSales(c.id);const lastSale=custSales[0];
@@ -2716,7 +2728,7 @@ export function BranchesPage(){
     </div>
 
     {/* SUMMARY BAR */}
-    {myBranches.length>0&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10,marginBottom:14}}>
+    {myBranches.length>0&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:10,marginBottom:14}}>
       <div className="card" style={{padding:14}}><div style={{fontSize:11,color:'#9AA5A0',fontWeight:700,marginBottom:5}}>🏪 Jumla ya Matawi</div><div style={{fontSize:19,fontWeight:900,color:'#0A6E47'}}>{myBranches.length}<span style={{fontSize:12,color:'#0A6E47',fontWeight:600}}> ({summary.activeCount} hai)</span></div></div>
       <div className="card" style={{padding:14}}><div style={{fontSize:11,color:'#9AA5A0',fontWeight:700,marginBottom:5}}>💰 Mapato Yote</div><div style={{fontSize:19,fontWeight:900,color:'#3B82F6'}}>{fm(summary.totalRev)}</div></div>
       <div className="card" style={{padding:14}}><div style={{fontSize:11,color:'#9AA5A0',fontWeight:700,marginBottom:5}}>🏆 Tawi Bora</div><div style={{fontSize:15,fontWeight:900,color:'#F2B705'}}>{summary.best?.name||'-'}</div><div style={{fontSize:10,color:'#9AA5A0'}}>{fm(summary.bestRev)}</div></div>
@@ -2734,7 +2746,7 @@ export function BranchesPage(){
       <button onClick={()=>setActiveBranch(null)} style={{padding:'6px 14px',borderRadius:8,border:!activeBranch?'2px solid #0A6E47':'1.5px solid #D6E2DB',background:!activeBranch?'#E6F2EC':'#fff',fontWeight:!activeBranch?700:500,fontSize:12,color:!activeBranch?'#0A6E47':'#5C6A62',cursor:'pointer'}}>📊 Yote</button>
       {myBranches.map(b=><button key={b.id} onClick={()=>setActiveBranch(b.id)} style={{padding:'6px 14px',borderRadius:8,border:activeBranch===b.id?'2px solid #0A6E47':'1.5px solid #D6E2DB',background:activeBranch===b.id?'#E6F2EC':'#fff',fontWeight:activeBranch===b.id?700:500,fontSize:12,color:activeBranch===b.id?'#0A6E47':'#5C6A62',cursor:'pointer'}}>🏪 {b.name}</button>)}
     </div>}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))',gap:14}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(300px,100%),1fr))',gap:14}}>
       {myBranches.map(b=>{const st=branchStats(b.id);return <div key={b.id} className="card" style={{border:activeBranch===b.id?'2px solid #0A6E47':'1px solid #D6E2DB'}}>
         <div style={{display:'flex',justifyContent:'space-between',marginBottom:10}}>
           <div style={{display:'flex',alignItems:'center',gap:8}}><div style={{width:38,height:38,borderRadius:10,background:b.is_active!==false?'#E6F2EC':'#F6F8F7',display:'flex',alignItems:'center',justifyContent:'center',fontSize:18}}>{b.is_active!==false?'🏪':'⏸'}</div><div><div style={{fontWeight:700,fontSize:14}}>{b.name}</div><div style={{fontSize:11,color:'#5C6A62'}}>{b.location||'-'}</div>{b.phone&&<div style={{fontSize:10,color:'#9AA5A0'}}>📞 {b.phone}</div>}</div></div>
@@ -3021,7 +3033,7 @@ export function ProductAnalyticsPage(){
     </div>
     
     {/* SUMMARY STATS */}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(160px,1fr))',gap:10,marginBottom:14}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(160px,100%),1fr))',gap:10,marginBottom:14}}>
       <div className="card" style={{padding:14,borderLeft:'4px solid #0A6E47'}}>
         <div style={{fontSize:11,color:'#5C6A62',fontWeight:600}}>JUMLA YA BIDHAA</div>
         <div style={{fontSize:24,fontWeight:900,color:'#0A6E47'}}>{totalProducts}</div>
@@ -3049,7 +3061,7 @@ export function ProductAnalyticsPage(){
     </div>
     
     {/* INSIGHTS */}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(280px,1fr))',gap:12,marginBottom:14}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(280px,100%),1fr))',gap:12,marginBottom:14}}>
       {/* BEST SELLER */}
       {bestSeller&&bestSeller.totalSold>0&&<div className="card" style={{padding:16,background:'linear-gradient(135deg,#D6EADF,#FFFFFF)',border:'1px solid #C2DED1'}}>
         <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:8}}>
@@ -3241,7 +3253,7 @@ export function EmployeeReportsPage(){
     
     
     {/* Summary stats — NO MONEY */}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(140px,1fr))',gap:10,marginBottom:14}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(140px,100%),1fr))',gap:10,marginBottom:14}}>
       <div className="card" style={{padding:14,borderLeft:'4px solid #0A6E47',textAlign:'center'}}>
         <div style={{fontSize:11,color:'#5C6A62',fontWeight:600}}>MAUZO</div>
         <div style={{fontSize:26,fontWeight:900,color:'#0A6E47'}}>{fSales.length}</div>

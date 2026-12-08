@@ -29,6 +29,7 @@ import {MarketingDash,MktAgentsPage,PipelinePage,MktReportsPage,MktBroadcastPage
 import {AgentDashboard,AgentRegisterPage,AgentCustomersPage,AgentTiersPage,SupervisorVisitsPage,AgentToolsPage} from './pages/supervisor/AgentPages';
 import {AccountantDashboard,AccBudgetPage,AccPayrollPage,AccDebtsPage,AccAuditPage,AccPaymentsPage,AccExpensesPage,AccRevenuePage,AccCustomersPage,AccReportsPage,AccPayoutPage} from './pages/accountant/AccountantPages';
 import MishaharaPage from './pages/accountant/MishaharaPage';
+import FedhaPage from './pages/accountant/FedhaPage';
 import PayoutApprovals from './pages/shared/PayoutApprovals';
 import SmsBundlePage from './pages/office/SmsBundlePage';
 import {WakalaDash,WakalaRecordPage,WakalaClosePage,WakalaReportPage,WakalaLinesPage,WakalaGharamaPage} from './pages/office/WakalaPages';
@@ -98,13 +99,14 @@ const MENUS={
   accountant:[
     {id:'dashboard',icon:IC.home,label:'Dashboard'},
     {id:'payments',icon:IC.dollar,label:'Malipo'},
-    {id:'payout',icon:IC.dollar,label:'💸 Kutoa Pesa'},
-    {id:'revenue',icon:IC.chart,label:'💰 Mapato'},
-    {id:'budget',icon:IC.chart,label:'Bajeti'},
-    {id:'expenses',icon:IC.file,label:'Matumizi'},
-    {id:'payroll',icon:IC.people,label:'Mishahara'},
+    // Bajeti, Matumizi, Mishahara na Kutoa Pesa sasa zipo ndani
+    // ya "Fedha" kama vichupo. Zilikuwa kurasa tano tofauti kwa
+    // kazi moja, na mhasibu alilazimika kuruka kati yake.
+    {id:'expenses',icon:IC.dollar,label:'💰 Fedha'},
     {id:'debts',icon:IC.warn,label:'Madeni'},
-    {id:'revenue',icon:IC.dollar,label:'Chaneli'},
+    // Zilikuwa mbili zenye id moja ('revenue') — zote zilijionyesha
+    // kama zilizochaguliwa kwa wakati mmoja. Imebaki moja.
+    {id:'revenue',icon:IC.chart,label:'Chaneli'},
     {id:'customers',icon:IC.store,label:'Wateja'},
     {id:'reports',icon:IC.file,label:'Ripoti'},
     {id:'audit',icon:IC.shield,label:'Audit'},
@@ -389,7 +391,7 @@ export default function App(){
         case'payout':return <AccPayoutPage/>;
         case'tokens':return <TokensPage/>;
         case'budget':return <AccBudgetPage/>;
-        case'expenses':return <AccExpensesPage/>;
+        case'expenses':return <FedhaPage/>;
         case'payroll':return <MishaharaPage/>;
         case'debts':return <AccDebtsPage/>;
         case'revenue':return <RevenuePage/>;
@@ -484,7 +486,12 @@ export default function App(){
     <div className={`sidebar ${sidebar?'open':''}`} style={{width:240,background:'linear-gradient(180deg,#0A6E47 0%,#0A6E47 100%)',color:'#fff',display:'flex',flexDirection:'column',position:'fixed',left:0,top:0,bottom:0,zIndex:5001,transition:'transform .3s'}}>
       <div style={{padding:'16px 14px',borderBottom:'1px solid rgba(255,255,255,.15)'}}>
         <div style={{display:'flex',alignItems:'center',gap:8}}>
-          <img src="/logo-white.png" alt="Logo" style={{width:36,height:36,objectFit:'contain'}}/>
+          {/* Kofia inaonekana tu <body> ikiwa .sikukuu — swichi ileile
+              ya taa, kwenye Mipangilio. CSS yake iko index.html. */}
+          <span className="kofia-mzazi" style={{width:36,height:36,flexShrink:0}}>
+            <span className="kofia"></span>
+            <img src="/logo-white.png" alt="Logo" style={{width:36,height:36,objectFit:'contain'}}/>
+          </span>
           <div><div style={{fontSize:15,fontWeight:800}}>Duka Langu</div><div style={{fontSize:9,opacity:.7}}>Together for the better</div></div>
         </div>
         <div style={{marginTop:6}}><OnlineStatus isOnline={online}/></div>
@@ -584,14 +591,19 @@ export default function App(){
     {/* ===== PROFILE SETTINGS MODAL ===== */}
     {profileOpen&&<ProfileModal user={user} supabase={supabase} updateUserProfile={updateUserProfile} onClose={()=>setProfileOpen(false)}/>}
     {/* Main */}
-    <div className="main-content" style={{flex:1,marginLeft:240,minHeight:'100vh'}}>
-      <div style={{background:'#fff',padding:'10px 20px',display:'flex',alignItems:'center',justifyContent:'space-between',boxShadow:'0 1px 3px rgba(0,0,0,.05)',position:'sticky',top:0,zIndex:4000}}>
-        <div style={{display:'flex',alignItems:'center',gap:12}}>
-          <button className="mobile-btn" onClick={()=>setSidebar(true)} style={{background:'none',border:'none',color:'#17231D',padding:4}}>{IC.menu}</button>
-          <h2 style={{margin:0,fontSize:16,fontWeight:700,color:'#17231D'}}>{menu.find(m=>m.id===page)?.label||'Dashboard'}</h2>
+    <div className="main-content" style={{flex:1,minWidth:0,maxWidth:'100%',marginLeft:240,minHeight:'100vh'}}>
+      {/* Mstari wa kichwa unajikunja badala ya kupanua ukurasa.
+          Bila flexWrap na minWidth:0, vitufe vya kulia (pending,
+          hayajaingia, stock, giza, kengele, jina) vinafikia pikseli
+          265 — na kwenye simu ya 360 vinasukuma ukurasa mzima hadi
+          415. Hapo dashibodi nzima inateleza kushoto-kulia. */}
+      <div className="upau" style={{background:'#fff',padding:'10px 14px',display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap',minWidth:0,boxShadow:'0 1px 3px rgba(0,0,0,.05)',position:'sticky',top:0,zIndex:4000}}>
+        <div style={{display:'flex',alignItems:'center',gap:10,minWidth:0,flex:'1 1 auto'}}>
+          <button className="mobile-btn" onClick={()=>setSidebar(true)} style={{background:'none',border:'none',color:'#17231D',padding:4,flex:'0 0 auto'}}>{IC.menu}</button>
+          <h2 style={{margin:0,fontSize:16,fontWeight:700,color:'#17231D',minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{menu.find(m=>m.id===page)?.label||'Dashboard'}</h2>
           {activeBranch&&role==='office'&&<Badge color="#0A6E47">{myBranches.find(b=>b.id===activeBranch)?.name}</Badge>}
         </div>
-        <div style={{display:'flex',alignItems:'center',gap:8}}>
+        <div style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap',justifyContent:'flex-end',minWidth:0}}>
           {!online&&<Badge color="#F2B705">📡 Offline</Badge>}
           {pendingSyncCount>0&&typeof triggerSync==='function'&&<button onClick={()=>triggerSync?.()} title="Bonyeza kusync mauzo" style={{background:'#FEF3C7',border:'1.5px solid #F2B705',color:'#92400E',padding:'3px 8px',borderRadius:8,fontSize:11,fontWeight:700,cursor:'pointer',display:'flex',alignItems:'center',gap:4}}>
             ⏳ {pendingSyncCount} pending
@@ -688,7 +700,7 @@ export default function App(){
           <div style={{width:32,height:32,borderRadius:'50%',background:'#0A6E47',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontSize:13,fontWeight:700}}>{user.name?.[0]?.toUpperCase()}</div>
         </div>
       </div>
-      <div key={page} className="page-enter" style={{padding:'16px 20px',maxWidth:1200,margin:'0 auto'}}>{renderPage()}</div>
+      <div key={page} className="ukurasa page-enter" style={{maxWidth:1200,margin:'0 auto'}}>{renderPage()}</div>
       {/* Ask Me FAQ - office users kwenye dashboard pekee */}
       {role==='office'&&(page==='dashboard'||!page)&&<AskMe/>}
     </div>

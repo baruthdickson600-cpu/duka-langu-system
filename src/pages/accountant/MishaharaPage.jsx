@@ -380,7 +380,7 @@ export default function MishaharaPage(){
           )}
 
           {/* Hesabu */}
-          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',
             gap:10,marginBottom:16}}>
             <SumCard label="Jumla itakayotumwa" value={fm(hesabu.jumlaTayari)} color={G1}/>
             <SumCard label="Watakaolipwa" value={hesabu.tayari}/>

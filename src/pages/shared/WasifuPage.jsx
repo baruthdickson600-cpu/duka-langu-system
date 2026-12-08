@@ -140,7 +140,7 @@ export default function WasifuPage(){
         :f.nida?<div style={{fontSize:11,color:G1,marginTop:-6,marginBottom:10,
           fontFamily:'ui-monospace,Menlo,monospace'}}>{fmtNida(f.nida)}</div>:null}
 
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10}}>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:10}}>
         <div>
           <Input label="Tarehe ya kuzaliwa" type="date" value={f.tarehe_kuzaliwa||''}
             onChange={e=>set('tarehe_kuzaliwa',e.target.value)}/>
@@ -155,7 +155,7 @@ export default function WasifuPage(){
         placeholder="Mfano: Bomavillage, Urambo"/>
 
       <Sehemu>Kazi</Sehemu>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10}}>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:10}}>
         <Input label="Cheo cha kazi" value={f.cheo_kazi||''} onChange={e=>set('cheo_kazi',e.target.value)}
           placeholder="Mfano: Afisa Masoko Mkuu"/>
         <Input label="Tarehe ya kuanza kazi" type="date" value={f.tarehe_kuanza||''}
@@ -171,7 +171,7 @@ export default function WasifuPage(){
       <div style={{fontSize:11,color:MUT,marginTop:-4,marginBottom:9,lineHeight:1.6}}>
         Mtu wa kumfuata dharura ikitokea.
       </div>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10}}>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:10}}>
         <Input label="Jina" value={f.ndugu_jina||''} onChange={e=>set('ndugu_jina',e.target.value)}/>
         <div>
           <Input label="Namba ya simu" value={f.ndugu_simu||''}

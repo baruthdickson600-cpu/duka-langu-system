@@ -88,11 +88,11 @@ export function AccountantDashboard({onNav}){
         <div style={{fontSize:10.5,fontWeight:700,color:'#17231D',marginTop:3}}>{a.l}</div>
       </button>)}
     </div>
-    <div className="stagger" style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(102px,1fr))',gap:10,marginBottom:16}}>
+    <div className="stagger" style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(102px,100%),1fr))',gap:10,marginBottom:16}}>
       {[{l:'Wateja',v:businesses.length,c:'#0A6E47'},{l:'Active',v:ac.length,c:'#0A6E47'},{l:'Trial',v:tr.length,c:'#F2B705'},{l:'Suspended',v:su.length,c:'#C2412D'},{l:'Collection',v:colRate+'%',c:colRate>=80?'#0A6E47':'#F2B705'},{l:'Malipo',v:paid.length,c:'#8B5CF6'},{l:'Tarajiwa',v:fmN(expected),c:'#3B82F6'},{l:'Mwezi Huu',v:fmN(monthRev),c:'#0A6E47'}].map((s,i)=>
       <SumCard key={i} label={s.l} value={s.v} color={s.c}/>)}
     </div>
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(280px,1fr))',gap:14}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(280px,100%),1fr))',gap:14}}>
       <HealthScore revenue={monthRev} expenses={monthExp}/>
       {months.length>0&&<div className="card"><h3 style={{fontSize:14,fontWeight:700,margin:'0 0 8px'}}>📊 Mapato/Mwezi</h3>{months.map(([m,a])=><div key={m} style={{padding:'3px 0',display:'flex',alignItems:'center',gap:6}}><span style={{width:50,fontSize:10,fontWeight:600,color:'#5C6A62'}}>{m}</span><div style={{flex:1,background:'#F6F8F7',borderRadius:6,height:18,overflow:'hidden'}}><div style={{width:(a/maxM*100)+'%',height:'100%',background:'linear-gradient(90deg,#06502F,#19C277)',borderRadius:6}}/></div><span style={{fontWeight:700,fontSize:10,color:'#0A6E47',minWidth:80,textAlign:'right'}}>{fm(a)}</span></div>)}</div>}
       <div className="card"><h3 style={{fontSize:14,fontWeight:700,margin:'0 0 8px'}}>📋 Chaneli</h3>{Object.entries(pm).filter(([,a])=>a>0).sort((a,b)=>b[1]-a[1]).map(([n,a])=><div key={n} style={{padding:'5px 0',borderBottom:'1px solid #F6F8F7',display:'flex',justifyContent:'space-between',fontSize:12}}><span style={{fontWeight:600}}>{n}</span><span style={{fontWeight:800,color:'#0A6E47'}}>{fm(a)}</span></div>)}{!Object.keys(pm).length&&<Empty icon="📋" text="Hakuna"/>}</div>
@@ -342,7 +342,7 @@ export function AccPaymentsPage(){
   const handleFlag=async(pid)=>{try{await supabase.from('payment_requests').update({flagged:true,flag_reason:flagReason}).eq('id',pid);await supabase.from('smart_alerts').insert({type:'danger',title:'⚠️ Malipo Yanashukiwa!',message:flagReason});await supabase.from('audit_logs').insert({user_role:'accountant',action:'flag_payment',details:flagReason});setFlagging(null);setFlagReason('');alert('Imetumwa kwa Admin!')}catch(e){alert(e.message)}};
   return <div className="page-enter">
     <PageHead icon="💰" title="Malipo" sub="Malipo ya wateja wa DukaLangu"/>
-    <div className="stagger" style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(102px,1fr))',gap:10,marginBottom:12}}>
+    <div className="stagger" style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(102px,100%),1fr))',gap:10,marginBottom:12}}>
       <SumCard label="Kubaliwa" value={paymentRequests.filter(p=>p.status==='approved').length} color="#0A6E47"/>
       <SumCard label="Yanasubiri" value={paymentRequests.filter(p=>p.status==='pending').length} color="#F2B705"/>
       <SumCard label="Kataliwa" value={paymentRequests.filter(p=>p.status==='rejected').length} color="#C2412D"/>
@@ -521,7 +521,7 @@ export function AccExpensesPage(){
     <PageHead icon="🧾" title="Matumizi" sub="Rekodi na fuatilia matumizi ya kampuni">
       <GBtn onClick={()=>setShow(true)} style={{background:'linear-gradient(135deg,#C2412D,#9B3322)',boxShadow:'0 6px 16px rgba(194,65,45,.25)'}}>+ Ongeza</GBtn>
     </PageHead>
-    <div className="stagger" style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(102px,1fr))',gap:10,marginBottom:14}}>
+    <div className="stagger" style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(102px,100%),1fr))',gap:10,marginBottom:14}}>
       <SumCard label="Mwezi Huu" value={fm(totalMonth)} color="#C2412D" hint={`${monthExp.length} rekodi`}/>
       <SumCard label="Jumla" value={fm(totalAll)} color="#F2B705" hint={`${expList.length} rekodi`}/>
       <SumCard label="Yanasubiri Malipo" value={fm(hz.jumlaYanayosubiri)} color="#B45309"
@@ -543,7 +543,7 @@ export function AccExpensesPage(){
       </div>
 
       {!muhtasari.safu.length?<Empty icon="📋" text={`Hakuna bajeti wala matumizi ya ${mwezi}`}/>:<>
-        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(110px,1fr))',
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(110px,100%),1fr))',
           gap:10,marginBottom:12}}>
           <SumCard label="Imepangwa" value={fm(muhtasari.jumlaPangwa)} color="#0A6E47"/>
           <SumCard label="Imetumika" value={fm(muhtasari.jumlaTumika)} color="#C2412D"
@@ -695,7 +695,7 @@ export function AccRevenuePage(){
       <div style={{fontSize:36,fontWeight:900,letterSpacing:'-1.5px',margin:'2px 0'}}>{loading?'...':fm(totalRev)}</div>
       <div style={{fontSize:12,opacity:.8}}>Malipo {paid.length} • Mwezi huu {fm(monthRev)}</div>
     </div>
-    <div className="stagger" style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(280px,1fr))',gap:14}}>
+    <div className="stagger" style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(280px,100%),1fr))',gap:14}}>
       <div className="card"><h3 style={{fontSize:14.5,fontWeight:800,margin:'0 0 10px',color:'#17231D'}}>📱 Kwa Chaneli</h3>{Object.entries(byCh).sort((a,b)=>b[1]-a[1]).map(([n,a])=><div key={n} style={{padding:'7px 0',borderBottom:'1px solid #F6F8F7',display:'flex',justifyContent:'space-between',fontSize:12.5}}><span style={{fontWeight:700,color:'#17231D'}}>{n}</span><span style={{fontWeight:800,color:'#0A6E47'}}>{fm(a)} ({totalRev?Math.round(a/totalRev*100):0}%)</span></div>)}{!Object.keys(byCh).length&&<Empty icon="📱" text="Hakuna malipo bado"/>}</div>
       <div className="card"><h3 style={{fontSize:14.5,fontWeight:800,margin:'0 0 10px',color:'#17231D'}}>📦 Kwa Plan</h3>{Object.entries(byPlan).map(([p,a])=><div key={p} style={{padding:'7px 0',borderBottom:'1px solid #F6F8F7',display:'flex',justifyContent:'space-between',alignItems:'center'}}><span style={{fontSize:9,fontWeight:800,padding:'3px 9px',borderRadius:20,background:p==='premium'?'#8B5CF620':'#F6F8F7',color:p==='premium'?'#8B5CF6':'#5C6A62',border:'1px solid #D6E2DB'}}>{p.toUpperCase()}</span><span style={{fontWeight:800,color:'#0A6E47'}}>{fm(a)}</span></div>)}{!Object.keys(byPlan).length&&<Empty icon="📦" text="Hakuna"/>}</div>
       <div className="card"><h3 style={{fontSize:14.5,fontWeight:800,margin:'0 0 10px',color:'#17231D'}}>🧾 Malipo ya Karibuni</h3><div style={{maxHeight:280,overflowY:'auto',display:'flex',flexDirection:'column',gap:7}}>{paid.slice(0,25).map(t=><div key={t.id} style={{padding:'9px 11px',borderRadius:10,background:'#F6F8F7',display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}><div style={{minWidth:0}}><div style={{fontSize:12.5,fontWeight:700,color:'#17231D'}}>{t.business_name||'—'}</div><div style={{fontSize:10.5,color:'#5C6A62',marginTop:1}}>{fmtDate(t.paid_at||t.created_at)} • {CH_LABEL[t.channel]||t.channel||'—'}</div></div><span style={{fontWeight:800,color:'#0A6E47',fontSize:13,whiteSpace:'nowrap'}}>{fm(t.amount)}</span></div>)}{!paid.length&&<Empty icon="🧾" text="Hakuna malipo bado"/>}</div></div>
@@ -711,7 +711,7 @@ export function AccCustomersPage(){
   const List=({items,color,title})=><div className="card" style={{marginBottom:14}}><h3 style={{fontSize:14.5,fontWeight:800,margin:'0 0 10px',color}}>{title} ({items.length})</h3><div style={{maxHeight:280,overflowY:'auto',display:'flex',flexDirection:'column',gap:7}}>{items.map(b=>{const e=b.token_active?b.token_expiry:b.trial_end;const d=e?Math.ceil((new Date(e)-new Date())/86400000):0;return<div key={b.id} style={{padding:'9px 11px',borderRadius:10,background:'#F6F8F7',display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,fontSize:12}}><div style={{minWidth:0}}><div style={{fontWeight:800,color:'#17231D'}}>{b.name}</div><div style={{color:'#9AA5A0',fontSize:10.5,marginTop:1}}>{b.email}</div></div><div style={{textAlign:'right',whiteSpace:'nowrap'}}><span style={{fontSize:9,fontWeight:800,padding:'3px 9px',borderRadius:20,background:b.plan==='premium'?'#8B5CF620':'#F6F8F7',color:b.plan==='premium'?'#8B5CF6':'#5C6A62',border:'1px solid #D6E2DB'}}>{(b.plan||'trial').toUpperCase()}</span><div style={{color:d<=5?'#C2412D':'#0A6E47',fontWeight:800,fontSize:11,marginTop:3}}>Siku {d}</div></div></div>})}{!items.length&&<Empty icon="📋" text="Hakuna"/>}</div></div>;
   return <div className="page-enter">
     <PageHead icon="🏪" title={`Wateja (${businesses.length})`} sub="Biashara zilizojisajili DukaLangu"/>
-    <div className="stagger" style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(102px,1fr))',gap:10,marginBottom:14}}>
+    <div className="stagger" style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(102px,100%),1fr))',gap:10,marginBottom:14}}>
       <SumCard label="Active" value={ac.length} color="#0A6E47"/>
       <SumCard label="Trial" value={tr.length} color="#F2B705"/>
       <SumCard label="Suspended" value={su.length} color="#C2412D"/>
@@ -751,7 +751,7 @@ export function AccReportsPage(){
         <b style={{fontSize:25,fontWeight:900,letterSpacing:'-1px',color:monthRev-monthExp>=0?'#86EFAC':'#FCA5A5',whiteSpace:'nowrap'}}>{fm(monthRev-monthExp)}</b>
       </div>
     </div>
-    <div className="stagger" style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(170px,1fr))',gap:12}}>
+    <div className="stagger" style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(170px,100%),1fr))',gap:12}}>
       {[
         {icon:'📊',title:'P&L Report',desc:'Mapato vs Matumizi',color:'#0A6E47',fn:()=>{const byCat={};allExp.filter(e=>(e.date||e.created_at||'').slice(0,7)===ms).forEach(e=>{byCat[e.category||'Nyingine']=(byCat[e.category||'Nyingine']||0)+(+e.amount||0)});pdf('P&L',`<h1>PROFIT & LOSS — ${ms}</h1><h2>MAPATO</h2><table><tr><td><b>Ada ya Wateja</b></td><td style="text-align:right" class="big">${fm(monthRev)}</td></tr></table><h2>MATUMIZI</h2><table>${Object.entries(byCat).map(([c,a])=>`<tr><td>${c}</td><td style="text-align:right;color:#C2412D">${fm(a)}</td></tr>`).join('')}<tr style="background:#FBECE9"><td><b>JUMLA</b></td><td style="text-align:right;font-weight:900;color:#C2412D">${fm(monthExp)}</td></tr></table><h2>FAIDA</h2><table><tr style="background:${monthRev-monthExp>=0?'#E6F2EC':'#FBECE9'}"><td><b>NET PROFIT</b></td><td style="text-align:right;font-size:24px;font-weight:900;color:${monthRev-monthExp>=0?'#0A6E47':'#C2412D'}">${fm(monthRev-monthExp)}</td></tr></table>`)}},
         {icon:'💰',title:'Mapato',desc:'Malipo yaliyoingia',color:'#3B82F6',fn:()=>{const byCh={};paid.forEach(t=>{const c=CH_LABEL[t.channel]||t.channel||'Nyingine';byCh[c]=(byCh[c]||0)+txAmt(t)});pdf('Revenue',`<h1>MAPATO YALIYOINGIA</h1><p class="big">${fm(totalRev)}</p><h2>Kwa Chaneli</h2><table><tr><th>Chaneli</th><th>Mapato</th></tr>${Object.entries(byCh).sort((a,b)=>b[1]-a[1]).map(([n,a])=>`<tr><td>${n}</td><td>${fm(a)}</td></tr>`).join('')}</table><h2>Malipo (${paid.length})</h2><table><tr><th>Biashara</th><th>Tarehe</th><th>Chaneli</th><th>Kiasi</th></tr>${paid.slice(0,200).map(t=>`<tr><td>${t.business_name||'—'}</td><td>${fmtDate(t.paid_at||t.created_at)}</td><td>${CH_LABEL[t.channel]||t.channel||'—'}</td><td>${fm(t.amount)}</td></tr>`).join('')}</table>`)}},

@@ -101,7 +101,7 @@ export default function TiketiPage(){
       </p>
     </div>
 
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10,marginBottom:14}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(130px,100%),1fr))',gap:10,marginBottom:14}}>
       <Kadi lab="Wazi" n={wazi.length} rangi={wazi.length?'#C2412D':'#9AA5A0'}/>
       <Kadi lab="Dharura" n={dharura.length} rangi={dharura.length?'#C2412D':'#9AA5A0'} nyekundu={!!dharura.length}/>
       <Kadi lab="Zimechelewa" n={chelewa.length} rangi={chelewa.length?'#B45309':'#9AA5A0'}/>

@@ -152,7 +152,7 @@ export default function MadeniPage(){
       padding:'11px 15px',borderRadius:12,marginBottom:12,fontWeight:600,fontSize:13,
       lineHeight:1.6}}>{jibu.text}</div>}
 
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(135px,1fr))',gap:10,marginBottom:14}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(135px,100%),1fr))',gap:10,marginBottom:14}}>
       <Kadi lab="Jumla inayodaiwa" v={fmtMoney(m.salio)} rangi={m.salio>0?NYEKUNDU:G1}/>
       <Kadi lab="Wadaiwa" v={m.wadaiwa.size} rangi={INK}/>
       <Kadi lab="Yamechelewa" v={m.zimechelewa} rangi={m.zimechelewa?MANJANO:MUT}/>
