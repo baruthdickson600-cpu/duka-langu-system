@@ -1731,6 +1731,44 @@ export default async function handler(req, res) {
       return res.status(200).json({ success: true, leo, mizunguko: matokeo.length, matokeo });
     }
 
+    // ----- IDHINISHA MATUMIZI MAKUBWA -----
+    if (action === 'matumizi_idhinisha' && req.method === 'POST') {
+      const mimi = await mwombaji(supabase, req);
+      if (!mimi) return res.status(401).json({ success: false, error: 'Ingia mfumoni kwanza.' });
+      if (!['admin', 'marketing'].includes(mimi.role))
+        return res.status(403).json({ success: false, error: 'Ni Msimamizi au Afisa Masoko pekee wanaoidhinisha.' });
+
+      const { expense_id } = parseJSON(await readRawBody(req));
+      if (!expense_id) return res.status(400).json({ success: false, error: 'expense_id inahitajika.' });
+
+      const { data: m, error: ge } = await supabase
+        .from('system_expenses').select('*').eq('id', expense_id).maybeSingle();
+      if (ge) return res.status(400).json({ success: false, error: 'DB: ' + kosaLaDb(ge) });
+      if (!m) return res.status(404).json({ success: false, error: 'Matumizi hayajapatikana.' });
+      if (['inatumwa', 'imelipwa'].includes(m.hali))
+        return res.status(400).json({ success: false, error: 'Yameshalipwa.' });
+
+      const sasa = new Date().toISOString();
+      const jina = mimi.name || mimi.email || mimi.role;
+      const upd = mimi.role === 'admin'
+        ? { admin_ameidhinisha: true, admin_jina: jina, admin_saa: sasa }
+        : { masoko_ameidhinisha: true, masoko_jina: jina, masoko_saa: sasa };
+
+      const adminOk  = mimi.role === 'admin'     ? true : !!m.admin_ameidhinisha;
+      const masokoOk = mimi.role === 'marketing' ? true : !!m.masoko_ameidhinisha;
+      const zote = adminOk && masokoOk;
+
+      const { error: ue } = await supabase.from('system_expenses').update(upd).eq('id', expense_id);
+      if (ue) return res.status(400).json({ success: false, error: 'DB: ' + kosaLaDb(ue) });
+
+      return res.status(200).json({
+        success: true, imekamilika: zote,
+        message: zote
+          ? 'Idhini zote mbili zimekamilika. Yanaweza kulipwa sasa.'
+          : `Umeidhinisha. Inasubiri idhini ya ${mimi.role === 'admin' ? 'Afisa Masoko' : 'Msimamizi'}.`,
+      });
+    }
+
     // ----- LIPA MATUMIZI -----
     // Matumizi na malipo vilikuwa mifumo miwili isiyogusana:
     // ungeweza kuandika usiyolipa, au kulipa usiyoandika. Hapa
@@ -1749,6 +1787,20 @@ export default async function handler(req, res) {
       if (ge) return res.status(400).json({ success: false, error: 'DB: ' + kosaLaDb(ge) });
       if (!m) return res.status(404).json({ success: false, error: 'Matumizi hayajapatikana.' });
       if (m.payout_id) return res.status(400).json({ success: false, error: 'Yameshalipwa.' });
+
+      // Matumizi makubwa hayalipwi kabla ya idhini zote mbili.
+      // Ukaguzi huu uko SEVA, si kwenye kivinjari — kivinjari
+      // kinaweza kuficha kitufe, lakini ombi bado lingeweza
+      // kutumwa kwa mkono.
+      if (m.idhini_inahitajika && !(m.admin_ameidhinisha && m.masoko_ameidhinisha)) {
+        const bado = [];
+        if (!m.admin_ameidhinisha) bado.push('Msimamizi');
+        if (!m.masoko_ameidhinisha) bado.push('Afisa Masoko');
+        return res.status(403).json({
+          success: false,
+          error: `Inasubiri idhini ya ${bado.join(' na ')}.`,
+        });
+      }
 
       const njia = String(m.njia || 'taslimu').toLowerCase();
       if (!['mobile', 'bank'].includes(njia))

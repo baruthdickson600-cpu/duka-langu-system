@@ -232,3 +232,61 @@ describe('bajeti na matumizi', () => {
     expect(s.length).toBeLessThanOrEqual(160);
   });
 });
+
+import {
+  KIKOMO_CHAGUO_MSINGI, yanahitajiIdhini, idhiniImekamilika,
+  idhiniZilizobaki as idhiniBaki, anawezaKuidhinisha, sababuKamili, yanawezaKulipwaSasa,
+} from './matumizi.js';
+
+describe('idhini kwa matumizi makubwa', () => {
+  const dogo = { ...kwaSimu, amount: 50000, idhini_inahitajika: false };
+  const kubwa = { ...kwaSimu, amount: 800000, idhini_inahitajika: true };
+
+  it('kikomo kinaamua nani anahitaji idhini', () => {
+    expect(KIKOMO_CHAGUO_MSINGI).toBe(500000);
+    expect(yanahitajiIdhini(499999)).toBe(false);
+    expect(yanahitajiIdhini(500000)).toBe(true);
+    expect(yanahitajiIdhini(100000, 50000)).toBe(true);
+  });
+
+  it('madogo yanakamilika bila idhini', () => {
+    expect(idhiniImekamilika(dogo)).toBe(true);
+    expect(yanawezaKulipwaSasa(dogo)).toBe(true);
+    expect(sababuKamili(dogo)).toBe(null);
+  });
+
+  it('makubwa hayalipwi kabla ya idhini zote mbili', () => {
+    expect(idhiniImekamilika(kubwa)).toBe(false);
+    expect(yanawezaKulipwaSasa(kubwa)).toBe(false);
+    expect(sababuKamili(kubwa)).toMatch(/Msimamizi na Afisa Masoko/);
+  });
+
+  it('idhini moja haitoshi', () => {
+    const moja = { ...kubwa, admin_ameidhinisha: true };
+    expect(idhiniImekamilika(moja)).toBe(false);
+    expect(idhiniBaki(moja)).toEqual(['Afisa Masoko']);
+    const zote = { ...moja, masoko_ameidhinisha: true };
+    expect(idhiniImekamilika(zote)).toBe(true);
+    expect(yanawezaKulipwaSasa(zote)).toBe(true);
+  });
+
+  it('mhasibu haidhinishi makubwa', () => {
+    expect(anawezaKuidhinisha({ role: 'accountant' }, kubwa)).toBe(false);
+    expect(anawezaKuidhinisha({ role: 'admin' }, kubwa)).toBe(true);
+    expect(anawezaKuidhinisha({ role: 'marketing' }, kubwa)).toBe(true);
+  });
+
+  it('hawezi kuidhinisha mara mbili', () => {
+    const moja = { ...kubwa, admin_ameidhinisha: true };
+    expect(anawezaKuidhinisha({ role: ' Admin ' }, moja)).toBe(false);
+    expect(anawezaKuidhinisha({ role: 'marketing' }, moja)).toBe(true);
+  });
+
+  it('yaliyolipwa hayaidhinishwi tena', () => {
+    expect(anawezaKuidhinisha({ role: 'admin' }, { ...kubwa, hali: 'imelipwa' })).toBe(false);
+  });
+
+  it('kasoro ya data inatangulia idhini kwenye ujumbe', () => {
+    expect(sababuKamili({ ...kubwa, namba: '' })).toMatch(/namba ya simu/);
+  });
+});

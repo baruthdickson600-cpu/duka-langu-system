@@ -349,6 +349,7 @@ export function AccExpensesPage(){
   const[busy,setBusy]=useState('');const[msg,setMsg]=useState('');
   const[bajeti,setBajeti]=useState([]);
   const[mwezi,setMwezi]=useState(curMonth());
+  const[kikomo,setKikomo]=useState(MT.KIKOMO_CHAGUO_MSINGI);
   const TUPU={category:'',amount:'',description:'',date:new Date().toISOString().split('T')[0],
     njia:'taslimu',mpokeaji:'',namba:'',bank_code:''};
   const[f,setF]=useState(TUPU);
@@ -359,9 +360,23 @@ export function AccExpensesPage(){
   // yasiyohusishwa na mpango ni yale yanayovuja bila kuonekana.
   useEffect(()=>{(async()=>{
     if(!supabase)return;
-    const{data}=await supabase.from('budgets').select('*');
+    const[{data},{data:st}]=await Promise.all([
+      supabase.from('budgets').select('*'),
+      supabase.from('system_settings').select('value').eq('key','kikomo_cha_idhini').maybeSingle(),
+    ]);
     setBajeti(data||[]);
+    if(st?.value)setKikomo(parseFloat(st.value)||MT.KIKOMO_CHAGUO_MSINGI);
   })()},[supabase]);
+
+  // Idhini hutolewa na Msimamizi au Afisa Masoko, kupitia seva.
+  const idhinisha=async(e)=>{
+    setBusy(e.id);setMsg('');
+    const d=await ombiLaMalipo(supabase,'matumizi_idhinisha',{expense_id:e.id});
+    setBusy('');
+    setMsg((d?.success?'✅ ':'⚠️ ')+(d?.message||d?.error||''));
+    const{data}=await supabase.from('system_expenses').select('*').eq('id',e.id).maybeSingle();
+    if(data)setExpList(p=>p.map(x=>x.id===e.id?data:x));
+  };
 
   const kategoriaZilizopangwa=MT.kategoriaZaBajeti(bajeti,mwezi);
   const muhtasari=MT.muhtasariWaBajeti(bajeti,expList,mwezi);
@@ -419,7 +434,10 @@ export function AccExpensesPage(){
       njia:f.njia,mpokeaji:f.mpokeaji.trim()||null,
       namba:f.njia==='taslimu'?null:f.namba.trim(),
       bank_code:f.njia==='bank'?f.bank_code.trim().toUpperCase():null,
-      hali:MT.haliYaMwanzo(f)}).select().single();
+      hali:MT.haliYaMwanzo(f),
+      // Makubwa yanapita kwa waidhinishaji; madogo yanakamilika yenyewe
+      idhini_inahitajika:f.njia!=='taslimu'&&MT.yanahitajiIdhini(+f.amount,kikomo),
+    }).select().single();
     if(error){alert(error.message);return}setExpList(p=>[data,...p]);setShow(false);
     if(f.njia==='taslimu')arifuViongozi(f.category,+f.amount);
     setF(TUPU);
@@ -513,11 +531,23 @@ export function AccExpensesPage(){
             {MT.njiaYa(e)!=='taslimu'&&` • ${MT.lengoLaMalipo(e)}`}
           </div>
           {e.pay_error&&<div style={{fontSize:10.5,color:'#C2412D',marginTop:2}}>{e.pay_error}</div>}
+          {e.idhini_inahitajika&&!MT.idhiniImekamilika(e)&&
+            <div style={{fontSize:10.5,color:'#B45309',marginTop:2}}>
+              Inasubiri idhini ya {MT.idhiniZilizobaki(e).join(' na ')}
+            </div>}
+          {e.admin_ameidhinisha&&<span style={{fontSize:10,color:'#5C6A62'}}>✓ {e.admin_jina} </span>}
+          {e.masoko_ameidhinisha&&<span style={{fontSize:10,color:'#5C6A62'}}>✓ {e.masoko_jina}</span>}
         </div>
         <div style={{textAlign:'right',whiteSpace:'nowrap'}}>
           <span style={{fontWeight:900,color:'#C2412D',fontSize:14}}>{fm(e.amount)}</span>
           <div style={{fontSize:10.5,color:MT.haliRangi(e.hali),marginTop:2}}>{MT.haliLab(e.hali||'imeandikwa')}</div>
-          {MT.anawezaKulipa(user)&&MT.yanawezaKulipwa(e)&&
+          {MT.anawezaKuidhinisha(user,e)&&
+            <button onClick={()=>idhinisha(e)} disabled={busy===e.id}
+              style={{display:'block',marginLeft:'auto',marginTop:4,background:'none',border:'none',
+                color:'#B45309',fontSize:11.5,fontWeight:800,cursor:'pointer',padding:0}}>
+              {busy===e.id?'Inaidhinisha…':'✓ Idhinisha'}
+            </button>}
+          {MT.anawezaKulipa(user)&&MT.yanawezaKulipwaSasa(e)&&
             <button onClick={()=>lipa(e)} disabled={busy===e.id}
               style={{marginTop:4,background:'none',border:'none',color:'#0A6E47',
                 fontSize:11.5,fontWeight:800,cursor:'pointer',padding:0}}>
@@ -559,6 +589,11 @@ export function AccExpensesPage(){
           :<Input label="Namba ya simu" placeholder="0712345678" value={f.namba} onChange={e=>s('namba',e.target.value)}/>}
         <div style={{fontSize:12,color:'#5C6A62',margin:'6px 0 10px'}}>
           Yatahifadhiwa kama yanayosubiri malipo. Pesa haitoki mpaka ubonyeze "Lipa sasa".
+          {MT.yanahitajiIdhini(+f.amount,kikomo)&&
+            <div style={{color:'#B45309',fontWeight:700,marginTop:4}}>
+              Kiasi hiki ni {fm(kikomo)} au zaidi — kitahitaji idhini ya Msimamizi
+              na Afisa Masoko kabla ya kulipwa.
+            </div>}
         </div>
       </>}
       <Btn onClick={handleAdd} style={{marginTop:8,width:'100%'}}>💸 Hifadhi</Btn></Modal>}

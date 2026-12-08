@@ -109,7 +109,8 @@ export const hesabuZaMatumizi = (orodha = []) => {
 };
 
 // ---------- NANI ANAFANYA NINI ----------
-const cheo = u => String(u?.role || '').trim().toLowerCase();
+const cheoWa = u => String(u?.role || '').trim().toLowerCase();
+const cheo = cheoWa;
 export const anawezaKuandika = u => ['admin', 'accountant'].includes(cheo(u));
 export const anawezaKulipa = u => ['admin', 'accountant'].includes(cheo(u));
 
@@ -202,3 +203,51 @@ export const smsMatumiziKwaViongozi = ({ aina, kiasi, salio }) => {
     ` Bajeti imebaki ${fedha(salio)}.`;
   return `Matumizi: ${aina} ${fedha(kiasi)}.${s} DUKALANGU`;
 };
+
+// ============================================================
+// IDHINI KWA MATUMIZI MAKUBWA
+//
+// Matumizi madogo yanakamilika yenyewe — mhasibu analipa na
+// kumaliza. Makubwa yanapita kwa Msimamizi na Afisa Masoko
+// kwanza. Kikomo kinatoka kwenye mipangilio, si kwenye msimbo.
+// ============================================================
+
+export const KIKOMO_CHAGUO_MSINGI = 500000;
+
+export const yanahitajiIdhini = (kiasi, kikomo = KIKOMO_CHAGUO_MSINGI) =>
+  n(kiasi) >= n(kikomo || KIKOMO_CHAGUO_MSINGI);
+
+export const idhiniImekamilika = (m = {}) =>
+  !m.idhini_inahitajika || (!!m.admin_ameidhinisha && !!m.masoko_ameidhinisha);
+
+export const idhiniZilizobaki = (m = {}) => {
+  if (!m.idhini_inahitajika) return [];
+  const bado = [];
+  if (!m.admin_ameidhinisha) bado.push('Msimamizi');
+  if (!m.masoko_ameidhinisha) bado.push('Afisa Masoko');
+  return bado;
+};
+
+export const anawezaKuidhinisha = (u, m) => {
+  if (!u || !m || !m.idhini_inahitajika) return false;
+  if (['inatumwa', 'imelipwa'].includes(m.hali)) return false;
+  const c = cheoWa(u);
+  if (c === 'admin') return !m.admin_ameidhinisha;
+  if (c === 'marketing') return !m.masoko_ameidhinisha;
+  return false;
+};
+
+// Sababu kamili ya kutolipika, pamoja na idhini. Hii ndiyo
+// inayotumika na ukurasa; ile ya juu inaangalia data pekee.
+export const sababuKamili = (m = {}) => {
+  const msingi = sababuYaKutolipika(m);
+  if (msingi) return msingi;
+  if (!idhiniImekamilika(m)) {
+    const bado = idhiniZilizobaki(m);
+    return `Inasubiri idhini ya ${bado.join(' na ')}.`;
+  }
+  return null;
+};
+
+export const yanawezaKulipwaSasa = m =>
+  sababuKamili(m) === null && ['inasubiri_malipo', 'imeshindwa'].includes(m?.hali);
