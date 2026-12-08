@@ -5,6 +5,7 @@ import { ujumbeWaRisiti, kifurushiJina, RISITI } from '../src/utils/risiti.js';
 import { smsTiketiKazi, wapokeajiWaTiketi } from '../src/utils/tiketi.js';
 import { smsLimelipwa, smsAsantePoMalipo, smsDeniJipya, wapokeajiWaArifa } from '../src/utils/madeni.js';
 import { ujumbeWaAsubuhi } from '../src/utils/asubuhi.js';
+import { kampeniYaLeo, wanaostahili, ujumbeWa } from '../src/utils/sikukuu.js';
 
 // ============================================================
 // DukaLangu — Mfumo wa Malipo (Auto-activation) — SNIPPE
@@ -1730,6 +1731,75 @@ export default async function handler(req, res) {
       const matokeo = [];
       for (const run of (runs || [])) matokeo.push({ mwezi: run.mwezi, ...(await tumaMzunguko(supabase, run)) });
       return res.status(200).json({ success: true, leo, mizunguko: matokeo.length, matokeo });
+    }
+
+    // ----- SMS ZA MSIMU WA SIKUKUU KWA WATEJA -----
+    // Ujumbe nne kwa msimu mzima: tar 10, 15, 24 na 31 Desemba.
+    if (action === 'sikukuu_cron') {
+      const siri = process.env.CRON_SECRET;
+      if (!siri) return res.status(503).json({ success: false, error: 'CRON_SECRET haijawekwa kwenye Vercel.' });
+      if ((req.headers?.authorization || '') !== `Bearer ${siri}`)
+        return res.status(401).json({ success: false, error: 'Hairuhusiwi.' });
+
+      const leo = leoEAT();
+      const kampeni = kampeniYaLeo(leo);
+      if (!kampeni) return res.status(200).json({ success: true, leo, kampeni: null, sababu: 'Si siku ya kampeni.' });
+
+      // Swichi kuu — msimamizi anaweza kuzima zote bila deploy.
+      const { data: sw } = await supabase.from('system_settings')
+        .select('value').eq('key', 'sms_sikukuu').maybeSingle();
+      if (String(sw?.value || 'washa').toLowerCase() === 'zima')
+        return res.status(200).json({ success: true, leo, kampeni, sababu: 'Zimezimwa na msimamizi.' });
+
+      const mwaka = parseInt(leo.slice(0, 4), 10);
+      const { data: biz, error: be } = await supabase.from('businesses')
+        .select('id,name,phone,token_active,token_expiry,trial_end,is_suspended,sms_matangazo');
+      if (be) return res.status(400).json({ success: false, error: 'DB: ' + kosaLaDb(be) });
+
+      const orodha = wanaostahili(kampeni, biz || [], leo);
+
+      // Takwimu za mauzo zinahesabiwa na database, si kwa kusoma
+      // safu zote. Mauzo ya mwaka mzima ya wateja wote ni
+      // mamilioni ya safu.
+      let mauzo = {};
+      if (kampeni === 'mwaka') {
+        const { data: mz } = await supabase.rpc('dl_mauzo_ya_mwaka', { p_mwaka: mwaka });
+        (mz || []).forEach(r => { mauzo[r.business_id] = r; });
+      }
+
+      let zimetumwa = 0, zimerukwa = 0, zimeshindwa = 0;
+      for (const b of orodha) {
+        // DAI kwanza, tuma baadaye. Index ya kipekee kwenye
+        // database inazuia SMS mbili hata cron ikiendeshwa mara
+        // mbili siku moja.
+        const { error: le } = await supabase.from('sms_kampeni_log')
+          .insert({ business_id: b.id, kampeni, mwaka, simu: b.phone });
+        if (le) { zimerukwa++; continue; }
+
+        const m = mauzo[b.id] || {};
+        const ujumbe = ujumbeWa(kampeni, b, {
+          mwaka, jumla: m.jumla || 0, risiti: m.risiti || 0,
+        });
+        if (!ujumbe) { zimerukwa++; continue; }
+
+        const r = await tumaSmsMoja(b.phone, ujumbe);
+        if (r.ok) zimetumwa++;
+        else {
+          zimeshindwa++;
+          await supabase.from('sms_kampeni_log')
+            .update({ imetumwa: false, kosa: String(r.error || '').slice(0, 200) })
+            .eq('business_id', b.id).eq('kampeni', kampeni).eq('mwaka', mwaka)
+            .then(() => {}, () => {});
+        }
+      }
+
+      await arifaViongozi(supabase,
+        `Kampeni ya sikukuu (${kampeni}): zimetumwa ${zimetumwa} kati ya ${orodha.length}. DUKALANGU`);
+
+      return res.status(200).json({
+        success: true, leo, kampeni,
+        wanaostahili: orodha.length, zimetumwa, zimerukwa, zimeshindwa,
+      });
     }
 
     // ----- SMS YA ASUBUHI KWA MHASIBU -----

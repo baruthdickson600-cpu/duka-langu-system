@@ -19,6 +19,17 @@ export default function SmsBundlePage(){
   const[phone,setPhone]=useState(user?.phone||biz?.phone||'');
   const[busy,setBusy]=useState(false);
   const[msg,setMsg]=useState('');
+  const[matangazo,setMatangazo]=useState(biz?.sms_matangazo!==false);
+  const[bizBusy,setBizBusy]=useState(false);
+  const[bizMsg,setBizMsg]=useState('');
+  const wekaMatangazo=async(thamani)=>{
+    setMatangazo(thamani);setBizBusy(true);setBizMsg('');
+    const{error}=await supabase.from('businesses')
+      .update({sms_matangazo:thamani}).eq('id',bizId);
+    setBizBusy(false);
+    if(error){setMatangazo(!thamani);setBizMsg('Imeshindikana: '+error.message);return}
+    setBizMsg(thamani?'Utapokea matangazo.':'Hutapokea matangazo tena.');
+  };
   const[err,setErr]=useState('');
   const[polling,setPolling]=useState(false);
 
@@ -140,6 +151,33 @@ export default function SmsBundlePage(){
           </div>
         ))}
       </div>:<Empty icon="📨" text="Hujatuma SMS yoyote bado"/>}
+    </div>
+
+    {/* ============================================================
+        Matangazo ya DukaLangu — swichi ya mteja
+        SMS za msimu zinamwambia "Zima matangazo: Mipangilio".
+        Lazima mahali hapo pawepo kweli, vinginevyo ingekuwa
+        ahadi isiyotimizwa. Ukumbusho wa usajili na risiti
+        haviachwi — si matangazo, ni huduma aliyolipia.
+        ============================================================ */}
+    <div className="card" style={{marginTop:14}}>
+      <h3 style={{fontSize:14.5,fontWeight:800,margin:'0 0 4px',color:'#17231D'}}>
+        Matangazo kutoka DukaLangu
+      </h3>
+      <div style={{fontSize:12.5,color:'#5C6A62',marginBottom:12,lineHeight:1.55}}>
+        Ujumbe wa msimu, vidokezo vya biashara na muhtasari wa mwaka wako.
+        Ukizima, bado utapokea ukumbusho wa muda wa usajili na risiti —
+        hivyo ni sehemu ya huduma uliyolipia.
+      </div>
+      <label style={{display:'flex',alignItems:'center',gap:10,cursor:'pointer'}}>
+        <input type="checkbox" checked={matangazo} disabled={bizBusy}
+          onChange={e=>wekaMatangazo(e.target.checked)}
+          style={{width:18,height:18,accentColor:'#0A6E47',cursor:'pointer'}}/>
+        <span style={{fontSize:13.5,color:'#17231D',fontWeight:600}}>
+          {matangazo?'Napokea matangazo':'Sipokei matangazo'}
+        </span>
+      </label>
+      {bizMsg&&<div style={{marginTop:8,fontSize:12.5,color:'#0A6E47'}}>{bizMsg}</div>}
     </div>
 
     {/* Modal ya kununua */}
