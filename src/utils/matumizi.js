@@ -117,3 +117,88 @@ export const anawezaKulipa = u => ['admin', 'accountant'].includes(cheo(u));
 const fedha = v => `TZS ${Math.round(n(v)).toLocaleString('en-US')}`;
 export const smsMatumizi = ({ aina, kiasi, mpokeaji }) =>
   `Matumizi: ${aina} ${fedha(kiasi)} yametumwa kwa ${mpokeaji}. DUKALANGU`;
+
+// ============================================================
+// BAJETI NA MATUMIZI
+//
+// Matumizi yanachaguliwa kutoka kwenye bajeti iliyopangwa, si
+// kutoka kwenye orodha iliyoandikwa kwenye msimbo. Maana yake
+// kila shilingi inayotoka inahusishwa na mpango uliopo, na
+// unaweza kuona papo hapo kilichobaki kwenye kila kategoria.
+// ============================================================
+
+export const mweziWa = m => String(m?.date || m?.created_at || '').slice(0, 7);
+
+// Kategoria zilizopangwa mwezi husika
+export const kategoriaZaBajeti = (bajeti = [], mwezi) =>
+  (bajeti || [])
+    .filter(b => !mwezi || String(b.month || '').slice(0, 7) === mwezi)
+    .map(b => String(b.category || '').trim())
+    .filter(Boolean);
+
+export const kilichopangwa = (bajeti = [], mwezi, kategoria) =>
+  (bajeti || [])
+    .filter(b => String(b.month || '').slice(0, 7) === mwezi
+              && String(b.category || '').trim() === String(kategoria || '').trim())
+    .reduce((t, b) => t + n(b.planned_amount), 0);
+
+export const kilichotumika = (matumizi = [], mwezi, kategoria) =>
+  (matumizi || [])
+    .filter(m => mweziWa(m) === mwezi
+              && String(m.category || '').trim() === String(kategoria || '').trim())
+    .reduce((t, m) => t + n(m.amount), 0);
+
+export const salioLaKategoria = (bajeti, matumizi, mwezi, kategoria) =>
+  kilichopangwa(bajeti, mwezi, kategoria) - kilichotumika(matumizi, mwezi, kategoria);
+
+// Matumizi mapya yatazidi bajeti?
+export const yatazidiBajeti = (bajeti, matumizi, mwezi, kategoria, kiasi) => {
+  const pangwa = kilichopangwa(bajeti, mwezi, kategoria);
+  if (pangwa <= 0) return false;            // haijapangwa — hakuna cha kuzidi
+  return kilichotumika(matumizi, mwezi, kategoria) + n(kiasi) > pangwa;
+};
+
+// Muhtasari kamili: kila kategoria iliyopangwa, pamoja na zile
+// zilizotumika bila kupangwa — hizo ndizo zinazovuja bajeti
+// bila kuonekana.
+export const muhtasariWaBajeti = (bajeti = [], matumizi = [], mwezi) => {
+  const majina = new Set([
+    ...kategoriaZaBajeti(bajeti, mwezi),
+    ...(matumizi || []).filter(m => mweziWa(m) === mwezi)
+      .map(m => String(m.category || 'Nyingine').trim()).filter(Boolean),
+  ]);
+
+  const safu = [...majina].map(k => {
+    const pangwa = kilichopangwa(bajeti, mwezi, k);
+    const tumika = kilichotumika(matumizi, mwezi, k);
+    return {
+      kategoria: k,
+      pangwa,
+      tumika,
+      salio: pangwa - tumika,
+      asilimia: pangwa > 0 ? Math.round((tumika / pangwa) * 100) : null,
+      haijapangwa: pangwa <= 0 && tumika > 0,
+      imezidi: pangwa > 0 && tumika > pangwa,
+    };
+  }).sort((a, b) => b.tumika - a.tumika);
+
+  const jumlaPangwa = safu.reduce((t, r) => t + r.pangwa, 0);
+  const jumlaTumika = safu.reduce((t, r) => t + r.tumika, 0);
+
+  return {
+    safu,
+    jumlaPangwa,
+    jumlaTumika,
+    salio: jumlaPangwa - jumlaTumika,
+    asilimia: jumlaPangwa > 0 ? Math.round((jumlaTumika / jumlaPangwa) * 100) : null,
+    zilizozidi: safu.filter(r => r.imezidi).length,
+    zisizopangwa: safu.filter(r => r.haijapangwa).length,
+  };
+};
+
+// SMS inayotumwa pesa inapotoka kwa matumizi
+export const smsMatumiziKwaViongozi = ({ aina, kiasi, salio }) => {
+  const s = salio === null || salio === undefined ? '' :
+    ` Bajeti imebaki ${fedha(salio)}.`;
+  return `Matumizi: ${aina} ${fedha(kiasi)}.${s} DUKALANGU`;
+};

@@ -140,3 +140,95 @@ describe('SMS', () => {
     expect(m.length).toBeLessThanOrEqual(160);
   });
 });
+
+import {
+  kategoriaZaBajeti, kilichopangwa, kilichotumika, salioLaKategoria,
+  yatazidiBajeti, muhtasariWaBajeti, smsMatumiziKwaViongozi, mweziWa,
+} from './matumizi.js';
+
+const bajeti = [
+  { month: '2026-12', category: 'Mishahara',      planned_amount: 100000 },
+  { month: '2026-12', category: 'Marketing',      planned_amount: 60000 },
+  { month: '2026-12', category: 'SMS/Beem',       planned_amount: 10000 },
+  { month: '2026-12', category: 'Server/Hosting', planned_amount: 55000 },
+  { month: '2026-11', category: 'Marketing',      planned_amount: 999999 },
+];
+const mat = [
+  { date: '2026-12-05', category: 'Server/Hosting', amount: 65000 },
+  { date: '2026-12-19', category: 'Mishahara',      amount: 100000 },
+  { date: '2026-12-02', category: 'Chai',           amount: 8000 },
+  { date: '2026-11-10', category: 'Marketing',      amount: 500000 },
+];
+
+describe('bajeti na matumizi', () => {
+  it('mwezi unatoka kwenye tarehe au created_at', () => {
+    expect(mweziWa({ date: '2026-12-05' })).toBe('2026-12');
+    expect(mweziWa({ created_at: '2026-11-30T10:00:00Z' })).toBe('2026-11');
+    expect(mweziWa({})).toBe('');
+  });
+
+  it('kategoria zinatoka kwenye bajeti ya mwezi husika pekee', () => {
+    const k = kategoriaZaBajeti(bajeti, '2026-12');
+    expect(k).toEqual(['Mishahara', 'Marketing', 'SMS/Beem', 'Server/Hosting']);
+    expect(kategoriaZaBajeti(bajeti, '2026-11')).toEqual(['Marketing']);
+    expect(kategoriaZaBajeti([], '2026-12')).toEqual([]);
+  });
+
+  it('kilichopangwa na kilichotumika', () => {
+    expect(kilichopangwa(bajeti, '2026-12', 'Marketing')).toBe(60000);
+    expect(kilichotumika(mat, '2026-12', 'Server/Hosting')).toBe(65000);
+    expect(kilichotumika(mat, '2026-12', 'Marketing')).toBe(0);
+  });
+
+  it('salio linaweza kuwa hasi', () => {
+    expect(salioLaKategoria(bajeti, mat, '2026-12', 'Marketing')).toBe(60000);
+    expect(salioLaKategoria(bajeti, mat, '2026-12', 'Server/Hosting')).toBe(-10000);
+  });
+
+  it('inaonya matumizi mapya yakizidi bajeti', () => {
+    expect(yatazidiBajeti(bajeti, mat, '2026-12', 'Marketing', 50000)).toBe(false);
+    expect(yatazidiBajeti(bajeti, mat, '2026-12', 'Marketing', 70000)).toBe(true);
+    // Haijapangwa — hakuna bajeti ya kuzidi
+    expect(yatazidiBajeti(bajeti, mat, '2026-12', 'Chai', 999999)).toBe(false);
+  });
+
+  it('muhtasari unaonyesha kila kategoria na jumla', () => {
+    const m = muhtasariWaBajeti(bajeti, mat, '2026-12');
+    expect(m.jumlaPangwa).toBe(225000);
+    expect(m.jumlaTumika).toBe(173000);
+    expect(m.salio).toBe(52000);
+    expect(m.safu.length).toBe(5);  // nne za bajeti + Chai isiyopangwa
+  });
+
+  it('muhtasari unakamata zilizozidi na zisizopangwa', () => {
+    const m = muhtasariWaBajeti(bajeti, mat, '2026-12');
+    const server = m.safu.find(r => r.kategoria === 'Server/Hosting');
+    expect(server.imezidi).toBe(true);
+    expect(server.asilimia).toBe(118);
+    const chai = m.safu.find(r => r.kategoria === 'Chai');
+    expect(chai.haijapangwa).toBe(true);
+    expect(chai.asilimia).toBe(null);
+    expect(m.zilizozidi).toBe(1);
+    expect(m.zisizopangwa).toBe(1);
+  });
+
+  it('matumizi ya mwezi mwingine hayachanganywi', () => {
+    const m = muhtasariWaBajeti(bajeti, mat, '2026-12');
+    expect(m.safu.find(r => r.kategoria === 'Marketing').tumika).toBe(0);
+  });
+
+  it('mwezi usio na kitu haurudishi hitilafu', () => {
+    const m = muhtasariWaBajeti([], [], '2027-01');
+    expect(m.safu).toEqual([]);
+    expect(m.jumlaPangwa).toBe(0);
+    expect(m.asilimia).toBe(null);
+  });
+
+  it('SMS ya viongozi ina aina, kiasi na salio', () => {
+    const s = smsMatumiziKwaViongozi({ aina: 'Server/Hosting', kiasi: 65000, salio: -10000 });
+    expect(s).toContain('Server/Hosting');
+    expect(s).toContain('65,000');
+    expect(s).toContain('-10,000');
+    expect(s.length).toBeLessThanOrEqual(160);
+  });
+});

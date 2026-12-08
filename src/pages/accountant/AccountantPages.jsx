@@ -347,11 +347,47 @@ export function AccExpensesPage(){
   const{systemExpenses=[],supabase,user}=useApp();
   const[show,setShow]=useState(false);const[expList,setExpList]=useState([]);
   const[busy,setBusy]=useState('');const[msg,setMsg]=useState('');
-  const TUPU={category:CATS[0],amount:'',description:'',date:new Date().toISOString().split('T')[0],
+  const[bajeti,setBajeti]=useState([]);
+  const[mwezi,setMwezi]=useState(curMonth());
+  const TUPU={category:'',amount:'',description:'',date:new Date().toISOString().split('T')[0],
     njia:'taslimu',mpokeaji:'',namba:'',bank_code:''};
   const[f,setF]=useState(TUPU);
   const s=(k,v)=>setF(p=>({...p,[k]:v}));
   const hz=MT.hesabuZaMatumizi(expList);
+
+  // Bajeti ya mwezi — ndiyo inayotoa kategoria. Matumizi
+  // yasiyohusishwa na mpango ni yale yanayovuja bila kuonekana.
+  useEffect(()=>{(async()=>{
+    if(!supabase)return;
+    const{data}=await supabase.from('budgets').select('*');
+    setBajeti(data||[]);
+  })()},[supabase]);
+
+  const kategoriaZilizopangwa=MT.kategoriaZaBajeti(bajeti,mwezi);
+  const muhtasari=MT.muhtasariWaBajeti(bajeti,expList,mwezi);
+  const salioLaSasa=f.category?MT.salioLaKategoria(bajeti,expList,mwezi,f.category):null;
+  const itazidi=f.category&&+f.amount>0
+    &&MT.yatazidiBajeti(bajeti,expList,mwezi,f.category,+f.amount);
+
+  // SMS kwa viongozi pesa inapotoka. Ya taslimu inatumwa hapa,
+  // kwa sababu pesa imeshatoka mkononi. Ya simu na benki
+  // inatumwa na seva baada ya malipo kufanikiwa — vinginevyo
+  // viongozi wangepata SMS mbili kwa tukio moja.
+  const arifuViongozi=async(aina,kiasi)=>{
+    try{
+      const{data}=await supabase.from('users').select('phone,role,is_active');
+      const namba=[...new Set((data||[])
+        .filter(u=>u.is_active!==false&&u.phone
+          &&['admin','accountant','marketing'].includes(String(u.role||'').trim().toLowerCase()))
+        .map(u=>String(u.phone).trim()))];
+      const ujumbe=MT.smsMatumiziKwaViongozi({aina,kiasi,
+        salio:MT.salioLaKategoria(bajeti,[...expList,{date:f.date,category:aina,amount:+kiasi}],mwezi,aina)});
+      await Promise.all(namba.map(p=>fetch(API_BASE+'/api/send-sms',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({phone:p,message:ujumbe}),
+      }).catch(()=>{})));
+    }catch(_){/* SMS ikishindikana, rekodi inabaki */}
+  };
 
   // Kulipa matumizi kunapitia seva: ndipo pesa inatoka na
   // kumbukumbu inafungamanishwa na malipo yenyewe.
@@ -369,7 +405,11 @@ export function AccExpensesPage(){
   const totalMonth=monthExp.reduce((a,e)=>a+(+e.amount||0),0);const totalAll=expList.reduce((a,e)=>a+(+e.amount||0),0);
   const byCat={};expList.forEach(e=>{byCat[e.category||'Nyingine']=(byCat[e.category||'Nyingine']||0)+(+e.amount||0)});
   const handleAdd=async()=>{
+    if(!f.category)return alert('Chagua kategoria kutoka kwenye bajeti.');
     if(!f.amount||+f.amount<=0)return alert('Weka kiasi!');
+    if(itazidi&&!window.confirm(
+      `Matumizi haya yatazidi bajeti ya ${f.category}. Kilichobaki ni ${fm(salioLaSasa)}. Endelea?`
+    ))return;
     if(f.njia!=='taslimu'){
       const kosa=MT.sababuYaKutolipika({...f,amount:+f.amount});
       if(kosa)return alert(kosa);
@@ -380,7 +420,9 @@ export function AccExpensesPage(){
       namba:f.njia==='taslimu'?null:f.namba.trim(),
       bank_code:f.njia==='bank'?f.bank_code.trim().toUpperCase():null,
       hali:MT.haliYaMwanzo(f)}).select().single();
-    if(error){alert(error.message);return}setExpList(p=>[data,...p]);setShow(false);setF(TUPU);
+    if(error){alert(error.message);return}setExpList(p=>[data,...p]);setShow(false);
+    if(f.njia==='taslimu')arifuViongozi(f.category,+f.amount);
+    setF(TUPU);
     await supabase.from('audit_logs').insert({user_role:'accountant',action:'expense_create',details:`${f.category}: ${fm(+f.amount)}`}).catch(()=>{})}catch(e){alert(e.message)}};
   const maxCat=Math.max(...Object.values(byCat),1);
 
@@ -397,6 +439,58 @@ export function AccExpensesPage(){
     </div>
     {msg&&<div style={{background:'#F6F8F7',border:'1px solid #D6E2DB',borderRadius:10,
       padding:10,marginBottom:12,fontSize:13,color:'#17231D'}}>{msg}</div>}
+    {/* Bajeti dhidi ya matumizi — kila kategoria iliyopangwa,
+        pamoja na zisizopangwa ambazo ndizo huvuja bila kuonekana */}
+    <div className="card" style={{marginBottom:14}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',
+        gap:10,flexWrap:'wrap',marginBottom:10}}>
+        <h3 style={{fontSize:14.5,fontWeight:800,margin:0,color:'#17231D'}}>
+          📋 Bajeti ya {mwezi} dhidi ya Matumizi
+        </h3>
+        <input type="month" value={mwezi} onChange={e=>setMwezi(e.target.value)}
+          style={{border:'1px solid #D6E2DB',borderRadius:8,padding:'6px 10px',fontSize:13}}/>
+      </div>
+
+      {!muhtasari.safu.length?<Empty icon="📋" text={`Hakuna bajeti wala matumizi ya ${mwezi}`}/>:<>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(110px,1fr))',
+          gap:10,marginBottom:12}}>
+          <SumCard label="Imepangwa" value={fm(muhtasari.jumlaPangwa)} color="#0A6E47"/>
+          <SumCard label="Imetumika" value={fm(muhtasari.jumlaTumika)} color="#C2412D"
+            hint={muhtasari.asilimia!==null?`${muhtasari.asilimia}%`:''}/>
+          <SumCard label="Imebaki" value={fm(muhtasari.salio)}
+            color={muhtasari.salio<0?'#C2412D':'#0A6E47'}/>
+        </div>
+
+        {muhtasari.safu.map(r=>(
+          <div key={r.kategoria} style={{padding:'8px 0',borderTop:'1px solid #F0F4F2'}}>
+            <div style={{display:'flex',justifyContent:'space-between',fontSize:12.5,
+              marginBottom:4,gap:8,flexWrap:'wrap'}}>
+              <b style={{color:'#17231D'}}>
+                {r.kategoria}
+                {r.haijapangwa&&<span style={{color:'#B45309',fontWeight:600}}> · haijapangwa</span>}
+              </b>
+              <span style={{fontWeight:800,color:r.imezidi?'#C2412D':'#17231D'}}>
+                {fm(r.tumika)} / {r.pangwa>0?fm(r.pangwa):'—'}
+                {r.asilimia!==null&&` (${r.asilimia}%)`}
+              </span>
+            </div>
+            <div style={{background:'#F6F8F7',borderRadius:6,height:7,overflow:'hidden'}}>
+              <div style={{width:Math.min(100,r.pangwa>0?(r.tumika/r.pangwa*100):100)+'%',
+                height:'100%',borderRadius:6,
+                background:r.imezidi||r.haijapangwa
+                  ?'linear-gradient(90deg,#C2412D,#E8705C)'
+                  :'linear-gradient(90deg,#0A6E47,#3F9B74)'}}/>
+            </div>
+            <div style={{fontSize:11,color:r.salio<0?'#C2412D':'#5C6A62',marginTop:3}}>
+              {r.pangwa>0
+                ?(r.salio<0?`Imezidi kwa ${fm(-r.salio)}`:`Imebaki ${fm(r.salio)}`)
+                :'Haikuwa kwenye mpango wa mwezi huu'}
+            </div>
+          </div>
+        ))}
+      </>}
+    </div>
+
     <div className="card" style={{marginBottom:14}}>
       <h3 style={{fontSize:14.5,fontWeight:800,margin:'0 0 10px',color:'#17231D'}}>📊 Kwa Kategoria</h3>
       {Object.keys(byCat).length?Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([c,a])=>
@@ -432,7 +526,27 @@ export function AccExpensesPage(){
         </div>
       </div>)}
       {!expList.length&&<Empty icon="🧾" text="Hakuna matumizi"/>}</div></div>
-    {show&&<Modal open onClose={()=>setShow(false)} title="+ Matumizi"><Sel label="Kategoria" value={f.category} onChange={e=>s('category',e.target.value)} options={CATS.map(c=>({value:c,label:c}))}/><Input label="Kiasi (TZS)" type="number" value={f.amount} onChange={e=>s('amount',e.target.value)}/><Input label="Maelezo" value={f.description} onChange={e=>s('description',e.target.value)}/><Input label="Tarehe" type="date" value={f.date} onChange={e=>s('date',e.target.value)}/>
+    {show&&<Modal open onClose={()=>setShow(false)} title="+ Matumizi">
+      {!kategoriaZilizopangwa.length
+        ?<div style={{background:'#FDECEA',border:'1px solid #C2412D',borderRadius:10,
+            padding:12,marginBottom:10,fontSize:13,color:'#C2412D'}}>
+            Hakuna bajeti ya {mwezi}. Nenda ukurasa wa <strong>Bajeti</strong> upange kategoria
+            na kiasi kwanza — matumizi yanachaguliwa kutoka kwenye mpango.
+          </div>
+        :<Sel label={`Kategoria (kutoka bajeti ya ${mwezi})`}
+            value={f.category} onChange={e=>s('category',e.target.value)}
+            options={[{value:'',label:'— Chagua —'},...kategoriaZilizopangwa.map(c=>({
+              value:c,
+              label:`${c} — imebaki ${fm(MT.salioLaKategoria(bajeti,expList,mwezi,c))}`,
+            }))]}/>}
+      {f.category&&<div style={{background:itazidi?'#FDECEA':'#F6F8F7',
+        border:`1px solid ${itazidi?'#C2412D':'#D6E2DB'}`,borderRadius:10,
+        padding:10,marginBottom:10,fontSize:12.5,color:itazidi?'#C2412D':'#5C6A62'}}>
+        Imepangwa {fm(MT.kilichopangwa(bajeti,mwezi,f.category))} ·
+        imetumika {fm(MT.kilichotumika(expList,mwezi,f.category))} ·
+        imebaki <strong>{fm(salioLaSasa)}</strong>
+        {itazidi&&<div style={{marginTop:4,fontWeight:700}}>Matumizi haya yatazidi bajeti.</div>}
+      </div>}<Input label="Kiasi (TZS)" type="number" value={f.amount} onChange={e=>s('amount',e.target.value)}/><Input label="Maelezo" value={f.description} onChange={e=>s('description',e.target.value)}/><Input label="Tarehe" type="date" value={f.date} onChange={e=>s('date',e.target.value)}/>
       <Sel label="Yatalipwaje?" value={f.njia} onChange={e=>s('njia',e.target.value)}
         options={Object.entries(MT.NJIA_ZA_MATUMIZI).map(([v,l])=>({value:v,label:l}))}/>
       {f.njia!=='taslimu'&&<>
