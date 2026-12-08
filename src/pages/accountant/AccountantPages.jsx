@@ -106,6 +106,22 @@ export function AccBudgetPage(){
   const[budgets,setBudgets]=useState([]);const[expenses,setExpenses]=useState([]);
   const[show,setShow]=useState(false);const[month,setMonth]=useState(curMonth());
   const[f,setF]=useState({category:CATS[0],amount:'',description:''});
+  // Bajeti ni mpango, si rekodi ya pesa iliyotoka — inaweza
+  // kurekebishwa na kufutwa bila kuathiri kumbukumbu ya malipo.
+  const[hariri,setHariri]=useState(null);
+  const funguaKuhariri=(b)=>{
+    setHariri(b);
+    setF({category:b.category||CATS[0],amount:String(b.planned_amount||''),
+      description:b.description||''});
+    setMonth((b.month||month).slice(0,7));
+    setShow(true);
+  };
+  const futaBajeti=async(b)=>{
+    if(!window.confirm(`Futa bajeti ya ${b.category} (${fm(b.planned_amount)})? Matumizi yaliyokwisha andikwa hayataguswa.`))return;
+    const{error}=await supabase.from('budgets').delete().eq('id',b.id);
+    if(error){alert(error.message);return}
+    setBudgets(p=>p.filter(x=>x.id!==b.id));
+  };
   const s=(k,v)=>setF(p=>({...p,[k]:v}));
 
   useEffect(()=>{
@@ -129,6 +145,15 @@ export function AccBudgetPage(){
 
   const handleAdd=async()=>{
     if(!f.amount||+f.amount<=0)return alert('Weka kiasi!');
+    if(hariri){
+      const{data,error}=await supabase.from('budgets').update({
+        month,category:f.category,planned_amount:+f.amount,description:f.description,
+      }).eq('id',hariri.id).select().single();
+      if(error){alert(error.message);return}
+      setBudgets(p=>p.map(x=>x.id===hariri.id?data:x));
+      setShow(false);setHariri(null);setF({category:CATS[0],amount:'',description:''});
+      return;
+    }
     const{data,error}=await supabase.from('budgets').insert({month,category:f.category,planned_amount:+f.amount,description:f.description,created_by:'accountant'}).select().single();
     if(error){alert(error.message);return}
     setBudgets(p=>[data,...p]);setShow(false);setF({category:CATS[0],amount:'',description:''});
@@ -172,12 +197,18 @@ export function AccBudgetPage(){
       {catData.length?catData.map(c=><div key={c.cat} style={{padding:'8px 0',borderBottom:'1px solid #F6F8F7'}}>
         <div style={{display:'flex',justifyContent:'space-between',fontSize:12,marginBottom:4}}>
           <b>{c.cat}</b>
-          <span style={{color:c.pct>=100?'#C2412D':c.pct>=80?'#F2B705':'#0A6E47',fontWeight:700}}>{fm(c.spent)} / {fm(c.budget)} ({c.pct}%)</span>
+          <span style={{display:'flex',gap:10,alignItems:'center'}}>
+            <span style={{color:c.pct>=100?'#C2412D':c.pct>=80?'#F2B705':'#0A6E47',fontWeight:700}}>{fm(c.spent)} / {fm(c.budget)} ({c.pct}%)</span>
+            {(()=>{const b=monthBudgets.find(x=>x.category===c.cat);return b?<>
+              <button onClick={()=>funguaKuhariri(b)} style={{background:'none',border:'none',color:'#0A6E47',fontSize:11,cursor:'pointer',padding:0}}>Badilisha</button>
+              <button onClick={()=>futaBajeti(b)} style={{background:'none',border:'none',color:'#C2412D',fontSize:11,cursor:'pointer',padding:0}}>Futa</button>
+            </>:null})()}
+          </span>
         </div>
         <div style={{background:'#F6F8F7',borderRadius:6,height:8,overflow:'hidden'}}><div style={{width:Math.min(c.pct,100)+'%',height:'100%',background:c.pct>=100?'#C2412D':c.pct>=80?'#F2B705':'#0A6E47',borderRadius:6}}/></div>
       </div>):<Empty icon="📋" text="Ongeza bajeti kuanza"/>}
     </div>
-    {show&&<Modal open onClose={()=>setShow(false)} title="+ Ongeza Bajeti">
+    {show&&<Modal open onClose={()=>{setShow(false);setHariri(null)}} title={hariri?'Badilisha Bajeti':'+ Ongeza Bajeti'}>
       <Sel label="Kategoria" value={f.category} onChange={e=>s('category',e.target.value)} options={CATS.map(c=>({value:c,label:c}))}/>
       <Input label="Kiasi (TZS)" type="number" placeholder="500000" value={f.amount} onChange={e=>s('amount',e.target.value)}/>
       <Input label="Maelezo" placeholder="Mf: Bajeti ya umeme Mei" value={f.description} onChange={e=>s('description',e.target.value)}/>
@@ -369,6 +400,25 @@ export function AccExpensesPage(){
   })()},[supabase]);
 
   // Idhini hutolewa na Msimamizi au Afisa Masoko, kupitia seva.
+  // Kuhariri matumizi yasiyolipwa. Kiasi kikibadilika, idhini
+  // zinafutwa na database yenyewe — idhini ilikuwa ya kiasi kile.
+  const[hariri,setHariri]=useState(null);
+  const funguaKuhariri=(e)=>{
+    setHariri(e);
+    setF({category:e.category||'',amount:String(e.amount||''),description:e.description||'',
+      date:(e.date||e.created_at||'').slice(0,10),njia:MT.njiaYa(e),
+      mpokeaji:e.mpokeaji||'',namba:e.namba||'',bank_code:e.bank_code||''});
+    setShow(true);
+  };
+
+  const futa=async(e)=>{
+    if(!window.confirm(`Futa matumizi ya ${fm(e.amount)} (${e.category})?`))return;
+    const{error}=await supabase.from('system_expenses').delete().eq('id',e.id);
+    if(error){setMsg('⚠️ '+error.message);return}
+    setExpList(p=>p.filter(x=>x.id!==e.id));
+    setMsg('✅ Yamefutwa.');
+  };
+
   const idhinisha=async(e)=>{
     setBusy(e.id);setMsg('');
     const d=await ombiLaMalipo(supabase,'matumizi_idhinisha',{expense_id:e.id});
@@ -395,8 +445,10 @@ export function AccExpensesPage(){
         .filter(u=>u.is_active!==false&&u.phone
           &&['admin','accountant','marketing'].includes(String(u.role||'').trim().toLowerCase()))
         .map(u=>String(u.phone).trim()))];
+      const baada=[...expList,{date:f.date,category:aina,amount:+kiasi,hali:'imelipwa'}];
       const ujumbe=MT.smsMatumiziKwaViongozi({aina,kiasi,
-        salio:MT.salioLaKategoria(bajeti,[...expList,{date:f.date,category:aina,amount:+kiasi}],mwezi,aina)});
+        pangwa:MT.kilichopangwa(bajeti,mwezi,aina),
+        tumika:MT.kilichotumika(baada,mwezi,aina)});
       await Promise.all(namba.map(p=>fetch(API_BASE+'/api/send-sms',{
         method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({phone:p,message:ujumbe}),
@@ -428,6 +480,27 @@ export function AccExpensesPage(){
     if(f.njia!=='taslimu'){
       const kosa=MT.sababuYaKutolipika({...f,amount:+f.amount});
       if(kosa)return alert(kosa);
+    }
+
+    // Kuhariri yaliyopo
+    if(hariri){
+      const kiasiKimebadilika=+hariri.amount!==+f.amount;
+      if(kiasiKimebadilika&&hariri.admin_ameidhinisha|| (kiasiKimebadilika&&hariri.masoko_ameidhinisha)){
+        if(!window.confirm('Kubadilisha kiasi kutafuta idhini zilizotolewa. Waidhinishaji watahitajika tena. Endelea?'))return;
+      }
+      const{data,error}=await supabase.from('system_expenses').update({
+        category:f.category,amount:+f.amount,description:f.description,date:f.date,
+        njia:f.njia,mpokeaji:f.mpokeaji.trim()||null,
+        namba:f.njia==='taslimu'?null:f.namba.trim(),
+        bank_code:f.njia==='bank'?f.bank_code.trim().toUpperCase():null,
+        hali:MT.haliYaMwanzo(f),
+        idhini_inahitajika:f.njia!=='taslimu'&&MT.yanahitajiIdhini(+f.amount,kikomo),
+      }).eq('id',hariri.id).select().single();
+      if(error){setMsg('⚠️ '+error.message);return}
+      setExpList(p=>p.map(x=>x.id===hariri.id?data:x));
+      setShow(false);setHariri(null);setF(TUPU);
+      setMsg('✅ Yamesahihishwa.');
+      return;
     }
     try{const{data,error}=await supabase.from('system_expenses').insert({category:f.category,amount:+f.amount,description:f.description,date:f.date,
       created_by:user?.name||'accountant',created_by_id:user?.id||null,
@@ -547,6 +620,13 @@ export function AccExpensesPage(){
                 color:'#B45309',fontSize:11.5,fontWeight:800,cursor:'pointer',padding:0}}>
               {busy===e.id?'Inaidhinisha…':'✓ Idhinisha'}
             </button>}
+          {MT.anawezaKuandika(user)&&!MT.yamefungwa(e)&&
+            <div style={{display:'flex',gap:8,justifyContent:'flex-end',marginTop:4}}>
+              <button onClick={()=>funguaKuhariri(e)} style={{background:'none',border:'none',
+                color:'#0A6E47',fontSize:11.5,cursor:'pointer',padding:0}}>Badilisha</button>
+              <button onClick={()=>futa(e)} style={{background:'none',border:'none',
+                color:'#C2412D',fontSize:11.5,cursor:'pointer',padding:0}}>Futa</button>
+            </div>}
           {MT.anawezaKulipa(user)&&MT.yanawezaKulipwaSasa(e)&&
             <button onClick={()=>lipa(e)} disabled={busy===e.id}
               style={{marginTop:4,background:'none',border:'none',color:'#0A6E47',
@@ -556,7 +636,7 @@ export function AccExpensesPage(){
         </div>
       </div>)}
       {!expList.length&&<Empty icon="🧾" text="Hakuna matumizi"/>}</div></div>
-    {show&&<Modal open onClose={()=>setShow(false)} title="+ Matumizi">
+    {show&&<Modal open onClose={()=>{setShow(false);setHariri(null);setF(TUPU)}} title={hariri?'Badilisha matumizi':'+ Matumizi'}>
       {!kategoriaZilizopangwa.length
         ?<div style={{background:'#FDECEA',border:'1px solid #C2412D',borderRadius:10,
             padding:12,marginBottom:10,fontSize:13,color:'#C2412D'}}>
@@ -596,7 +676,7 @@ export function AccExpensesPage(){
             </div>}
         </div>
       </>}
-      <Btn onClick={handleAdd} style={{marginTop:8,width:'100%'}}>💸 Hifadhi</Btn></Modal>}
+      <Btn onClick={handleAdd} style={{marginTop:8,width:'100%'}}>{hariri?'💾 Hifadhi mabadiliko':'💸 Hifadhi'}</Btn></Modal>}
   </div>;
 }
 

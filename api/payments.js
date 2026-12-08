@@ -1885,7 +1885,19 @@ export default async function handler(req, res) {
       // Ukaguzi huu uko SEVA, si kwenye kivinjari — kivinjari
       // kinaweza kuficha kitufe, lakini ombi bado lingeweza
       // kutumwa kwa mkono.
-      if (m.idhini_inahitajika && !(m.admin_ameidhinisha && m.masoko_ameidhinisha)) {
+      //
+      // Kikomo kinahesabiwa upya hapa kwa kiasi KILICHOPO SASA,
+      // si kile cha wakati wa kuandika. Matumizi yangeweza
+      // kuandikwa madogo kisha yakaongezwa baada ya kuhifadhiwa.
+      let kikomo = 500000;
+      try {
+        const { data: st } = await supabase.from('system_settings')
+          .select('value').eq('key', 'kikomo_cha_idhini').maybeSingle();
+        if (st?.value) kikomo = parseFloat(st.value) || kikomo;
+      } catch (_) { /* tunabaki na chaguo-msingi */ }
+      const inahitaji = m.idhini_inahitajika || (+m.amount || 0) >= kikomo;
+
+      if (inahitaji && !(m.admin_ameidhinisha && m.masoko_ameidhinisha)) {
         const bado = [];
         if (!m.admin_ameidhinisha) bado.push('Msimamizi');
         if (!m.masoko_ameidhinisha) bado.push('Afisa Masoko');

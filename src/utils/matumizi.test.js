@@ -224,11 +224,31 @@ describe('bajeti na matumizi', () => {
     expect(m.asilimia).toBe(null);
   });
 
-  it('SMS ya viongozi ina aina, kiasi na salio', () => {
-    const s = smsMatumiziKwaViongozi({ aina: 'Server/Hosting', kiasi: 65000, salio: -10000 });
-    expect(s).toContain('Server/Hosting');
+  it('SMS inasema bajeti IPI na ilipofikia', () => {
+    const s = smsMatumiziKwaViongozi({ aina: 'Server/Hosting', kiasi: 65000, pangwa: 55000, tumika: 65000 });
+    expect(s).toContain('bajeti ya Server/Hosting');
     expect(s).toContain('65,000');
-    expect(s).toContain('-10,000');
+    expect(s).toContain('118%');
+    expect(s).toContain('Imezidi kwa TZS 10,000');
+    expect(s.length).toBeLessThanOrEqual(160);
+  });
+
+  it('SMS inasema imebaki kiasi gani bajeti ikitosha', () => {
+    const s = smsMatumiziKwaViongozi({ aina: 'Marketing', kiasi: 20000, pangwa: 60000, tumika: 20000 });
+    expect(s).toContain('Imebaki TZS 40,000');
+    expect(s).toContain('33%');
+    expect(s.length).toBeLessThanOrEqual(160);
+  });
+
+  it('SMS inaonya kategoria isiyopangwa', () => {
+    const s = smsMatumiziKwaViongozi({ aina: 'Chai', kiasi: 8000, pangwa: 0, tumika: 8000 });
+    expect(s).toContain('HAIJAPANGWA');
+    expect(s.length).toBeLessThanOrEqual(160);
+  });
+
+  it('SMS ndefu zaidi bado ni moja', () => {
+    const s = smsMatumiziKwaViongozi({ aina: 'Server/Hosting na Backup', kiasi: 12345678,
+      pangwa: 9876543, tumika: 23456789 });
     expect(s.length).toBeLessThanOrEqual(160);
   });
 });

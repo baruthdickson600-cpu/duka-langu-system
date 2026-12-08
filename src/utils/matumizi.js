@@ -198,10 +198,22 @@ export const muhtasariWaBajeti = (bajeti = [], matumizi = [], mwezi) => {
 };
 
 // SMS inayotumwa pesa inapotoka kwa matumizi
-export const smsMatumiziKwaViongozi = ({ aina, kiasi, salio }) => {
-  const s = salio === null || salio === undefined ? '' :
-    ` Bajeti imebaki ${fedha(salio)}.`;
-  return `Matumizi: ${aina} ${fedha(kiasi)}.${s} DUKALANGU`;
+// Viongozi wanapaswa kujua BAJETI IPI imeguswa, si kwamba
+// "matumizi fulani yamefanyika". Jina la kategoria peke yake
+// halitoshi — bila kilichopangwa na kilichobaki, mtu hawezi
+// kujua kama hili ni jambo la kawaida au la kuangaliwa.
+export const smsMatumiziKwaViongozi = ({ aina, kiasi, pangwa, tumika }) => {
+  const kichwa = `Matumizi ${fedha(kiasi)} — bajeti ya ${aina}.`;
+  if (!pangwa || n(pangwa) <= 0) {
+    return `${kichwa} HAIJAPANGWA kwenye bajeti ya mwezi. DUKALANGU`;
+  }
+  const jumla = n(tumika);
+  const asilimia = Math.round((jumla / n(pangwa)) * 100);
+  const salio = n(pangwa) - jumla;
+  const hali = salio < 0
+    ? `Imezidi kwa ${fedha(-salio)}`
+    : `Imebaki ${fedha(salio)}`;
+  return `${kichwa} Imetumika ${fedha(jumla)}/${fedha(pangwa)} (${asilimia}%). ${hali}. DUKALANGU`;
 };
 
 // ============================================================
