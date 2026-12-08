@@ -6,6 +6,11 @@
 // ============================================================
 
 import { createClient } from '@supabase/supabase-js';
+import {
+  smsAfya, smsWasiolipa, orodhaYaWasiolipa, anapokea, imechelewa,
+  wapokeajiWa, watejaWake,
+} from '../../src/utils/tiketi.js';
+import { smsUkumbusho } from '../../src/utils/madeni.js';
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
@@ -32,6 +37,170 @@ async function sendSMS(baseUrl, phone, message) {
   } catch (e) {
     return { ok: false, error: e.message };
   }
+}
+
+// ============================================================
+// ARIFA ZA WAFANYAKAZI — mgawanyo wa kazi
+//
+// Zinapanda juu ya cron hii badala ya kuwa function yake,
+// kwa sababu kikomo cha Vercel ni 12 na tupo 11.
+//
+// Kila kitu hapa ni cha HIARI: kikishindikana, ukumbusho wa
+// wateja bado unatoka kama kawaida.
+// ============================================================
+// Arifa moja ya aina moja kwa siku moja, kwa kila namba.
+// Cron ikiendeshwa mara mbili, SMS hairudiwi.
+async function tayariImetumwa(supabase, aina, simu, kitu, today) {
+  try {
+    const { data } = await supabase.from('arifa_kazi_log')
+      .select('id').eq('aina', aina).eq('simu', simu)
+      .eq('kitu', kitu || '').eq('day', today).maybeSingle();
+    return !!data;
+  } catch { return false; }
+}
+
+async function andikaArifa(supabase, aina, simu, kitu, ujumbe) {
+  try {
+    await supabase.from('arifa_kazi_log').insert({ aina, simu, kitu: kitu || '', ujumbe: String(ujumbe).slice(0, 400) });
+  } catch { /* jedwali halipo */ }
+}
+
+// ============================================================
+// UKUMBUSHO WA MADENI — kila asubuhi
+//
+// SMS MOJA kwa mtu, si moja kwa deni: mwenye madeni matano
+// angepokea SMS tano kila siku na kuacha kuzisoma kabisa.
+// Jumla ndiyo inayotumwa.
+//
+// Inakaa hapa, si kwenye function yake, kwa sababu kikomo cha
+// Vercel ni 12 na tupo 11.
+// ============================================================
+async function ukumbushoWaMadeni(supabase, baseUrl, today) {
+  const r = { wadaiwa: 0, zimetumwa: 0, zimerukwa: 0, makosa: [] };
+  try {
+    const { data: wote, error } = await supabase.rpc('dl_wadaiwa');
+    if (error) { r.makosa.push('dl_wadaiwa: ' + error.message); return r; }
+    const orodha = wote || [];
+    r.wadaiwa = orodha.length;
+
+    for (const w of orodha) {
+      if (!w.phone) { r.zimerukwa++; continue; }
+      if (await tayariImetumwa(supabase, 'deni', w.phone, '', today)) { r.zimerukwa++; continue; }
+      const ujumbe = smsUkumbusho({
+        kiasi: Number(w.salio || 0),
+        idadi: Number(w.madeni || 0),
+        zimechelewa: Number(w.zimechelewa || 0) > 0,
+      });
+      try {
+        const res = await fetch(`${baseUrl}/api/send-sms`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: w.phone, message: ujumbe }),
+        });
+        const d = await res.json().catch(() => ({}));
+        if (d?.success) {
+          r.zimetumwa++;
+          await andikaArifa(supabase, 'deni', w.phone, '', ujumbe);
+        } else {
+          r.makosa.push(`${w.jina || w.phone}: ${d?.error || 'SMS imeshindwa'}`);
+        }
+      } catch (e) { r.makosa.push(`${w.jina || w.phone}: ${e.message}`); }
+    }
+  } catch (e) { r.makosa.push(e.message); }
+  return r;
+}
+
+// Hesabu za afya ya mfumo. Kila swali limefungwa peke yake:
+// jedwali moja likikosekana, lingine bado linahesabiwa.
+async function hesabuAfya(supabase, baseUrl, biashara, wasiolipaIdadi, today) {
+  const h = {
+    makaziHai: (biashara || []).filter(b => b.token_active && !b.is_suspended).length,
+    wasiolipa: wasiolipaIdadi,
+  };
+
+  try {
+    const { data } = await supabase.from('support_tickets')
+      .select('id,status,priority,created_at,first_response_at').neq('status', 'closed');
+    const t = data || [];
+    h.tiketiWazi = t.length;
+    h.tiketiDharura = t.filter(x => x.priority === 'urgent').length;
+    h.tiketiZimechelewa = t.filter(x => imechelewa(x)).length;
+  } catch { /* jedwali halipo */ }
+
+  // Malipo yaliyoanzishwa lakini hayajakamilika zaidi ya saa moja —
+  // hapa ndipo mteja anapolipa lakini mfumo haufunguki.
+  try {
+    const saaMoja = new Date(Date.now() - 3600000).toISOString();
+    const { data } = await supabase.from('payment_transactions')
+      .select('id').eq('status', 'pending').lt('created_at', saaMoja)
+      .gt('created_at', new Date(Date.now() - 3 * 86400000).toISOString());
+    h.malipoYamekwama = (data || []).length;
+  } catch { /* jedwali halipo */ }
+
+  try {
+    const { data } = await supabase.from('sms_logs')
+      .select('id').eq('status', 'failed').gte('created_at', today + 'T00:00:00');
+    h.smsZimeshindwa = (data || []).length;
+  } catch { /* jedwali halipo */ }
+
+  // Salio la Beem: likiisha, risiti na arifa zote zinakufa kimya kimya
+  try {
+    const r = await fetch(`${baseUrl}/api/sms-balance`);
+    const d = await r.json().catch(() => ({}));
+    const s = d?.balance ?? d?.credit_balance ?? d?.data?.credit_balance;
+    if (s != null && !isNaN(Number(s))) h.salioSms = Number(s);
+  } catch { /* si lazima */ }
+
+  return h;
+}
+
+export async function arifaZaKazi(supabase, baseUrl, cfg, biashara, today) {
+  const out = { afya: 0, wasiolipa: 0, skipped: 0, failed: 0 };
+  if (cfg.arifa_kazi_enabled === 'false') return { ...out, disabled: true };
+
+  // Wapokeaji ni wafanyakazi walioko kwenye `users`. Cheo chao
+  // ndicho kinachoamua arifa — hakuna orodha nyingine ya kutunza.
+  let watu = [];
+  try {
+    const { data, error } = await supabase.from('users').select('*');
+    if (error) return { ...out, hakuna_watu: true };
+    watu = data || [];
+  } catch { return { ...out, hakuna_watu: true }; }
+  if (!watu.length) return { ...out, hakuna_watu: true };
+
+  const wasio = orodhaYaWasiolipa(biashara || []);
+
+  // ---- 1. Afya ya mfumo (msimamizi) ----
+  if (cfg.arifa_afya_enabled !== 'false') {
+    const wapokeaji = wapokeajiWa(watu, 'afya');
+    if (wapokeaji.length) {
+      const h = await hesabuAfya(supabase, baseUrl, biashara, wasio.length, today);
+      const ujumbe = smsAfya(h);
+      for (const m of wapokeaji) {
+        if (await tayariImetumwa(supabase, 'afya', m.phone, null, today)) { out.skipped++; continue; }
+        const r = await sendSMS(baseUrl, m.phone, ujumbe);
+        if (r.ok) { out.afya++; await andikaArifa(supabase, 'afya', m.phone, null, ujumbe); }
+        else out.failed++;
+        await new Promise(x => setTimeout(x, 250));
+      }
+    }
+  }
+
+  // ---- 2. Wateja wasiolipa (masoko na wakala) ----
+  if (cfg.arifa_wasiolipa_enabled !== 'false') {
+    for (const m of wapokeajiWa(watu, 'wasiolipa')) {
+      // Wakala anaona wateja WAKE pekee. Bila promo code, hakuna.
+      const wangu = watejaWake(m, wasio);
+      const ujumbe = smsWasiolipa({ idadi: wangu.length, orodha: wangu });
+      if (!ujumbe) continue;   // hakuna wa kufuatilia — hakuna SMS ya bure
+      if (await tayariImetumwa(supabase, 'wasiolipa', m.phone, null, today)) { out.skipped++; continue; }
+      const r = await sendSMS(baseUrl, m.phone, ujumbe);
+      if (r.ok) { out.wasiolipa++; await andikaArifa(supabase, 'wasiolipa', m.phone, null, ujumbe); }
+      else out.failed++;
+      await new Promise(x => setTimeout(x, 250));
+    }
+  }
+
+  return out;
 }
 
 export default async function handler(req, res) {
@@ -69,12 +238,23 @@ export default async function handler(req, res) {
     };
 
     const footer = cfg.sms_footer || '';
-    // Chukua biashara zote zenye simu
-    const { data: businesses, error } = await supabase
-      .from('businesses')
-      .select('id, name, phone, token_active, token_expiry, trial_end, is_suspended');
-
-    if (error) throw error;
+    // Chukua biashara ZOTE zenye simu.
+    //
+    // Kwa kurasa kwa makusudi: PostgREST inarudisha safu 1000
+    // pekee bila kosa. Bila hii, duka la 1001 na kuendelea
+    // halingepata ukumbusho KAMWE, na hakuna angejua.
+    const businesses = [];
+    for (let anza = 0; ; anza += 1000) {
+      const { data, error } = await supabase
+        .from('businesses')
+        .select('id, name, phone, token_active, token_expiry, trial_end, is_suspended, promo_code')
+        .order('id', { ascending: true })
+        .range(anza, anza + 999);
+      if (error) throw error;
+      const safu = data || [];
+      businesses.push(...safu);
+      if (safu.length < 1000 || anza > 100000) break;
+    }
 
     for (const biz of businesses || []) {
       if (!biz.phone || !biz.phone.trim()) continue;
@@ -138,8 +318,27 @@ export default async function handler(req, res) {
       await new Promise(res => setTimeout(res, 300));
     }
 
-    console.log('[CRON reminders]', JSON.stringify(results));
-    return res.status(200).json({ success: true, ...results });
+    // Arifa za wafanyakazi. Zinaendeshwa baada ya za wateja ili
+    // tatizo lolote hapa lisizuie ukumbusho wa mteja kutoka.
+    let kazi = null;
+    try {
+      kazi = await arifaZaKazi(supabase, baseUrl, cfg, businesses || [], today);
+    } catch (e) {
+      console.warn('[CRON arifa za kazi]', e.message);
+      kazi = { error: e.message };
+    }
+
+    // Ukumbusho wa madeni ya wafanyakazi — SMS moja kwa mtu
+    let madeni = null;
+    try {
+      madeni = await ukumbushoWaMadeni(supabase, baseUrl, today);
+    } catch (e) {
+      console.warn('[CRON madeni]', e.message);
+      madeni = { error: e.message };
+    }
+
+    console.log('[CRON reminders]', JSON.stringify({ ...results, kazi, madeni }));
+    return res.status(200).json({ success: true, ...results, kazi, madeni });
 
   } catch (err) {
     console.error('[CRON reminders] Error:', err.message);

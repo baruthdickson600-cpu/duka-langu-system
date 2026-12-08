@@ -1,4 +1,6 @@
 import {saveStockSnapshot} from './utils/offlineDB';
+import {minPlanFor} from './config/plans';
+import {useNameLookup,NameHint} from './components/PhoneNameInput';
 import React,{useState,useEffect} from 'react';
 import {useApp} from './context/AppContext';
 import {IC,Modal,NotifPopup,Btn,Badge,OnlineStatus} from './components/UI';
@@ -9,7 +11,7 @@ import AuthPage from './pages/AuthPage';
 import LandingPage from './pages/LandingPage';
 import LockedPage from './pages/LockedPage';
 import {AdminDashboard,StoresPage,TokensPage,PromoPage,SettingsPage,BroadcastPage,SecurityPage,BackupPage,TicketsPage,PaymentsPage,PartnersPage,ActivityFeedPage,SystemUsagePage,EmailTemplatesPage,AdminReportsPage,InfoRequestsPage,ReferralManagementPage,SupervisorVisitsAdminPage,SupervisorTargetsPage} from './pages/admin/AdminPages';
-import {OfficeDash,SalesPage,ProductsPage,ReportsPage,ExpensesPage,EmployeesPage,CustomersPage,NotifsPage,BranchesPage,ReturnsPage,SupportPage,GoalsPage,InvoicePage,ReferralPage,ProductAnalyticsPage,EmployeeReportsPage} from './pages/office/OfficePages';
+import {OfficeDash,SalesPage,ProductsPage,ReportsPage,ExpensesPage,EmployeesPage,CustomersPage,NotifsPage,BranchesPage,ReturnsPage,GoalsPage,ProductAnalyticsPage,EmployeeReportsPage,EmployeeDash,ProductProfitPage} from './pages/office/OfficePages';
 import OrdersPage from './pages/office/OrdersPage';
 import PurchasesPage from './pages/office/PurchasesPage';
 import AnimatedLogo from './components/AnimatedLogo';
@@ -19,9 +21,44 @@ import SMSCenterPage from './pages/admin/SMSCenter';
 import CommsCenterPage from './pages/admin/CommsCenter';
 import AccountCleanupPage from './pages/admin/AccountCleanup';
 import RevenuePage from './pages/admin/RevenuePage';
+import WafanyakaziPage from './pages/admin/WafanyakaziPage';
+import WatejaWotePage from './pages/supervisor/WatejaWotePage';
+import WasifuPage from './pages/shared/WasifuPage';
+import MadeniYanguPage from './pages/shared/MadeniYanguPage';
 import {MarketingDash,MktAgentsPage,PipelinePage,MktReportsPage,MktBroadcastPage,CampaignPage,FollowupPage,TestimonialsPage,MessagingPage,EmailCampaignPage,DemoPage} from './pages/marketing/MarketingPages';
-import {AgentDashboard,AgentRegisterPage,AgentCustomersPage,AgentTiersPage,SupervisorVisitsPage} from './pages/supervisor/AgentPages';
-import {AccountantDashboard,AccBudgetPage,AccPayrollPage,AccDebtsPage,AccAuditPage,AccPaymentsPage,AccExpensesPage,AccRevenuePage,AccCustomersPage,AccReportsPage} from './pages/accountant/AccountantPages';
+import {AgentDashboard,AgentRegisterPage,AgentCustomersPage,AgentTiersPage,SupervisorVisitsPage,AgentToolsPage} from './pages/supervisor/AgentPages';
+import {AccountantDashboard,AccBudgetPage,AccPayrollPage,AccDebtsPage,AccAuditPage,AccPaymentsPage,AccExpensesPage,AccRevenuePage,AccCustomersPage,AccReportsPage,AccPayoutPage} from './pages/accountant/AccountantPages';
+import MishaharaPage from './pages/accountant/MishaharaPage';
+import FedhaPage from './pages/accountant/FedhaPage';
+import PayoutApprovals from './pages/shared/PayoutApprovals';
+import SmsBundlePage from './pages/office/SmsBundlePage';
+import {WakalaDash,WakalaRecordPage,WakalaClosePage,WakalaReportPage,WakalaLinesPage,WakalaGharamaPage} from './pages/office/WakalaPages';
+import {wakalaAccess,shellMode,doesWakala,ainaYa,AINA,beiYaUwakala,fmtBei} from './utils/wakala';
+import RisitiPage,{nambaKutokaUrl} from './pages/RisitiPage';
+import TiketiPage from './pages/shared/TiketiPage';
+
+// Ukurasa wa risiti ni wa HADHARA: dukalangu.com/r/DL-2026-000418
+// Mwenye namba anaithibitisha bila kuingia mfumoni — ndiyo maana
+// ya risiti. Tunaisoma mara moja, URL haibadiliki bila kupakia upya.
+const RISITI_NO=nambaKutokaUrl(window.location.href);
+
+// ===== HUDUMA YA UWAKALA =====
+// Menyu hizi zinaongezwa PALE PEKEE admin akiwasha huduma kwa duka
+// hilo (businesses.wakala_enabled). Zikiwa zimezimwa, mfumo ni ule
+// ule wa zamani — hakuna kipengele kipya kinachoonekana.
+const WAKALA_MENU_OFFICE=[
+  {id:'wakala',icon:IC.dollar,label:'📊 Uwakala'},
+  {id:'wakala_rekodi',icon:IC.plus,label:'📲 Rekodi Muamala'},
+  {id:'wakala_funga',icon:IC.lock,label:'🔒 Funga Siku'},
+  {id:'wakala_gharama',icon:IC.money||IC.dollar,label:'💸 Gharama za Uwakala'},
+  {id:'wakala_ripoti',icon:IC.file,label:'🧾 Ripoti ya Uwakala'},
+  {id:'wakala_laini',icon:IC.gear,label:'⚙️ Laini za Float'},
+];
+const WAKALA_MENU_EMP=[
+  {id:'wakala_rekodi',icon:IC.plus,label:'📲 Uwakala'},
+  {id:'wakala_gharama',icon:IC.money||IC.dollar,label:'💸 Gharama'},
+  {id:'wakala_funga',icon:IC.lock,label:'🔒 Funga Siku'},
+];
 
 const MENUS={
   admin:[
@@ -29,6 +66,7 @@ const MENUS={
     {group:'biashara',label:'🏢 Biashara',icon:IC.store,items:[
       {id:'stores',icon:IC.store,label:'Maduka'},
       {id:'payments',icon:IC.dollar,label:'Malipo'},
+      {id:'payout_approvals',icon:IC.shield,label:'✅ Idhini ya Kutoa Pesa'},
       {id:'info_requests',icon:IC.file,label:'Ombi za Mabadiliko'},
     ]},
     {group:'masoko',label:'📣 Masoko',icon:IC.send,items:[
@@ -41,7 +79,6 @@ const MENUS={
       {id:'comms_center',icon:IC.send,label:'💬 Kituo cha Mawasiliano'},
       {id:'messaging',icon:IC.send,label:'Ujumbe'},
       {id:'templates',icon:IC.file,label:'Email Templates'},
-      {id:'tickets',icon:IC.bell,label:'Tickets'},
       {id:'faq',icon:IC.file,label:'❓ Maswali (FAQ)'},
     ]},
     {group:'ripoti',label:'📊 Ripoti & Uchambuzi',icon:IC.chart,items:[
@@ -51,6 +88,7 @@ const MENUS={
       {id:'activity',icon:IC.clock,label:'Activity'},
     ]},
     {group:'mfumo',label:'⚙️ Mfumo',icon:IC.gear,items:[
+      {id:'wafanyakazi',icon:IC.people,label:'👤 Wafanyakazi'},
       {id:'tokens',icon:IC.key,label:'🔑 Tokens'},
       {id:'security',icon:IC.shield,label:'Security'},
       {id:'backup',icon:IC.dl,label:'💾 Backup'},
@@ -61,22 +99,26 @@ const MENUS={
   accountant:[
     {id:'dashboard',icon:IC.home,label:'Dashboard'},
     {id:'payments',icon:IC.dollar,label:'Malipo'},
-    {id:'revenue',icon:IC.chart,label:'💰 Mapato'},
-    {id:'tokens',icon:IC.key,label:'🔑 Tokens'},
-    {id:'budget',icon:IC.chart,label:'Bajeti'},
-    {id:'expenses',icon:IC.file,label:'Matumizi'},
-    {id:'payroll',icon:IC.people,label:'Payroll'},
+    // Bajeti, Matumizi, Mishahara na Kutoa Pesa sasa zipo ndani
+    // ya "Fedha" kama vichupo. Zilikuwa kurasa tano tofauti kwa
+    // kazi moja, na mhasibu alilazimika kuruka kati yake.
+    {id:'expenses',icon:IC.dollar,label:'💰 Fedha'},
     {id:'debts',icon:IC.warn,label:'Madeni'},
-    {id:'revenue',icon:IC.dollar,label:'Chaneli'},
+    // Zilikuwa mbili zenye id moja ('revenue') — zote zilijionyesha
+    // kama zilizochaguliwa kwa wakati mmoja. Imebaki moja.
+    {id:'revenue',icon:IC.chart,label:'Chaneli'},
     {id:'customers',icon:IC.store,label:'Wateja'},
     {id:'reports',icon:IC.file,label:'Ripoti'},
     {id:'audit',icon:IC.shield,label:'Audit'},
     {id:'notifications',icon:IC.bell,label:'Arifa'},
+    {id:'wasifu',icon:IC.people,label:'👤 Wasifu Wangu'},
+    {id:'madeni',icon:IC.wallet,label:'💳 Deni Langu'},
   ],
   marketing:[
     {id:'dashboard',icon:IC.home,label:'Dashboard'},
     {id:'pipeline',icon:IC.store,label:'Wateja'},
     {id:'supervisors',icon:IC.users,label:'Mawakala'},
+    {id:'payout_approvals',icon:IC.shield,label:'✅ Idhini ya Kutoa Pesa'},
     {id:'campaigns',icon:IC.gift,label:'Kampeni'},
     {id:'followups',icon:IC.clock,label:'Follow-up'},
     {id:'messaging',icon:IC.send,label:'Ujumbe'},
@@ -86,42 +128,62 @@ const MENUS={
     {id:'demo',icon:IC.key,label:'Demo'},
     {id:'broadcast',icon:IC.bell,label:'Broadcast'},
     {id:'notifications',icon:IC.bell,label:'Arifa'},
+    {id:'wasifu',icon:IC.people,label:'👤 Wasifu Wangu'},
+    {id:'madeni',icon:IC.wallet,label:'💳 Deni Langu'},
   ],
   office:[
     {id:'dashboard',icon:IC.home,label:'Dashboard'},
     {id:'products',icon:IC.box,label:'Bidhaa'},
     {id:'purchases',icon:IC.cart,label:'🛒 Manunuzi'},
     {id:'analytics',icon:IC.chart,label:'📊 Uchambuzi'},
+    {id:'product_profit',icon:IC.chart,label:'💹 Faida kwa Bidhaa'},
     {id:'sales',icon:IC.cart,label:'Mauzo'},
     {id:'orders',icon:IC.file,label:'📋 Oda'},
     {id:'returns',icon:IC.refresh,label:'Rudisha'},
     {id:'reports',icon:IC.chart,label:'Ripoti'},
     {id:'goals',icon:IC.chart,label:'Malengo'},
-    {id:'invoices',icon:IC.file,label:'Ankara'},
     {id:'expenses',icon:IC.wallet,label:'Matumizi'},
     {id:'employees',icon:IC.users,label:'Wafanyakazi'},
     {id:'customers',icon:IC.people,label:'Wateja'},
-    {id:'referral',icon:IC.gift,label:'🎁 Karibisha Rafiki'},
-    {id:'support',icon:IC.send,label:'Msaada'},
+    {id:'sms',icon:IC.send,label:'📨 Bando la SMS'},
     {id:'notifications',icon:IC.bell,label:'Arifa'},
   ],
+  // MUUZAJI — menyu ya kuuza tu. Hakuna faida, stock value wala ripoti
+  // za biashara; anaona kazi yake ya siku.
   employee:[
-    {id:'dashboard',icon:IC.home,label:'Dashboard'},
-    {id:'sales',icon:IC.cart,label:'Mauzo'},
+    {id:'dashboard',icon:IC.home,label:'Kazi Yangu Leo'},
+    {id:'sales',icon:IC.cart,label:'🛒 Uza'},
     {id:'orders',icon:IC.file,label:'📋 Oda'},
-    {id:'emp_reports',icon:IC.chart,label:'📦 Bidhaa Zilizouzwa'},
-    {id:'expenses',icon:IC.wallet,label:'Matumizi'},
+    {id:'emp_reports',icon:IC.chart,label:'📦 Nilizouza Leo'},
     {id:'customers',icon:IC.people,label:'Wateja'},
-    {id:'support',icon:IC.send,label:'Msaada'},
+    {id:'expenses',icon:IC.wallet,label:'Matumizi'},
     {id:'notifications',icon:IC.bell,label:'Arifa'},
   ],
-  supervisor:[
+  // WAKALA — anafanya kazi kwa promo code yake: analeta wateja,
+  // anawafuatilia, analipwa kamisheni.
+  agent:[
     {id:'dashboard',icon:IC.home,label:'Dashboard'},
     {id:'register',icon:IC.plus,label:'Sajili Mteja'},
     {id:'mycustomers',icon:IC.store,label:'Wateja Wangu'},
     {id:'visits',icon:IC.file,label:'📋 Ufuatiliaji'},
+    {id:'tools',icon:IC.file,label:'🧰 Zana & Ripoti'},
     {id:'tiers',icon:IC.chart,label:'Madaraja'},
     {id:'notifications',icon:IC.bell,label:'Arifa'},
+    {id:'wasifu',icon:IC.people,label:'👤 Wasifu Wangu'},
+    {id:'madeni',icon:IC.wallet,label:'💳 Deni Langu'},
+  ],
+  // SUPERVISOR — HANA promo code. Kazi yake ni kusimamia wateja
+  // WOTE na kazi ya mawakala, si kuleta wateja wake mwenyewe.
+  // Ndiyo maana hana "Sajili Mteja", "Wateja Wangu" wala "Madaraja" —
+  // vyote hivyo hutegemea promo code.
+  supervisor:[
+    {id:'dashboard',icon:IC.home,label:'Dashboard'},
+    {id:'pipeline',icon:IC.store,label:'👥 Wateja & Ufuatiliaji'},
+    {id:'visits',icon:IC.file,label:'📋 Ufuatiliaji wa Mawakala'},
+    {id:'tools',icon:IC.file,label:'🧰 Zana & Ripoti'},
+    {id:'notifications',icon:IC.bell,label:'Arifa'},
+    {id:'wasifu',icon:IC.people,label:'👤 Wasifu Wangu'},
+    {id:'madeni',icon:IC.wallet,label:'💳 Deni Langu'},
   ],
 };
 
@@ -138,10 +200,10 @@ function ReceiptModal({sale,bizName,footer,onClose}){
         <thead><tr style={{borderBottom:'1px solid #ddd'}}><th style={{textAlign:'left',padding:'4px 0'}}>Bidhaa</th><th style={{textAlign:'center'}}>Qty</th><th style={{textAlign:'right'}}>Jumla</th></tr></thead>
         <tbody>{sale.items?.map((i,k)=><tr key={k} style={{borderBottom:'1px dotted #eee'}}><td style={{padding:'4px 0'}}>{i.name}</td><td style={{textAlign:'center'}}>{i.qty}</td><td style={{textAlign:'right'}}>{(i.qty*i.price).toLocaleString()}</td></tr>)}</tbody>
       </table>
-      {sale.discount>0&&<div style={{display:'flex',justifyContent:'space-between',fontSize:13,color:'#F59E0B',marginTop:8}}><span>Punguzo:</span><span>-TZS {sale.discount?.toLocaleString()}</span></div>}
+      {sale.discount>0&&<div style={{display:'flex',justifyContent:'space-between',fontSize:13,color:'#F2B705',marginTop:8}}><span>Punguzo:</span><span>-TZS {sale.discount?.toLocaleString()}</span></div>}
       <div style={{borderTop:'2px dashed #ccc',marginTop:8,paddingTop:8,display:'flex',justifyContent:'space-between',fontWeight:700,fontSize:16}}><span>JUMLA:</span><span>TZS {sale.total?.toLocaleString()}</span></div>
-      <div style={{marginTop:4,fontSize:12,color:'#64748B'}}>Malipo: <Badge color="#3B82F6">{sale.payment_method}</Badge></div>
-      {sale.customer_name&&<div style={{fontSize:12,color:'#64748B'}}>Mteja: {sale.customer_name}</div>}
+      <div style={{marginTop:4,fontSize:12,color:'#5C6A62'}}>Malipo: <Badge color="#3B82F6">{sale.payment_method}</Badge></div>
+      {sale.customer_name&&<div style={{fontSize:12,color:'#5C6A62'}}>Mteja: {sale.customer_name}</div>}
       <div style={{textAlign:'center',marginTop:16,fontSize:11,color:'#999'}}>{footer||'Asante kwa kununua! Karibu tena'}</div>
     </div>
     <div style={{display:'flex',gap:8,marginTop:16,flexWrap:'wrap'}}>
@@ -153,7 +215,7 @@ function ReceiptModal({sale,bizName,footer,onClose}){
 }
 
 export default function App(){
-  const{user,restoring,needsOnboarding,completeGoogleSignup,cancelOnboarding,login,signup,forgotPassword,biz,isExpired,daysLeft,logout,notifications,popups,setPopups,online,currency,setCurrency,settings,getBranches,activeBranch,setActiveBranch,canUseBranches,isEmployeeLocked,pendingPayments,unreadMsgs,pendingSyncCount,triggerSync,products,supabase,updateUserProfile,currentPlan,isPremium,isEnterprise,canUseFeature,PLANS}=useApp();
+  const{user,restoring,needsOnboarding,completeGoogleSignup,cancelOnboarding,login,signup,forgotPassword,biz,isExpired,daysLeft,logout,notifications,popups,setPopups,online,currency,setCurrency,settings,getBranches,activeBranch,setActiveBranch,canUseBranches,isEmployeeLocked,pendingPayments,unreadMsgs,pendingSyncCount,triggerSync,failedSyncCount,retryFailedSales,getStuckSales,stockIssueCount,clearStockIssues,products,supabase,updateUserProfile,currentPlan,isPremium,isEnterprise,canUseFeature,PLANS}=useApp();
   React.useEffect(()=>{
     if(products?.length)saveStockSnapshot(products).catch(()=>{});
   },[products]);
@@ -180,6 +242,15 @@ export default function App(){
     };
   },[]);
   const[profileOpen,setProfileOpen]=useState(false);
+  const[recoverOpen,setRecoverOpen]=useState(false);
+  const[recover,setRecover]=useState([]);
+  const[recovering,setRecovering]=useState(false);
+  // ===== DARK / LIGHT MODE =====
+  const[theme,setTheme]=useState(()=>{try{return localStorage.getItem('dl-theme')||'light'}catch{return'light'}});
+  useEffect(()=>{
+    try{document.documentElement.setAttribute('data-theme',theme);localStorage.setItem('dl-theme',theme);}catch{}
+  },[theme]);
+  const toggleTheme=()=>setTheme(t=>t==='dark'?'light':'dark');
   const[page,setPage]=useState(()=>{
     // Support PWA shortcuts via ?page=sales etc.
     const url=new URL(window.location.href);
@@ -212,9 +283,13 @@ export default function App(){
   // If user is logged in, skip landing
   if(user&&showLanding)setShowLanding(false);
 
+  // Risiti ya hadhara — kabla ya kila kitu kingine, hata kabla ya
+  // kurudisha session. Mteja aliyepokea SMS hahitaji akaunti.
+  if(RISITI_NO)return <RisitiPage no={RISITI_NO}/>;
+
   // Wakati wa kurudisha session (refresh) — onyesha splash ya logo ya DukaLangu
   if(restoring&&!user){
-    return <div style={{minHeight:'100vh',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',background:'linear-gradient(135deg,#F8FAFC,#F0FDF4)',gap:10}}>
+    return <div style={{minHeight:'100vh',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',background:'linear-gradient(135deg,#F6F8F7,#F0FDF4)',gap:10}}>
       <AnimatedLogo size={120} withWordmark={true} loading={true}/>
     </div>;
   }
@@ -233,17 +308,33 @@ export default function App(){
   }
 
   if(!user) return <AuthPage onLogin={login} onSignup={signup} onForgotPassword={forgotPassword}/>;
-  if(user.role!=='admin'&&user.role!=='marketing'&&user.role!=='supervisor'&&user.role!=='agent'&&user.role!=='accountant'&&biz&&isExpired())return <LockedPage/>;
+  // ===== USAJILI: DUKA NA UWAKALA NI VIWILI TOFAUTI =====
+  // Duka 15,000; uwakala peke yake 18,300; vyote 28,000.
+  // Uwakala ukiwa haujawashwa, shellMode inarudisha jibu LILE LILE
+  // la zamani — 'duka' au 'locked'. Hakuna tabia iliyobadilika.
+  const wkAccess=wakalaAccess({enabled:biz?.wakala_enabled,paidUntil:biz?.wakala_paid_until});
+  const shopExpired=user.role!=='admin'&&user.role!=='marketing'&&user.role!=='supervisor'&&user.role!=='agent'&&user.role!=='accountant'&&!!biz&&isExpired();
+  const bizAina=ainaYa(biz);
+  const shell=shellMode({role:user.role,kazi:user.kazi,shopExpired,wakala:wkAccess,aina:bizAina});
+  // Mfanyakazi aliyepewa duka pekee haoni uwakala; aliyepewa uwakala
+  // pekee haoni bidhaa wala mauzo. Mmiliki anaona kila alicholipia.
+  const wkAllowed=(wkAccess.visible||bizAina===AINA.uwakala)&&(user.role!=='employee'||doesWakala(user)||bizAina===AINA.uwakala);
+  if(shell==='locked')return <LockedPage/>;
 
   const role=user.role;
   const roleLabel={'admin':'Admin','marketing':'Marketing','supervisor':'Supervisor','agent':'Supervisor','office':'Ofisi','accountant':'Akaunti'}[role]||role;
-  const roleColor={'admin':'#F59E0B','marketing':'#8B5CF6','supervisor':'#10B981','agent':'#10B981','office':'#3B82F6','accountant':'#EC4899'}[role]||'#94A3B8';
+  const roleColor={'admin':'#F2B705','marketing':'#8B5CF6','supervisor':'#10B981','agent':'#10B981','office':'#3B82F6','accountant':'#EC4899'}[role]||'#9AA5A0';
   // Add branches menu ONLY if canUseBranches
-  const effectiveRole=(role==='agent')?'supervisor':role;
-  let menu=[...MENUS[effectiveRole]||MENUS.employee];
+  let menu=[...MENUS[role]||MENUS.employee];
   if(role==='office'&&canUseBranches){
     const branchItem={id:'branches',icon:IC.store,label:'Matawi'};
     if(!menu.find(m=>m.id==='branches')){menu.splice(1,0,branchItem)}
+  }
+  // Uwakala: menyu inaongezwa tu kama huduma imewashwa kwa duka hili.
+  // Usajili wa duka ukiisha lakini uwakala umelipwa, anaona uwakala PEKEE.
+  if(wkAllowed&&(role==='office'||role==='employee')){
+    const wkMenu=role==='office'?WAKALA_MENU_OFFICE:WAKALA_MENU_EMP;
+    menu=shell==='wakala'?[...wkMenu]:[...menu,...wkMenu];
   }
 
   const unread=notifications.filter(n=>!n.is_read).length;
@@ -254,6 +345,7 @@ export default function App(){
     if(role==='admin'){
       switch(page){
         case'stores':return <StoresPage/>;case'payments':return <PaymentsPage/>;
+        case'payout_approvals':return <PayoutApprovals/>;
         case'promo':return <PromoPage/>;
         case'agent_visits':return <SupervisorVisitsAdminPage/>;
         case'agent_targets':return <SupervisorTargetsPage/>;
@@ -261,7 +353,7 @@ export default function App(){
         case'security':return <SecurityPage/>;
         case'backup':return <BackupPage/>;
         case'settings':return <SettingsPage/>;
-        case'tickets':return <TicketsPage/>;case'partners':return <PartnersPage/>;
+        case'tickets':return <TiketiPage/>;case'partners':return <PartnersPage/>;
         case'info_requests':return <InfoRequestsPage/>;
         case'referrals':return <ReferralManagementPage/>;
         case'activity':return <ActivityFeedPage/>;case'usage':return <SystemUsagePage/>;
@@ -272,69 +364,118 @@ export default function App(){
         case'comms_center':return <CommsCenterPage/>;
         case'cleanup':return <AccountCleanupPage/>;
         case'revenue':return <RevenuePage/>;
-        default:return <AdminDashboard/>;
+        case'wafanyakazi':return <WafanyakaziPage/>;
+        case'wasifu':return <WasifuPage/>;
+        case'madeni':return <MadeniYanguPage/>;
+        default:return <AdminDashboard onNav={setPage}/>;
       }
     }
     if(role==='marketing'){
       switch(page){
+        case'tickets':return <TiketiPage/>;
         case'pipeline':return <PipelinePage/>;case'supervisors':return <MktAgentsPage/>;
+        case'payout_approvals':return <PayoutApprovals/>;
         case'campaigns':return <CampaignPage/>;case'followups':return <FollowupPage/>;
         case'messaging':return <MessagingPage/>;case'testimonials':return <TestimonialsPage/>;
         case'emailcamp':return <EmailCampaignPage/>;case'demo':return <DemoPage/>;
         case'reports':return <MktReportsPage/>;case'broadcast':return <MktBroadcastPage/>;
         case'notifications':return <NotifsPage/>;
-        default:return <MarketingDash/>;
+        case'wasifu':return <WasifuPage/>;
+        case'madeni':return <MadeniYanguPage/>;
+        default:return <MarketingDash onNav={setPage}/>;
       }
     }
     if(role==='accountant'){
       switch(page){
         case'payments':return <AccPaymentsPage/>;
+        case'payout':return <AccPayoutPage/>;
         case'tokens':return <TokensPage/>;
         case'budget':return <AccBudgetPage/>;
-        case'expenses':return <AccExpensesPage/>;
-        case'payroll':return <AccPayrollPage/>;
+        case'expenses':return <FedhaPage/>;
+        case'payroll':return <MishaharaPage/>;
         case'debts':return <AccDebtsPage/>;
         case'revenue':return <RevenuePage/>;
         case'customers':return <AccCustomersPage/>;
         case'reports':return <AccReportsPage/>;
         case'audit':return <AccAuditPage/>;
         case'notifications':return <NotifsPage/>;
-        default:return <AccountantDashboard/>;
+        case'wasifu':return <WasifuPage/>;
+        case'madeni':return <MadeniYanguPage/>;
+        default:return <AccountantDashboard onNav={setPage}/>;
       }
     }
-    if((role==='supervisor'||role==='agent')){
+    // SUPERVISOR — anasimamia wateja wote. Hana kurasa za promo code
+    // (kusajili, wateja wake, madaraja) kwa sababu hana code.
+    if(role==='supervisor'){
       switch(page){
+        case'tickets':return <TiketiPage/>;
+        case'pipeline':return <WatejaWotePage/>;
+        case'visits':return <SupervisorVisitsPage/>;
+        case'tools':return <AgentToolsPage/>;
+        case'notifications':return <NotifsPage/>;
+        case'wasifu':return <WasifuPage/>;
+        case'madeni':return <MadeniYanguPage/>;
+        default:return <AgentDashboard onNav={setPage}/>;
+      }
+    }
+    if(role==='agent'){
+      switch(page){
+        case'tickets':return <TiketiPage/>;
         case'register':return <AgentRegisterPage/>;
         case'mycustomers':return <AgentCustomersPage/>;
         case'visits':return <SupervisorVisitsPage/>;
+        case'tools':return <AgentToolsPage/>;
         case'tiers':return <AgentTiersPage/>;
         case'notifications':return <NotifsPage/>;
-        default:return <AgentDashboard/>;
+        case'wasifu':return <WasifuPage/>;
+        case'madeni':return <MadeniYanguPage/>;
+        default:return <AgentDashboard onNav={setPage}/>;
       }
     }
+    // ===== UWAKALA =====
+    // Usajili wa duka ukiisha lakini uwakala umelipwa, kurasa za duka
+    // zinafungwa na uwakala pekee unafanya kazi.
+    if(wkAllowed){
+      switch(page){
+        case'wakala':return role==='office'?<WakalaDash/>:<WakalaRecordPage/>;
+        case'wakala_rekodi':return <WakalaRecordPage/>;
+        case'wakala_funga':return <WakalaClosePage/>;
+        case'wakala_gharama':return <WakalaGharamaPage/>;
+        case'wakala_ripoti':return role==='office'?<WakalaReportPage/>:null;
+        case'wakala_laini':return role==='office'?<WakalaLinesPage/>:null;
+        default:break;
+      }
+    }
+    if(shell==='wakala'){
+      // Duka limefungwa — hakuna ukurasa wa duka unaofunguka
+      if(page==='notifications')return <NotifsPage/>;
+      return role==='office'?<WakalaDash/>:<WakalaRecordPage/>;
+    }
+
     switch(page){
       case'branches':return canUseBranches&&role==='office'?<BranchesPage/>:null;
       case'products':return role==='office'?<ProductsPage/>:null;
       case'sales':return <SalesPage onDone={setReceipt}/>;
       case'orders':return <OrdersPage/>;
-      case'purchases':return <PurchasesPage/>;
+      case'purchases':return role==='office'?<PurchasesPage/>:null;   // bei za kununua
       case'returns':return role==='office'?<ReturnsPage/>:null;
       case'reports':return role==='office'?<ReportsPage onReceipt={setReceipt}/>:null;
       case'emp_reports':return role==='employee'?<EmployeeReportsPage/>:null;
-      case'goals':return <GoalsPage/>;
-      case'invoices':return <InvoicePage/>;
+      case'goals':return role==='office'?<GoalsPage/>:null;
       case'expenses':return <ExpensesPage/>;
       case'employees':return role==='office'?<EmployeesPage/>:null;
       case'customers':return <CustomersPage/>;
-      case'analytics':return <ProductAnalyticsPage/>;
-      case'referral':return <ReferralPage/>;
-      case'support':return <SupportPage/>;
+      case'sms':return role==='office'?<SmsBundlePage/>:null;   // kununua bando ni la mwenye duka
+      case'analytics':return role==='office'?<ProductAnalyticsPage/>:null;
+      case'product_profit':return role==='office'?<ProductProfitPage/>:null;
       case'notifications':return <NotifsPage/>;
-      default:return <OfficeDash onReceipt={setReceipt}/>;
+      default:return role==='employee'
+        ?<EmployeeDash onReceipt={setReceipt} onNav={setPage}/>
+        :<OfficeDash onReceipt={setReceipt} onNav={setPage}/>;
     }
   };
 
-  return <div style={{display:'flex',minHeight:'100vh',background:'#F1F5F9',fontFamily:"'Inter',system-ui,sans-serif"}}>
+  return <div style={{display:'flex',minHeight:'100vh',background:'#F6F8F7',fontFamily:"'Inter',system-ui,sans-serif"}}>
     <NotifPopup items={popups} onDismiss={id=>setPopups(p=>p.filter(n=>n.id!==id))} onClear={()=>setPopups([])}/>
     {receipt&&<ThermalReceipt sale={receipt} onClose={()=>setReceipt(null)}/>}
     <PWAInstallPrompt/>
@@ -342,10 +483,15 @@ export default function App(){
     {sidebar&&<div style={{position:'fixed',inset:0,background:'rgba(0,0,0,.4)',zIndex:5000}} onClick={()=>setSidebar(false)}/>}
 
     {/* Sidebar */}
-    <div className={`sidebar ${sidebar?'open':''}`} style={{width:240,background:'linear-gradient(180deg,#0B7A3B 0%,#065F2E 100%)',color:'#fff',display:'flex',flexDirection:'column',position:'fixed',left:0,top:0,bottom:0,zIndex:5001,transition:'transform .3s'}}>
+    <div className={`sidebar ${sidebar?'open':''}`} style={{width:240,background:'linear-gradient(180deg,#0A6E47 0%,#0A6E47 100%)',color:'#fff',display:'flex',flexDirection:'column',position:'fixed',left:0,top:0,bottom:0,zIndex:5001,transition:'transform .3s'}}>
       <div style={{padding:'16px 14px',borderBottom:'1px solid rgba(255,255,255,.15)'}}>
         <div style={{display:'flex',alignItems:'center',gap:8}}>
-          <img src="/logo-white.png" alt="Logo" style={{width:36,height:36,objectFit:'contain'}}/>
+          {/* Kofia inaonekana tu <body> ikiwa .sikukuu — swichi ileile
+              ya taa, kwenye Mipangilio. CSS yake iko index.html. */}
+          <span className="kofia-mzazi" style={{width:36,height:36,flexShrink:0}}>
+            <span className="kofia"></span>
+            <img src="/logo-white.png" alt="Logo" style={{width:36,height:36,objectFit:'contain'}}/>
+          </span>
           <div><div style={{fontSize:15,fontWeight:800}}>Duka Langu</div><div style={{fontSize:9,opacity:.7}}>Together for the better</div></div>
         </div>
         <div style={{marginTop:6}}><OnlineStatus isOnline={online}/></div>
@@ -355,8 +501,8 @@ export default function App(){
       {role==='office'&&canUseBranches&&myBranches.length>0&&<div style={{padding:'10px',borderBottom:'1px solid rgba(255,255,255,.1)',background:'rgba(0,0,0,.1)'}}>
         <div style={{fontSize:9,color:'rgba(255,255,255,.5)',fontWeight:700,marginBottom:4,letterSpacing:0.5}}>🏪 TAWI LINALOTUMIKA</div>
         <select value={activeBranch||''} onChange={e=>setActiveBranch(e.target.value||null)} style={{width:'100%',padding:'8px 10px',borderRadius:8,border:'none',background:activeBranch?'rgba(34,197,94,.25)':'rgba(255,255,255,.15)',color:'#fff',fontSize:12,fontWeight:600,outline:'none',cursor:'pointer'}}>
-          <option value="" style={{color:'#1E293B'}}>📊 Matawi Yote (Pamoja)</option>
-          {myBranches.map(b=><option key={b.id} value={b.id} style={{color:'#1E293B'}}>🏪 {b.name}</option>)}
+          <option value="" style={{color:'#17231D'}}>📊 Matawi Yote (Pamoja)</option>
+          {myBranches.map(b=><option key={b.id} value={b.id} style={{color:'#17231D'}}>🏪 {b.name}</option>)}
         </select>
         {activeBranch&&<div style={{fontSize:9,color:'rgba(255,255,255,.6)',marginTop:4}}>Unaona data ya tawi hili pekee</div>}
       </div>}
@@ -381,14 +527,14 @@ export default function App(){
             return <div key={m.group} style={{marginBottom:4}}>
               <button onClick={()=>setOpenGroups(p=>({...p,[m.group]:!groupOpen}))} style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'10px 12px',background:groupOpen?'rgba(255,255,255,.1)':'transparent',border:'none',borderRadius:10,color:'#fff',fontSize:13,fontWeight:700,letterSpacing:0.3,cursor:'pointer',transition:'all 0.2s'}}>
                 <span style={{flex:1,textAlign:'left'}}>{m.label}</span>
-                {grpUnread&&!groupOpen&&<span style={{width:6,height:6,borderRadius:'50%',background:'#EF4444'}}/>}
+                {grpUnread&&!groupOpen&&<span style={{width:6,height:6,borderRadius:'50%',background:'#C2412D'}}/>}
                 <span style={{fontSize:11,opacity:0.7,transition:'transform 0.25s',transform:groupOpen?'rotate(90deg)':'rotate(0deg)',display:'inline-block'}}>▶</span>
               </button>
               {groupOpen&&<div style={{marginLeft:8,paddingLeft:10,borderLeft:'1.5px solid rgba(255,255,255,.15)',marginTop:2,marginBottom:6}}>
                 {m.items.map(item=><button key={item.id} onClick={()=>{setPage(item.id);setSidebar(false)}} style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'8px 12px',background:page===item.id?'rgba(255,255,255,.22)':'transparent',border:'none',borderRadius:8,color:'#fff',fontSize:12.5,fontWeight:page===item.id?700:500,marginBottom:2,cursor:'pointer',transition:'background 0.15s',textAlign:'left'}}>
                   {item.icon}<span style={{flex:1,textAlign:'left'}}>{item.label}</span>
-                  {item.id==='notifications'&&unread>0&&<span style={{background:'#EF4444',fontSize:10,padding:'1px 6px',borderRadius:8,fontWeight:700}}>{unread}</span>}
-                  {item.id==='payments'&&pendingPayments?.length>0&&<span style={{background:'#EF4444',fontSize:10,padding:'1px 6px',borderRadius:8,fontWeight:700,animation:'pulse 2s infinite'}}>{pendingPayments.length}</span>}
+                  {item.id==='notifications'&&unread>0&&<span style={{background:'#C2412D',fontSize:10,padding:'1px 6px',borderRadius:8,fontWeight:700}}>{unread}</span>}
+                  {item.id==='payments'&&pendingPayments?.length>0&&<span style={{background:'#C2412D',fontSize:10,padding:'1px 6px',borderRadius:8,fontWeight:700,animation:'pulse 2s infinite'}}>{pendingPayments.length}</span>}
                   {item.id==='messaging'&&unreadMsgs>0&&<span style={{background:'#3B82F6',fontSize:10,padding:'1px 6px',borderRadius:8,fontWeight:700}}>{unreadMsgs}</span>}
                 </button>)}
               </div>}
@@ -398,20 +544,33 @@ export default function App(){
           // SINGLE item (no group)
           return <button key={m.id} onClick={()=>{setPage(m.id);setSidebar(false)}} style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'9px 12px',background:page===m.id?'rgba(255,255,255,.2)':'transparent',border:'none',borderRadius:10,color:'#fff',fontSize:13,fontWeight:page===m.id?700:500,marginBottom:2,cursor:'pointer',textAlign:'left'}}>
             {m.icon}<span style={{flex:1,textAlign:'left'}}>{m.label}</span>
-            {m.id==='notifications'&&unread>0&&<span style={{background:'#EF4444',fontSize:10,padding:'1px 6px',borderRadius:8,fontWeight:700}}>{unread}</span>}
-            {m.id==='payments'&&pendingPayments?.length>0&&<span style={{background:'#EF4444',fontSize:10,padding:'1px 6px',borderRadius:8,fontWeight:700,animation:'pulse 2s infinite'}}>{pendingPayments.length}</span>}
+            {m.id==='notifications'&&unread>0&&<span style={{background:'#C2412D',fontSize:10,padding:'1px 6px',borderRadius:8,fontWeight:700}}>{unread}</span>}
+            {m.id==='payments'&&pendingPayments?.length>0&&<span style={{background:'#C2412D',fontSize:10,padding:'1px 6px',borderRadius:8,fontWeight:700,animation:'pulse 2s infinite'}}>{pendingPayments.length}</span>}
             {m.id==='messaging'&&unreadMsgs>0&&<span style={{background:'#3B82F6',fontSize:10,padding:'1px 6px',borderRadius:8,fontWeight:700}}>{unreadMsgs}</span>}
           </button>;
         })}
       </div>
 
       <div style={{padding:'10px 10px 14px',borderTop:'1px solid rgba(255,255,255,.15)'}}>
-        {trial!==null&&trial<=10&&<div style={{background:'rgba(255,255,255,.15)',borderRadius:8,padding:'5px 10px',fontSize:11,marginBottom:8,textAlign:'center'}}>⏳ Siku {trial} zimebaki</div>}
+        {/* Akaunti ya uwakala pekee haikuwahi kuwa na duka — isiambiwe
+            kuwa usajili wa duka umeisha. */}
+        {shell==='wakala'
+          ?(bizAina===AINA.uwakala
+            ?(wkAccess.canRecord
+              ?(wkAccess.warn&&<div style={{background:'rgba(242,183,5,.25)',borderRadius:8,padding:'6px 10px',fontSize:10.5,marginBottom:8,textAlign:'center'}}>📲 Zimebaki siku {wkAccess.daysLeft}</div>)
+              :<div style={{background:'rgba(242,183,5,.25)',borderRadius:8,padding:'7px 10px',fontSize:10.5,marginBottom:8,textAlign:'center',lineHeight:1.5}}>
+                 💳 Lipia <b>{fmtBei(beiYaUwakala(bizAina))}</b><br/>ili kufungua huduma.
+               </div>)
+            :<div style={{background:'rgba(242,183,5,.25)',borderRadius:8,padding:'7px 10px',fontSize:10.5,marginBottom:8,textAlign:'center',lineHeight:1.5}}>
+               🔒 Usajili wa <b>duka</b> umeisha.<br/>Uwakala pekee unafanya kazi.
+             </div>)
+          :trial!==null&&trial<=10&&<div style={{background:'rgba(255,255,255,.15)',borderRadius:8,padding:'5px 10px',fontSize:11,marginBottom:8,textAlign:'center'}}>⏳ Siku {trial} zimebaki</div>}
+        {shell!=='wakala'&&wkAllowed&&wkAccess.warn&&<div style={{background:'rgba(242,183,5,.25)',borderRadius:8,padding:'5px 10px',fontSize:10.5,marginBottom:8,textAlign:'center'}}>📲 Uwakala: siku {wkAccess.daysLeft}</div>}
         {/* Profile Card */}
         <button onClick={()=>setProfileOpen(true)} style={{width:'100%',background:'rgba(255,255,255,.08)',border:'1px solid rgba(255,255,255,.15)',borderRadius:12,padding:'10px 10px',cursor:'pointer',display:'flex',alignItems:'center',gap:10,marginBottom:8,transition:'background 0.2s'}} onMouseEnter={e=>e.currentTarget.style.background='rgba(255,255,255,.15)'} onMouseLeave={e=>e.currentTarget.style.background='rgba(255,255,255,.08)'}>
           {user.avatar_url
             ?<img src={user.avatar_url} alt="" style={{width:38,height:38,borderRadius:'50%',objectFit:'cover',border:'2px solid rgba(255,255,255,.3)',flexShrink:0}}/>
-            :<div style={{width:38,height:38,borderRadius:'50%',background:'linear-gradient(135deg,#10B981,#065F2E)',border:'2px solid rgba(255,255,255,.3)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:16,fontWeight:800,color:'#fff',flexShrink:0}}>{(user.name||'U')[0].toUpperCase()}</div>
+            :<div style={{width:38,height:38,borderRadius:'50%',background:'linear-gradient(135deg,#10B981,#0A6E47)',border:'2px solid rgba(255,255,255,.3)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:16,fontWeight:800,color:'#fff',flexShrink:0}}>{(user.name||'U')[0].toUpperCase()}</div>
           }
           <div style={{flex:1,textAlign:'left',overflow:'hidden'}}>
             <div style={{fontSize:12,fontWeight:700,color:'#fff',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{user.name}</div>
@@ -435,22 +594,108 @@ export default function App(){
     <div className="main-content" style={{flex:1,marginLeft:240,minHeight:'100vh'}}>
       <div style={{background:'#fff',padding:'10px 20px',display:'flex',alignItems:'center',justifyContent:'space-between',boxShadow:'0 1px 3px rgba(0,0,0,.05)',position:'sticky',top:0,zIndex:4000}}>
         <div style={{display:'flex',alignItems:'center',gap:12}}>
-          <button className="mobile-btn" onClick={()=>setSidebar(true)} style={{background:'none',border:'none',color:'#1E293B',padding:4}}>{IC.menu}</button>
-          <h2 style={{margin:0,fontSize:16,fontWeight:700,color:'#1E293B'}}>{menu.find(m=>m.id===page)?.label||'Dashboard'}</h2>
-          {activeBranch&&role==='office'&&<Badge color="#0B7A3B">{myBranches.find(b=>b.id===activeBranch)?.name}</Badge>}
+          <button className="mobile-btn" onClick={()=>setSidebar(true)} style={{background:'none',border:'none',color:'#17231D',padding:4}}>{IC.menu}</button>
+          <h2 style={{margin:0,fontSize:16,fontWeight:700,color:'#17231D'}}>{menu.find(m=>m.id===page)?.label||'Dashboard'}</h2>
+          {activeBranch&&role==='office'&&<Badge color="#0A6E47">{myBranches.find(b=>b.id===activeBranch)?.name}</Badge>}
         </div>
         <div style={{display:'flex',alignItems:'center',gap:8}}>
-          {!online&&<Badge color="#F59E0B">📡 Offline</Badge>}
-          {pendingSyncCount>0&&typeof triggerSync==='function'&&<button onClick={()=>triggerSync?.()} title="Bonyeza kusync mauzo" style={{background:'#FEF3C7',border:'1.5px solid #F59E0B',color:'#92400E',padding:'3px 8px',borderRadius:8,fontSize:11,fontWeight:700,cursor:'pointer',display:'flex',alignItems:'center',gap:4}}>
+          {!online&&<Badge color="#F2B705">📡 Offline</Badge>}
+          {pendingSyncCount>0&&typeof triggerSync==='function'&&<button onClick={()=>triggerSync?.()} title="Bonyeza kusync mauzo" style={{background:'#FEF3C7',border:'1.5px solid #F2B705',color:'#92400E',padding:'3px 8px',borderRadius:8,fontSize:11,fontWeight:700,cursor:'pointer',display:'flex',alignItems:'center',gap:4}}>
             ⏳ {pendingSyncCount} pending
           </button>}
-          {role!=='admin'&&<button onClick={()=>setPage('notifications')} style={{position:'relative',background:'none',border:'none',color:'#64748B',padding:4}}>
-            {IC.bell}{unread>0&&<span style={{position:'absolute',top:-4,right:-4,background:'#EF4444',color:'#fff',fontSize:10,fontWeight:700,borderRadius:10,minWidth:18,height:18,display:'flex',alignItems:'center',justifyContent:'center',padding:'0 4px'}}>{unread}</span>}
+          {(failedSyncCount>0||pendingSyncCount>0)&&<button onClick={async()=>{
+            try{setRecover(await getStuckSales?.()||[])}catch(e){setRecover([])}
+            setRecoverOpen(true);
+          }} title="Mauzo yaliyokwama — bonyeza kuyaona na kuyarudisha"
+            style={{background:'#FBECE9',border:'1.5px solid #C2412D',color:'#C2412D',padding:'3px 8px',borderRadius:8,fontSize:11,fontWeight:800,cursor:'pointer',display:'flex',alignItems:'center',gap:4}}>
+            ⚠️ {failedSyncCount+pendingSyncCount} hayajaingia
           </button>}
-          <div style={{width:32,height:32,borderRadius:'50%',background:'#0B7A3B',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontSize:13,fontWeight:700}}>{user.name?.[0]?.toUpperCase()}</div>
+          {recoverOpen&&<div onClick={()=>setRecoverOpen(false)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.55)',zIndex:9999,display:'grid',placeItems:'center',padding:16}}>
+            <div onClick={e=>e.stopPropagation()} className="card" style={{maxWidth:560,width:'100%',maxHeight:'85vh',overflowY:'auto',cursor:'default'}}>
+              <h3 style={{fontSize:17,fontWeight:900,color:'#C2412D',margin:'0 0 6px'}}>⚠️ Mauzo Yaliyokwama</h3>
+              <p style={{fontSize:12,color:'#5C6A62',margin:'0 0 14px',lineHeight:1.55}}>
+                Mauzo haya <b>yapo kwenye kifaa hiki</b> lakini hayajafika kwenye mfumo, kwa hiyo hayaonekani kwenye ripoti.
+                Data yake ni kamili. Bonyeza <b>Rudisha</b> ili yaingie.
+              </p>
+              {recover.length===0
+                ? <p style={{fontSize:13,color:'#5C6A62'}}>Hakuna mauzo yaliyokwama kwenye kifaa hiki.</p>
+                : <>
+                  {/* Muhtasari kwa kila siku — kujua haraka siku zipi zina mauzo yaliyokwama */}
+                  {(()=>{
+                    const byDay={};
+                    recover.forEach(r=>{
+                      const k=new Date(r.created_at).toLocaleDateString('sw-TZ',{day:'numeric',month:'short'});
+                      if(!byDay[k])byDay[k]={n:0,t:0};
+                      byDay[k].n++; byDay[k].t+=(+r.total||0);
+                    });
+                    const days=Object.entries(byDay);
+                    if(days.length<2)return null;
+                    return <div style={{marginBottom:12,padding:'10px 12px',borderRadius:10,background:'#FFF8E6',border:'1px solid #F2D98B'}}>
+                      <div style={{fontSize:10.5,fontWeight:800,color:'#92400E',letterSpacing:.5,marginBottom:7}}>KWA SIKU</div>
+                      {days.map(([d,v])=><div key={d} style={{display:'flex',justifyContent:'space-between',fontSize:12,padding:'3px 0'}}>
+                        <span style={{color:'#17231D',fontWeight:600}}>{d}</span>
+                        <span style={{color:'#5C6A62'}}>{v.n} mauzo · <b style={{color:'#92400E'}}>{v.t.toLocaleString()}</b></span>
+                      </div>)}
+                    </div>;
+                  })()}
+                  <div style={{maxHeight:'45vh',overflowY:'auto',display:'flex',flexDirection:'column',gap:7,marginBottom:14}}>
+                    {recover.map((r,i)=>{
+                      const d=new Date(r.created_at);
+                      return <div key={r.offline_id||i} style={{padding:'9px 11px',borderRadius:10,background:'#F6F8F7',display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}>
+                        <div style={{minWidth:0}}>
+                          <div style={{fontSize:12.5,fontWeight:700,color:'#17231D'}}>
+                            {d.toLocaleDateString('sw-TZ',{day:'numeric',month:'short'})} · {d.toLocaleTimeString('sw-TZ',{hour:'2-digit',minute:'2-digit'})}
+                          </div>
+                          <div style={{fontSize:10.5,color:'#5C6A62',marginTop:1}}>
+                            {(r.items||[]).length} bidhaa · {r.customer_name||'Mteja wa kawaida'}
+                            {r.sync_status==='failed'&&<span style={{color:'#C2412D',fontWeight:700}}> · ilikataliwa</span>}
+                          </div>
+                        </div>
+                        <b style={{fontSize:13,color:'#0A6E47',whiteSpace:'nowrap'}}>{(+r.total||0).toLocaleString()}</b>
+                      </div>;
+                    })}
+                  </div>
+                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'10px 13px',borderRadius:10,background:'#E6F2EC',marginBottom:14}}>
+                    <span style={{fontSize:12.5,fontWeight:800,color:'#0A6E47'}}>Jumla ya {recover.length} mauzo</span>
+                    <b style={{fontSize:16,fontWeight:900,color:'#0A6E47'}}>
+                      {recover.reduce((a,r)=>a+(+r.total||0),0).toLocaleString()}
+                    </b>
+                  </div>
+                </>}
+              <div style={{display:'flex',gap:9}}>
+                <button onClick={()=>setRecoverOpen(false)} style={{flex:1,padding:'11px',borderRadius:10,border:'1px solid #D6E2DB',background:'#fff',color:'#5C6A62',fontWeight:700,fontSize:13,cursor:'pointer'}}>Funga</button>
+                {recover.length>0&&<button disabled={recovering} onClick={async()=>{
+                  setRecovering(true);
+                  try{await retryFailedSales?.()}catch(e){}
+                  try{setRecover(await getStuckSales?.()||[])}catch(e){}
+                  setRecovering(false);
+                }} style={{flex:2,padding:'11px',borderRadius:10,border:'none',background:'#0A6E47',color:'#fff',fontWeight:800,fontSize:13,cursor:recovering?'wait':'pointer',opacity:recovering?.7:1}}>
+                  {recovering?'Inatuma...':'↻ Rudisha Mauzo Haya'}
+                </button>}
+              </div>
+              <p style={{fontSize:10.5,color:'#9AA5A0',margin:'11px 0 0',lineHeight:1.5}}>
+                Mauzo yanahifadhiwa kwenye kivinjari cha kifaa kilichouza. Kila muuzaji afungue akaunti yake kwenye kifaa chake ili kurudisha yake.
+              </p>
+            </div>
+          </div>}
+
+          {stockIssueCount>0&&<button onClick={()=>{
+            alert(`⚠️ Stock haijahifadhiwa kwenye database mara ${stockIssueCount}.\n\nMauzo yamerekodiwa lakini idadi ya bidhaa haikupungua. Mwambie msimamizi — database inahitaji kurekebishwa (rls-hatua-1-maandalizi.sql).`);
+            clearStockIssues?.();
+          }} title="Stock haikuhifadhiwa"
+            style={{background:'#FFF8E6',border:'1.5px solid #F2B705',color:'#92400E',padding:'3px 8px',borderRadius:8,fontSize:11,fontWeight:800,cursor:'pointer',display:'flex',alignItems:'center',gap:4}}>
+            📦 stock {stockIssueCount}
+          </button>}
+          <button className="theme-toggle" onClick={toggleTheme} title={theme==='dark'?'Washa mwanga':'Washa giza'} style={{background:'none',border:'none',fontSize:18,padding:4,cursor:'pointer',lineHeight:1}}>
+            {theme==='dark'?'☀️':'🌙'}
+          </button>
+          {role!=='admin'&&<button onClick={()=>setPage('notifications')} style={{position:'relative',background:'none',border:'none',color:'#5C6A62',padding:4}}>
+            {IC.bell}{unread>0&&<span style={{position:'absolute',top:-4,right:-4,background:'#C2412D',color:'#fff',fontSize:10,fontWeight:700,borderRadius:10,minWidth:18,height:18,display:'flex',alignItems:'center',justifyContent:'center',padding:'0 4px'}}>{unread}</span>}
+          </button>}
+          <div style={{width:32,height:32,borderRadius:'50%',background:'#0A6E47',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontSize:13,fontWeight:700}}>{user.name?.[0]?.toUpperCase()}</div>
         </div>
       </div>
-      <div style={{padding:'16px 20px',maxWidth:1200,margin:'0 auto'}}>{renderPage()}</div>
+      <div key={page} className="page-enter" style={{padding:'16px 20px',maxWidth:1200,margin:'0 auto'}}>{renderPage()}</div>
       {/* Ask Me FAQ - office users kwenye dashboard pekee */}
       {role==='office'&&(page==='dashboard'||!page)&&<AskMe/>}
     </div>
@@ -462,6 +707,12 @@ export default function App(){
 // ============================================================
 function ProfileModal({user, updateUserProfile, onClose}){
   const [form, setForm] = React.useState({name: user?.name||'', phone: user?.phone||''});
+  const nameLookup = useNameLookup(form.phone);
+  // Jaza jina likipatikana na sehemu ya jina ikiwa tupu
+  React.useEffect(()=>{
+    if(nameLookup.state==='found'&&!String(form.name||'').trim())
+      setForm(p=>({...p,name:nameLookup.name}));
+  },[nameLookup.state,nameLookup.name]);
   const [preview, setPreview] = React.useState(user?.avatar_url||null);
   const [avatarFile, setAvatarFile] = React.useState(null);
   const [saving, setSaving] = React.useState(false);
@@ -492,7 +743,7 @@ function ProfileModal({user, updateUserProfile, onClose}){
     <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.55)',zIndex:9999,display:'flex',alignItems:'center',justifyContent:'center',padding:16}}>
       <div onClick={e=>e.stopPropagation()} style={{background:'#fff',borderRadius:20,width:'100%',maxWidth:420,overflow:'hidden',boxShadow:'0 25px 60px rgba(0,0,0,.25)'}}>
         {/* Header */}
-        <div style={{background:'linear-gradient(135deg,#0B7A3B,#065F2E)',padding:'24px 20px 60px',textAlign:'center',position:'relative'}}>
+        <div style={{background:'linear-gradient(135deg,#0A6E47,#0A6E47)',padding:'24px 20px 60px',textAlign:'center',position:'relative'}}>
           <button onClick={onClose} style={{position:'absolute',top:14,right:14,background:'rgba(255,255,255,.15)',border:'none',color:'#fff',width:30,height:30,borderRadius:'50%',cursor:'pointer',fontSize:16,display:'flex',alignItems:'center',justifyContent:'center'}}>✕</button>
           <h3 style={{color:'#fff',margin:'0 0 4px',fontSize:18,fontWeight:800}}>Wasifu Wangu</h3>
           <p style={{color:'rgba(255,255,255,.7)',margin:0,fontSize:12}}>Bonyeza picha kubadilisha</p>
@@ -502,29 +753,30 @@ function ProfileModal({user, updateUserProfile, onClose}){
           <div style={{position:'relative',cursor:'pointer'}} onClick={()=>fileRef.current?.click()}>
             {preview
               ?<img src={preview} alt="" style={{width:90,height:90,borderRadius:'50%',objectFit:'cover',border:'4px solid #fff',boxShadow:'0 4px 20px rgba(0,0,0,.2)'}}/>
-              :<div style={{width:90,height:90,borderRadius:'50%',background:'linear-gradient(135deg,#10B981,#065F2E)',border:'4px solid #fff',boxShadow:'0 4px 20px rgba(0,0,0,.2)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:32,fontWeight:800,color:'#fff'}}>{initials}</div>
+              :<div style={{width:90,height:90,borderRadius:'50%',background:'linear-gradient(135deg,#10B981,#0A6E47)',border:'4px solid #fff',boxShadow:'0 4px 20px rgba(0,0,0,.2)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:32,fontWeight:800,color:'#fff'}}>{initials}</div>
             }
-            <div style={{position:'absolute',bottom:2,right:2,background:'#0B7A3B',borderRadius:'50%',width:26,height:26,display:'flex',alignItems:'center',justifyContent:'center',border:'2px solid #fff',fontSize:12}}>📷</div>
+            <div style={{position:'absolute',bottom:2,right:2,background:'#0A6E47',borderRadius:'50%',width:26,height:26,display:'flex',alignItems:'center',justifyContent:'center',border:'2px solid #fff',fontSize:12}}>📷</div>
           </div>
           <input ref={fileRef} type="file" accept="image/*" onChange={onFile} style={{display:'none'}}/>
         </div>
         {/* Badge */}
         <div style={{textAlign:'center',marginBottom:20}}>
           <span style={{background:'#DCFCE7',color:'#15803D',fontSize:11,fontWeight:700,padding:'3px 12px',borderRadius:20,border:'1px solid #BBF7D0'}}>{roleLabel}</span>
-          <div style={{fontSize:11,color:'#94A3B8',marginTop:6}}>{user?.email}</div>
+          <div style={{fontSize:11,color:'#9AA5A0',marginTop:6}}>{user?.email}</div>
         </div>
         {/* Form */}
         <div style={{padding:'0 20px 20px'}}>
           {msg&&<div style={{background:msg.startsWith('✅')?'#F0FDF4':'#FEF2F2',color:msg.startsWith('✅')?'#15803D':'#B91C1C',padding:'8px 12px',borderRadius:10,fontSize:13,marginBottom:12,textAlign:'center',fontWeight:600}}>{msg}</div>}
           <div style={{marginBottom:14}}>
             <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>👤 JINA KAMILI</label>
-            <input value={form.name} onChange={e=>setForm(p=>({...p,name:e.target.value}))} placeholder="Jina lako kamili" style={{width:'100%',padding:'11px 14px',border:'1.5px solid #E2E8F0',borderRadius:10,fontSize:14,boxSizing:'border-box',outline:'none'}} onFocus={e=>e.target.style.borderColor='#0B7A3B'} onBlur={e=>e.target.style.borderColor='#E2E8F0'}/>
+            <input value={form.name} onChange={e=>setForm(p=>({...p,name:e.target.value}))} placeholder="Jina lako kamili" style={{width:'100%',padding:'11px 14px',border:'1.5px solid #D6E2DB',borderRadius:10,fontSize:14,boxSizing:'border-box',outline:'none'}} onFocus={e=>e.target.style.borderColor='#0A6E47'} onBlur={e=>e.target.style.borderColor='#D6E2DB'}/>
           </div>
           <div style={{marginBottom:20}}>
             <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>📱 NAMBARI YA SIMU</label>
-            <input value={form.phone} onChange={e=>setForm(p=>({...p,phone:e.target.value}))} placeholder="0712 345 678" type="tel" style={{width:'100%',padding:'11px 14px',border:'1.5px solid #E2E8F0',borderRadius:10,fontSize:14,boxSizing:'border-box',outline:'none'}} onFocus={e=>e.target.style.borderColor='#0B7A3B'} onBlur={e=>e.target.style.borderColor='#E2E8F0'}/>
+            <input value={form.phone} onChange={e=>setForm(p=>({...p,phone:e.target.value}))} placeholder="0712 345 678" type="tel" style={{width:'100%',padding:'11px 14px',border:'1.5px solid #D6E2DB',borderRadius:10,fontSize:14,boxSizing:'border-box',outline:'none'}} onFocus={e=>e.target.style.borderColor='#0A6E47'} onBlur={e=>e.target.style.borderColor='#D6E2DB'}/>
+            <NameHint state={nameLookup.state} name={nameLookup.name}/>
           </div>
-          <button onClick={save} disabled={saving} style={{width:'100%',padding:14,background:saving?'#86EFAC':'linear-gradient(135deg,#0B7A3B,#065F2E)',color:'#fff',border:'none',borderRadius:12,fontWeight:800,fontSize:15,cursor:saving?'not-allowed':'pointer',boxShadow:'0 4px 16px rgba(11,122,59,.3)'}}>
+          <button onClick={save} disabled={saving} style={{width:'100%',padding:14,background:saving?'#86EFAC':'linear-gradient(135deg,#0A6E47,#0A6E47)',color:'#fff',border:'none',borderRadius:12,fontWeight:800,fontSize:15,cursor:saving?'not-allowed':'pointer',boxShadow:'0 4px 16px rgba(11,122,59,.3)'}}>
             {saving?'⏳ Inahifadhi...':'💾 Hifadhi Mabadiliko'}
           </button>
         </div>
@@ -540,19 +792,18 @@ export function PlanGate({feature, children, fallback}){
   const{canUseFeature, currentPlan, PLANS}=useApp();
   if(canUseFeature(feature)) return children;
   if(fallback) return fallback;
-  const needed = feature==='ai_insights'||feature==='sms_center'||feature==='unlimited_employees'||feature==='export' ? 'premium' : 'enterprise';
-  const plan = PLANS[needed];
+  const plan = minPlanFor(feature) || PLANS.premium;
   return (
-    <div style={{background:'linear-gradient(135deg,#F8FAFC,#EFF6FF)',border:'2px dashed #BFDBFE',borderRadius:16,padding:32,textAlign:'center',maxWidth:480,margin:'40px auto'}}>
+    <div style={{background:'linear-gradient(135deg,#F6F8F7,#EFF6FF)',border:'2px dashed #BFDBFE',borderRadius:16,padding:32,textAlign:'center',maxWidth:480,margin:'40px auto'}}>
       <div style={{fontSize:48,marginBottom:12}}>{plan?.icon||'🔒'}</div>
-      <h3 style={{fontSize:20,fontWeight:900,color:'#1E293B',margin:'0 0 8px'}}>Inahitaji {plan?.name} au zaidi</h3>
-      <p style={{fontSize:14,color:'#64748B',margin:'0 0 20px',lineHeight:1.6}}>
+      <h3 style={{fontSize:20,fontWeight:900,color:'#17231D',margin:'0 0 8px'}}>Inahitaji {plan?.name} au zaidi</h3>
+      <p style={{fontSize:14,color:'#5C6A62',margin:'0 0 20px',lineHeight:1.6}}>
         Kipengele hiki kinahitaji kifurushi cha <strong>{plan?.name}</strong> (TSH {(plan?.price||0).toLocaleString()}/mwezi).<br/>
         Pia unapata: {plan?.features?.slice(1,4).join(', ')}.
       </p>
-      <div style={{background:'#fff',borderRadius:12,padding:'12px 16px',marginBottom:20,border:'1px solid #E2E8F0',textAlign:'left'}}>
-        <div style={{fontSize:11,fontWeight:700,color:'#64748B',marginBottom:8}}>KIFURUSHI CHAKO SASA: {currentPlan?.name?.toUpperCase()}</div>
-        {plan?.features?.map((f,i)=><div key={i} style={{fontSize:12,color:'#374151',padding:'3px 0',display:'flex',alignItems:'center',gap:6}}><span style={{color:'#0B7A3B'}}>✓</span>{f}</div>)}
+      <div style={{background:'#fff',borderRadius:12,padding:'12px 16px',marginBottom:20,border:'1px solid #D6E2DB',textAlign:'left'}}>
+        <div style={{fontSize:11,fontWeight:700,color:'#5C6A62',marginBottom:8}}>KIFURUSHI CHAKO SASA: {currentPlan?.name?.toUpperCase()}</div>
+        {plan?.features?.map((f,i)=><div key={i} style={{fontSize:12,color:'#374151',padding:'3px 0',display:'flex',alignItems:'center',gap:6}}><span style={{color:'#0A6E47'}}>✓</span>{f}</div>)}
       </div>
       <button onClick={()=>alert('Wasiliana nasi kuboresha:\n📞 +255 628 986 770 (WhatsApp)\n📧 dukalangusalesmanagement@gmail.com')}
         style={{background:`linear-gradient(135deg,${plan?.color||'#8B5CF6'},${plan?.color||'#8B5CF6'}cc)`,color:'#fff',border:'none',borderRadius:12,padding:'12px 28px',fontWeight:800,fontSize:14,cursor:'pointer',boxShadow:`0 4px 20px ${plan?.color||'#8B5CF6'}44`}}>
@@ -580,24 +831,24 @@ function GoogleOnboarding({info,onComplete,onCancel}){
     const res=await onComplete(business.trim(),phone.trim(),type);
     if(res&&res.error){setErr(res.error);setBusy(false);}
   };
-  return <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',background:'linear-gradient(135deg,#064E2B,#0B7A3B)',padding:16}}>
+  return <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',background:'linear-gradient(135deg,#064E2B,#0A6E47)',padding:16}}>
     <div style={{background:'#fff',borderRadius:20,padding:28,maxWidth:440,width:'100%',boxShadow:'0 20px 60px rgba(0,0,0,.3)'}}>
       <div style={{textAlign:'center',marginBottom:20}}>
         <div style={{fontSize:32,marginBottom:6}}>🎉</div>
-        <h2 style={{fontSize:20,fontWeight:900,color:'#0B7A3B',margin:'0 0 4px'}}>Karibu DukaLangu!</h2>
-        <p style={{fontSize:13,color:'#64748B',margin:0}}>Umeingia kama <b>{info?.email}</b>. Kamilisha taarifa za biashara yako.</p>
+        <h2 style={{fontSize:20,fontWeight:900,color:'#0A6E47',margin:'0 0 4px'}}>Karibu DukaLangu!</h2>
+        <p style={{fontSize:13,color:'#5C6A62',margin:0}}>Umeingia kama <b>{info?.email}</b>. Kamilisha taarifa za biashara yako.</p>
       </div>
-      {err&&<div style={{background:'#FEF2F2',color:'#B91C1C',padding:'10px 14px',borderRadius:10,fontSize:13,marginBottom:14,borderLeft:'4px solid #EF4444'}}>⚠️ {err}</div>}
+      {err&&<div style={{background:'#FEF2F2',color:'#B91C1C',padding:'10px 14px',borderRadius:10,fontSize:13,marginBottom:14,borderLeft:'4px solid #C2412D'}}>⚠️ {err}</div>}
       <label style={{fontSize:12.5,fontWeight:700,color:'#475569',display:'block',marginBottom:6}}>Jina la Biashara *</label>
-      <input value={business} onChange={e=>setBusiness(e.target.value)} placeholder="Mf: Duka la Rehema" style={{width:'100%',padding:'12px 14px',borderRadius:12,border:'1.5px solid #E2E8F0',fontSize:14,boxSizing:'border-box',outline:'none',marginBottom:14}}/>
+      <input value={business} onChange={e=>setBusiness(e.target.value)} placeholder="Mf: Duka la Rehema" style={{width:'100%',padding:'12px 14px',borderRadius:12,border:'1.5px solid #D6E2DB',fontSize:14,boxSizing:'border-box',outline:'none',marginBottom:14}}/>
       <label style={{fontSize:12.5,fontWeight:700,color:'#475569',display:'block',marginBottom:6}}>Simu / WhatsApp</label>
-      <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="07XXXXXXXX" style={{width:'100%',padding:'12px 14px',borderRadius:12,border:'1.5px solid #E2E8F0',fontSize:14,boxSizing:'border-box',outline:'none',marginBottom:14}}/>
+      <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="07XXXXXXXX" style={{width:'100%',padding:'12px 14px',borderRadius:12,border:'1.5px solid #D6E2DB',fontSize:14,boxSizing:'border-box',outline:'none',marginBottom:14}}/>
       <label style={{fontSize:12.5,fontWeight:700,color:'#475569',display:'block',marginBottom:6}}>Aina ya Biashara</label>
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:6,marginBottom:18}}>
-        {TYPES.map(t=><button key={t.v} onClick={()=>setType(t.v)} style={{padding:'9px 4px',borderRadius:9,border:type===t.v?'2px solid #0B7A3B':'1.5px solid #E2E8F0',background:type===t.v?'#F0FDF4':'#fff',fontSize:11,fontWeight:700,color:type===t.v?'#0B7A3B':'#64748B',cursor:'pointer'}}>{t.l}</button>)}
+        {TYPES.map(t=><button key={t.v} onClick={()=>setType(t.v)} style={{padding:'9px 4px',borderRadius:9,border:type===t.v?'2px solid #0A6E47':'1.5px solid #D6E2DB',background:type===t.v?'#F0FDF4':'#fff',fontSize:11,fontWeight:700,color:type===t.v?'#0A6E47':'#5C6A62',cursor:'pointer'}}>{t.l}</button>)}
       </div>
-      <button onClick={submit} disabled={busy} style={{width:'100%',padding:14,borderRadius:12,border:'none',background:busy?'#86EFAC':'linear-gradient(135deg,#0B7A3B,#065F2E)',color:'#fff',fontWeight:800,fontSize:15,cursor:busy?'wait':'pointer'}}>{busy?'⏳ Inaunda...':'✅ Anza Kutumia DukaLangu'}</button>
-      <button onClick={onCancel} style={{width:'100%',marginTop:10,padding:10,background:'none',border:'none',color:'#94A3B8',fontSize:13,fontWeight:600,cursor:'pointer'}}>Ghairi / Toka</button>
+      <button onClick={submit} disabled={busy} style={{width:'100%',padding:14,borderRadius:12,border:'none',background:busy?'#86EFAC':'linear-gradient(135deg,#0A6E47,#0A6E47)',color:'#fff',fontWeight:800,fontSize:15,cursor:busy?'wait':'pointer'}}>{busy?'⏳ Inaunda...':'✅ Anza Kutumia DukaLangu'}</button>
+      <button onClick={onCancel} style={{width:'100%',marginTop:10,padding:10,background:'none',border:'none',color:'#9AA5A0',fontSize:13,fontWeight:600,cursor:'pointer'}}>Ghairi / Toka</button>
     </div>
   </div>;
 }

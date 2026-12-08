@@ -5,8 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "build": "vitest run && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build:haraka": "vite build",
+    "verify": "vite build -c .verify/vite.config.js --outDir .verify/dist",
+    "sql": "node scripts/endesha-sql.mjs",
+    "sql:zote": "node scripts/endesha-sql.mjs --zote",
+    "sql:angalia": "node scripts/endesha-sql.mjs --angalia"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.39.0",
@@ -19,6 +26,8 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.2.1",
-    "vite": "^5.0.8"
+    "pg": "^8.23.1",
+    "vite": "^5.0.8",
+    "vitest": "^1.6.1"
   }
 }

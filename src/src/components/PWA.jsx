@@ -85,27 +85,27 @@ export function PWAInstallPrompt(){
       }}>
         <div style={{textAlign:'center',marginBottom:16}}>
           <div style={{fontSize:48,marginBottom:8}}>📱</div>
-          <h3 style={{margin:0,fontSize:20,fontWeight:900,color:'#0B7A3B'}}>Sakinisha App ya iOS</h3>
-          <p style={{margin:'8px 0',fontSize:13,color:'#64748B'}}>Fuata hatua hizi 3:</p>
+          <h3 style={{margin:0,fontSize:20,fontWeight:900,color:'#0A6E47'}}>Sakinisha App ya iOS</h3>
+          <p style={{margin:'8px 0',fontSize:13,color:'#5C6A62'}}>Fuata hatua hizi 3:</p>
         </div>
         
         <div style={{display:'flex',flexDirection:'column',gap:14}}>
           <div style={{display:'flex',gap:12,alignItems:'center',padding:'10px 14px',background:'#F0FDF4',borderRadius:12}}>
-            <div style={{width:32,height:32,borderRadius:'50%',background:'#0B7A3B',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:900,flexShrink:0}}>1</div>
+            <div style={{width:32,height:32,borderRadius:'50%',background:'#0A6E47',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:900,flexShrink:0}}>1</div>
             <div style={{fontSize:13}}>Bonyeza icon ya <b>Share</b> 🔗 chini ya Safari</div>
           </div>
           <div style={{display:'flex',gap:12,alignItems:'center',padding:'10px 14px',background:'#F0FDF4',borderRadius:12}}>
-            <div style={{width:32,height:32,borderRadius:'50%',background:'#0B7A3B',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:900,flexShrink:0}}>2</div>
+            <div style={{width:32,height:32,borderRadius:'50%',background:'#0A6E47',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:900,flexShrink:0}}>2</div>
             <div style={{fontSize:13}}>Telezesha chini, chagua <b>"Add to Home Screen"</b> ➕</div>
           </div>
           <div style={{display:'flex',gap:12,alignItems:'center',padding:'10px 14px',background:'#F0FDF4',borderRadius:12}}>
-            <div style={{width:32,height:32,borderRadius:'50%',background:'#0B7A3B',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:900,flexShrink:0}}>3</div>
+            <div style={{width:32,height:32,borderRadius:'50%',background:'#0A6E47',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:900,flexShrink:0}}>3</div>
             <div style={{fontSize:13}}>Bonyeza <b>"Add"</b> kona ya juu kulia ✅</div>
           </div>
         </div>
         
         <button onClick={()=>{setShowIOSGuide(false);handleDismiss()}} style={{
-          width:'100%',marginTop:18,padding:14,background:'linear-gradient(135deg,#0B7A3B,#065F2E)',
+          width:'100%',marginTop:18,padding:14,background:'linear-gradient(135deg,#0A6E47,#0A6E47)',
           color:'#fff',border:'none',borderRadius:12,fontWeight:800,fontSize:14,cursor:'pointer'
         }}>Nimeelewa</button>
       </div>
@@ -125,24 +125,24 @@ export function PWAInstallPrompt(){
     <div style={{display:'flex',gap:12,alignItems:'center'}}>
       <div style={{
         width:52,height:52,borderRadius:12,
-        background:'linear-gradient(135deg,#0B7A3B,#065F2E)',
+        background:'linear-gradient(135deg,#0A6E47,#0A6E47)',
         display:'flex',alignItems:'center',justifyContent:'center',
         boxShadow:'0 6px 20px rgba(11,122,59,0.3)',flexShrink:0
       }}>
         <img src="/logo.png" alt="" style={{width:32,height:32,borderRadius:8}}/>
       </div>
       <div style={{flex:1,minWidth:0}}>
-        <div style={{fontWeight:900,fontSize:14,color:'#0B7A3B',marginBottom:2}}>📱 Sakinisha App!</div>
-        <div style={{fontSize:11,color:'#64748B'}}>Pata uzoefu wa simu, fanya kazi popote</div>
+        <div style={{fontWeight:900,fontSize:14,color:'#0A6E47',marginBottom:2}}>📱 Sakinisha App!</div>
+        <div style={{fontSize:11,color:'#5C6A62'}}>Pata uzoefu wa simu, fanya kazi popote</div>
       </div>
       <div style={{display:'flex',flexDirection:'column',gap:6}}>
         <button onClick={handleInstall} style={{
-          padding:'10px 18px',background:'#0B7A3B',color:'#fff',border:'none',
+          padding:'10px 18px',background:'#0A6E47',color:'#fff',border:'none',
           borderRadius:10,fontWeight:800,fontSize:12,cursor:'pointer',
           whiteSpace:'nowrap',boxShadow:'0 4px 12px rgba(11,122,59,0.3)'
         }}>{isIOS?'📥 Sakinisha':'📥 Sakinisha'}</button>
         <button onClick={handleDismiss} style={{
-          padding:'4px',background:'transparent',color:'#94A3B8',
+          padding:'4px',background:'transparent',color:'#9AA5A0',
           border:'none',fontSize:11,cursor:'pointer'
         }}>Si sasa</button>
       </div>
@@ -188,7 +188,7 @@ export function OnlineStatusBar(){
   return <div style={{
     position:'fixed',top:0,left:0,right:0,zIndex:9997,
     padding:'10px 16px',textAlign:'center',
-    background:isOnline?'linear-gradient(135deg,#22C55E,#16A34A)':'linear-gradient(135deg,#EF4444,#DC2626)',
+    background:isOnline?'linear-gradient(135deg,#0A6E47,#16A34A)':'linear-gradient(135deg,#C2412D,#DC2626)',
     color:'#fff',fontWeight:700,fontSize:13,
     boxShadow:'0 4px 12px rgba(0,0,0,0.15)',
     animation:'slideDown 0.3s ease-out',

@@ -1,22 +1,164 @@
-import React,{createContext,useContext,useState,useCallback,useEffect,useMemo} from 'react';
-import { API_BASE } from '../config/api';
-import {saveSaleOffline,getPendingSales,markSaleSynced,markSaleFailed,saveStockSnapshot,deductStockOffline,getPendingCount,syncPendingSales} from '../utils/offlineDB';
+import React,{createContext,useContext,useState,useCallback,useEffect,useMemo,useRef} from 'react';
+import {buildCostMap,withProfit,saleProfit} from '../utils/money';
+import {changeStock} from '../utils/stock';
+import {validateReturn,returnableUnits,fullyReturned} from '../utils/returns';
+import {PLANS,getPlan,resolvePlanId,FEATURE_PLANS,SMS_BUNDLES} from '../config/plans';
+import { API_BASE, ombiLaAdmin } from '../config/api';
+import {saveSaleOffline,getPendingSales,markSaleSynced,markSaleFailed,saveStockSnapshot,deductStockOffline,getPendingCount,getFailedCount,getFailedSales,getStuckSales,retryFailedSales,syncPendingSales} from '../utils/offlineDB';
 import {supabase,supabaseSignup} from '../config/supabase';
-import {computePeriodFinance} from '../utils/helpers';
+import {smsTiketiMpya,smsTiketiHali} from '../utils/tiketi';
+import {computePeriodFinance,localDateStr} from '../utils/helpers';
 
 const Ctx=createContext(null);
 const genId=()=>crypto.randomUUID?.()||Math.random().toString(36).substr(2,12)+Math.random().toString(36).substr(2,12);
 const sortProducts=(arr)=>[...arr].sort((a,b)=>(a.name||'').toLowerCase().localeCompare((b.name||'').toLowerCase(),'sw'));
 const nowISO=()=>new Date().toISOString();
-const todayStr=()=>new Date().toISOString().split('T')[0];
+const todayStr=()=>localDateStr(new Date()); // tarehe ya ndani (EAT), si UTC
 const ADMIN_EMAIL='baruthdickson600@gmail.com';
-const ADMIN_PASS='baruth@500';
+// HAKUNA NENOSIRI HAPA. Admin anaingia kwa Supabase Auth kama kila mtu.
+// Kila kinachoandikwa kwenye faili hii kinasafirishwa kwenda kwa kivinjari
+// cha kila mtu anayefungua tovuti — nenosiri lililoandikwa hapa huwa wazi.
 
-async function safeInsert(t,d){try{const clean={};for(const[k,v]of Object.entries(d)){clean[k]=typeof v==='string'?v.substring(0,500):v;}const r=await supabase.from(t).insert(clean).select();if(r.error){console.warn('[safeInsert]',t,r.error.message);return{__error:true,message:r.error.message}}return r?.data?.[0]||null}catch(e){console.warn('[safeInsert]',t,e?.message||e);return{__error:true,message:e?.message||'error'}}}
-async function safeUpdate(t,d,c,v){try{const r=await supabase.from(t).update(d).eq(c,v);if(r.error)console.warn('Update:',t,r.error.message)}catch(e){console.warn('DB:',e)}}
+// opts.noReturn: muuzaji hana ruhusa ya KUONA mauzo/oda (RLS), kwa hiyo
+// .select() baada ya insert inakataliwa. Bila kurudisha row, inafanya kazi.
+// ⚠️ SOMO: database ikikosa safu tuliyotuma, PostgREST inakataa OMBI
+// ZIMA. Mauzo yanapotea. HATUPASWI KAMWE kutegemea SQL kuwa
+// imeendeshwa — tunaondoa safu isiyojulikana na kujaribu tena.
+export function unknownColumn(msg){
+  const m=String(msg||'');
+  const a=m.match(/Could not find the '([^']+)' column/i);        // PGRST204
+  if(a)return a[1];
+  const b=m.match(/column "([^"]+)" of relation/i);                // 42703
+  if(b)return b[1];
+  const c=m.match(/column ['"]?([a-z0-9_]+)['"]? does not exist/i);
+  if(c)return c[1];
+  return null;
+}
+
+async function safeInsert(t,d,opts={}){
+  const clean={};
+  for(const[k,v]of Object.entries(d)){clean[k]=typeof v==='string'?v.substring(0,500):v;}
+  const dropped=[];
+  // Bidhaa ina safu nyingi za hiari (wholesale_price, wholesale_min_qty,
+  // expiry_date, image, branch_id...). Database ikikosa nne au zaidi,
+  // majaribio 4 yalikuwa hayatoshi na bidhaa ilikataliwa kabisa.
+  for(let jaribio=0;jaribio<12;jaribio++){
+    try{
+      const q=supabase.from(t).insert(clean);
+      const r=opts.noReturn?await q:await q.select();
+      if(!r.error)return opts.noReturn?null:(r?.data?.[0]||null);
+
+      const col=unknownColumn(r.error.message);
+      if(col&&col in clean){
+        delete clean[col];dropped.push(col);
+        console.warn('[safeInsert]',t,'safu',col,'haipo kwenye database — naiondoa na kujaribu tena');
+        continue;
+      }
+      console.warn('[safeInsert]',t,r.error.message);
+      return{__error:true,message:r.error.message};
+    }catch(e){
+      console.warn('[safeInsert]',t,e?.message||e);
+      return{__error:true,message:e?.message||'error'};
+    }
+  }
+  return{__error:true,message:'Safu hazijulikani: '+dropped.join(', ')};
+}
+// Inarudisha hali — ilikuwa inameza makosa kimya kimya, ndiyo
+// iliyofanya stock ishindwe kuhifadhiwa bila mtu kujua.
+async function safeUpdate(t,d,c,v){
+  try{
+    // count:'exact' ni muhimu — RLS ikizuia, Postgres HAITOI KOSA,
+    // inasasisha safu SIFURI tu. Bila kuhesabu, tungeamini
+    // imefanikiwa wakati hakuna kilichobadilika.
+    const r=await supabase.from(t).update(d,{count:'exact'}).eq(c,v);
+    if(r.error){console.warn('Update:',t,r.error.message);return{ok:false,message:r.error.message}}
+    if(r.count===0)return{ok:false,message:'hakuna safu iliyobadilika (RLS au safu haipo)'};
+    return{ok:true};
+  }catch(e){console.warn('DB:',e);return{ok:false,message:e?.message||'error'}}
+}
 async function safeDelete(t,c,v){try{const r=await supabase.from(t).delete().eq(c,v);if(r.error)console.warn('Delete:',t,r.error.message)}catch(e){console.warn('DB:',e)}}
 async function safeUpsert(t,d,c){try{const r=await supabase.from(t).upsert(d,{onConflict:c});if(r.error)console.warn('Upsert:',t,r.error.message)}catch(e){console.warn('DB:',e)}}
+// Soma view kwanza; ikikosekana (SQL ya RLS haijaendeshwa bado), rudi
+// kwenye jedwali. Bila hii, mpangilio mbaya wa kupeleka ulifanya
+// bidhaa ZITOWEKE kabisa kwa muuzaji, kimya kimya.
+async function trySelect(t,q={},ukurasa=null){
+  try{
+    let s=supabase.from(t).select('*');
+    if(q.eq)for(const[k,v]of Object.entries(q.eq))s=s.eq(k,v);
+    if(q.gte)for(const[k,v]of Object.entries(q.gte))s=s.gte(k,v);
+    if(q.order)s=s.order(q.order.col,{ascending:q.order.asc??false});
+    if(ukurasa){
+      // Mpangilio wa pili: safu mbili zenye created_at moja
+      // zisibadilishane nafasi kati ya ukurasa na ukurasa, kwa
+      // sababu hilo lingesababisha safu kurudiwa au kurukwa.
+      s=s.order('id',{ascending:false}).range(ukurasa.anza,ukurasa.mwisho);
+    }else if(q.limit)s=s.limit(q.limit);
+    const r=await s;
+    if(r.error)return{error:r.error};
+    return{data:r.data||[]};
+  }catch(e){return{error:e}}
+}
+async function safeSelectPref(view,table,q={}){
+  const a=await trySelect(view,q);
+  if(!a.error)return a.data;
+  console.warn('[view]',view,'haipatikani ('+(a.error?.message||'')+') — natumia',table);
+  const b=await trySelect(table,q);
+  return b.error?[]:b.data;
+}
 async function safeSelect(t,q={}){try{let s=supabase.from(t).select('*');if(q.eq)for(const[k,v]of Object.entries(q.eq))s=s.eq(k,v);if(q.order)s=s.order(q.order.col,{ascending:q.order.asc??false});if(q.limit)s=s.limit(q.limit);const r=await s;if(r.error){console.warn('Select:',t,r.error.message);return[]}return r.data||[]}catch(e){console.warn('DB:',t,e);return[]}}
+
+// ============================================================
+// KUSOMA HISTORIA YOTE — safeSelectYote
+//
+// Supabase inarudisha safu 1000 PEKEE kwa kila ombi, na HAITOI
+// kosa lolote. Ombi linafanikiwa; linadanganya tu.
+//
+// Kwa mauzo yaliyopangwa mapya-kwanza, maana yake ni hii: duka
+// linapovuka mauzo 1000, siku za zamani zinaanza kutoweka moja
+// baada ya nyingine. Mteja anayeomba "tangu tarehe 1" anaonyeshwa
+// "tangu tarehe 4", na kesho "tangu tarehe 5" — na jumla ya
+// mwezi inakuwa pungufu bila mtu kujua.
+//
+// Hapa tunasoma ukurasa baada ya ukurasa mpaka historia iishe.
+// KIKOMO kipo ili duka kubwa lisisimamishe kivinjari; kikifikiwa,
+// tunaweka alama ili mfumo useme wazi badala ya kudanganya.
+// ============================================================
+const UKURASA=1000;          // kikomo cha Supabase kwa ombi moja
+const KIKOMO=50000;          // kinga ya kumbukumbu ya kivinjari
+
+// Soma kurasa zote. `soma` ni (q, ukurasa) => {data} au {error}.
+async function somaKurasaZote(soma,q){
+  const zote=[];
+  const zilizoonekana=new Set();
+  for(let anza=0; anza<KIKOMO; anza+=UKURASA){
+    const r=await soma(q,{anza,mwisho:anza+UKURASA-1});
+    if(r.error){
+      console.warn('[kurasa]',r.error?.message||r.error);
+      return{data:zote,imekatwa:false,kosa:r.error};
+    }
+    const data=r.data||[];
+    // Kinga: safu ile ile isihesabiwe mara mbili kama mpangilio
+    // utabadilika kati ya maombi — ingeongeza jumla ya mauzo.
+    for(const x of data){
+      const k=x?.id??JSON.stringify(x);
+      if(!zilizoonekana.has(k)){zilizoonekana.add(k);zote.push(x)}
+    }
+    if(data.length<UKURASA)return{data:zote,imekatwa:false};
+  }
+  return{data:zote,imekatwa:true};   // tumefika KIKOMO, bado kuna zaidi
+}
+
+const safeSelectYote=(t,q={})=>
+  somaKurasaZote((qq,uk)=>trySelect(t,qq,uk),q);
+
+// Kama safeSelectPref: jaribu view kwanza (muuzaji), rudi kwenye
+// jedwali kama view haipo.
+async function safeSelectYotePref(view,table,q={}){
+  const a=await somaKurasaZote((qq,uk)=>trySelect(view,qq,uk),q);
+  if(!a.kosa)return a;
+  console.warn('[view]',view,'haipatikani — natumia',table);
+  return somaKurasaZote((qq,uk)=>trySelect(table,qq,uk),q);
+}
 
 
 // Email helper (calls API directly - no imports needed)
@@ -39,6 +181,8 @@ export function AppProvider({children}){
   const[restoring,setRestoring]=useState(true); // Wakati wa kurudisha session mwanzoni
   const[needsOnboarding,setNeedsOnboarding]=useState(null); // {email,name} kwa Google user mpya
   const[online,setOnline]=useState(navigator.onLine);
+  const[stockIssueCount,setStockIssueCount]=useState(0);
+  const[failedSyncCount,setFailedSyncCount]=useState(0);
   const[pendingSyncCount,setPendingSyncCount]=useState(0);
   const[lang,setLang]=useState('sw');
   const[currency,setCurrency]=useState('TZS');
@@ -48,6 +192,25 @@ export function AppProvider({children}){
   const[products,setProds]=useState([]);
   const[orders,setOrders]=useState([]);
   const[sales,setSales]=useState([]);
+  // Historia ndefu kupita kiasi: tumesoma sehemu tu. Mfumo
+  // unaseme wazi badala ya kuonyesha jumla pungufu kimyakimya.
+  const[historiaImekatwa,setHistoriaImekatwa]=useState(false);
+
+  // ===== FAIDA YA MAUZO YA MUUZAJI =====
+  // Muuzaji hatumi faida (hana bei ya kununua). Kwa hiyo mauzo yake
+  // yana profit = NULL. JavaScript inahesabu NULL kama sifuri, kwa hiyo
+  // mauzo yake yalikuwa hayaleti faida yoyote kwenye Dashboard na Ripoti.
+  //
+  // Hapa tunaijaza kwa mwenye duka: bei ya kununua inatoka kwenye
+  // bidhaa yenyewe. Hii inafanya kazi hata kama SQL haijaendeshwa, na
+  // hata kwa mauzo ya zamani.
+  const _costMap = useMemo(() => buildCostMap(products), [products]);
+
+  const _withProfit = useCallback(sale => withProfit(sale, _costMap), [_costMap]);
+
+  // Faida ya mauzo moja (namba) — tumia hii badala ya s.profit
+  const _pOf = useCallback(s => saleProfit(s, _costMap) || 0, [_costMap]);
+
   const[expenses,setExp]=useState([]);
   const[purchases,setPurchases]=useState([]);
   const[customers,setCust]=useState([]);
@@ -75,12 +238,71 @@ export function AppProvider({children}){
 
   const bizId=biz?.id||user?.business_id;
 
+  // Je mtumiaji ni muuzaji? Tunatumia ref kwa sababu completeSale
+  // imeundwa kabla ya hapa, na inahitaji thamani ya sasa wakati wa kuuza.
+  const _isSellerRef=useRef(false);
+  useEffect(()=>{_isSellerRef.current=user?.role==='employee'},[user]);
+
+  // ===== KUANDIKA CHINI YA RLS (ona rls-kinga-ya-bei.sql) =====
+  // Muuzaji hawezi UPDATE products wala orders: database inamkatalia,
+  // na RETURNING ingempa row yenye bei. Anatumia function za database
+  // zinazorudisha idadi pekee.
+  // MUHIMU: kama function ya database haipo (SQL ya RLS haijaendeshwa),
+  // ILIBIDI turudi kwenye UPDATE ya moja kwa moja. Bila hivyo stock
+  // HAIKUPUNGUA KABISA, na hakuna mtu aliyeambiwa.
+  const setStock=useCallback(async(productId,newQty,delta)=>{
+    if(!productId)return 'none';
+    const r=await changeStock({
+      isSeller:_isSellerRef.current, delta,
+      rpcFn:()=>supabase.rpc(delta<0?'dl_deduct_stock':'dl_restore_stock',
+        {p_id:productId,p_qty:Math.abs(delta)}),
+      updateFn:()=>safeUpdate('products',{quantity:Math.max(0,+newQty||0)},'id',productId),
+      warn:m=>console.warn('[stock]',m),
+    });
+    // Njia ZOTE zimeshindwa — stock ya database haijabadilika.
+    // Hii HAIPASWI kunyamaza: mfanyakazi auze akijua, si kugundua
+    // baada ya wiki kwamba stock ni batili.
+    if(r==='failed'){
+      setStockIssueCount(n=>n+1);
+      console.warn('[stock] HAIJAHIFADHIWA kwenye database:',productId);
+    }
+    return r;
+  },[]);
+
+  const patchOrder=useCallback(async(orderId,patch)=>{
+    if(!orderId)return;
+    if(_isSellerRef.current){
+      try{
+        const r=await supabase.rpc('dl_order_update',{p_id:orderId,p_patch:patch});
+        if(!r.error&&r.data!==false)return;       // imefanikiwa
+        console.warn('[order] rpc imeshindwa, najaribu moja kwa moja:',r.error?.message||'haikubadilika');
+      }catch(e){console.warn('[order] rpc:',e?.message||e)}
+    }
+    await safeUpdate('orders',patch,'id',orderId);
+  },[]);
+
+  // ===== VIKWAZO VYA KIFURUSHI =====
+  // Hurudisha Infinity kwa admin na kwa wateja wa legacy (waliokuwepo
+  // kabla ya vikwazo) — hao hawapotezi walichozoea.
+  const limitFor=(what)=>{
+    if(user?.role==='admin')return Infinity;
+    if(biz?.is_legacy===true||biz?.is_legacy==='true')return Infinity;
+    const v=getPlan(biz?.plan)?.limits?.[what];
+    return v==null?Infinity:v;
+  };
+  const limitMsg=(what,max)=>{
+    const names={employees:'wafanyakazi',branches:'matawi',products:'bidhaa',customers:'wateja'};
+    const p=getPlan(biz?.plan);
+    return `Kifurushi cha ${p?.name||'Basic'} kinaruhusu ${names[what]||what} ${max} pekee. Boresha kifurushi ili kuongeza zaidi.`;
+  };
+
   useEffect(()=>{
     const on=()=>{setOnline(true);setTimeout(()=>{getPendingCount().then(c=>{if(c>0)window.dispatchEvent(new Event('trigger-offline-sync'))}).catch(()=>{})},2000)};
     const off=()=>setOnline(false);
     window.addEventListener('online',on);
     window.addEventListener('offline',off);
     getPendingCount().then(c=>setPendingSyncCount(c)).catch(()=>{});
+    getFailedCount().then(c=>setFailedSyncCount(c)).catch(()=>{});
     return()=>{window.removeEventListener('online',on);window.removeEventListener('offline',off)};
   },[]);
 
@@ -92,8 +314,25 @@ export function AppProvider({children}){
   const INACTIVITY_MS=2*60*60*1000; // saa 2
   const markActivity=useCallback(()=>{try{localStorage.setItem(ACTIVITY_KEY,String(Date.now()))}catch(_){}},[]);
 
+  // ===== DEMO MODE (kwa video ya maonyesho tu — ?demo=full) =====
+  const isDemo=typeof window!=='undefined'&&/[?&]demo=full/.test(window.location.search);
+  useEffect(()=>{
+    if(!isDemo)return;
+    import('../utils/demoData.js').then(({DEMO})=>{
+      setUser(DEMO.user);
+      setBiz([DEMO.biz]);
+      setProds(DEMO.products);
+      setSales(DEMO.sales);
+      setExp(DEMO.expenses);
+      setCust(DEMO.customers);
+      setEmps(DEMO.employees);
+      setRestoring(false);
+    });
+  },[isDemo]);
+
   // Rudisha session mwanzoni (page load / refresh / PWA relaunch)
   useEffect(()=>{
+    if(isDemo){setRestoring(false);return;}
     let cancelled=false;
     (async()=>{
       try{
@@ -155,32 +394,52 @@ export function AppProvider({children}){
   const loadData=useCallback(async(uid,role,bid)=>{
     try{
       const sData=await safeSelect('system_settings');
-      if(sData.length){const s={};sData.forEach(r=>{s[r.key]=r.value});setSettings(prev=>({...prev,...s}))}
-      const bData=await safeSelect('businesses',{order:{col:'created_at'}});if(bData.length)setBiz(bData);
-      const tData=await safeSelect('tokens',{order:{col:'created_at'}});if(tData.length)setTokens(tData);
+      if(sData.length){
+        const s={};sData.forEach(r=>{s[r.key]=r.value});setSettings(prev=>({...prev,...s}));
+        // Splash inaonekana kabla ya mtandao kujibu, kwa hiyo
+        // mpangilio wa mapambo unawekwa akiba hapa ili upakiaji
+        // ujao uujue mara moja.
+        try{
+          if(s.sikukuu_mapambo)localStorage.setItem('sikukuu_mapambo',s.sikukuu_mapambo);
+          else localStorage.removeItem('sikukuu_mapambo');
+        }catch(_){}
+      }
+      const bData=(await safeSelectYote('businesses',{order:{col:'created_at'}})).data;if(bData.length)setBiz(bData);
+      const tData=(await safeSelectYote('tokens',{order:{col:'created_at'}})).data;if(tData.length)setTokens(tData);
       const pData=await safeSelect('promo_codes');if(pData.length)setPromos(pData);
       const nData=await safeSelect('notifications',{order:{col:'created_at'},limit:100});if(nData.length)setNotifs(nData);
       const ll=await safeSelect('login_logs',{order:{col:'created_at'},limit:200});if(ll.length)setLogs(ll);
       if(role!=='admin'&&bid){
         const[pr,sl,ex,cu,em,sh,br,tk,rt,cr]=await Promise.all([
-          safeSelect('products',{eq:{business_id:bid}}),safeSelect('sales',{eq:{business_id:bid},order:{col:'created_at'}}),
-          safeSelect('expenses',{eq:{business_id:bid},order:{col:'created_at'}}),safeSelect('customers',{eq:{business_id:bid}}),
+          // Muuzaji anasoma VIEW zisizo na bei ya kununua wala faida.
+          // Jedwali halisi limefungwa kwa RLS (ona rls-kinga-ya-bei.sql).
+          role==='employee'
+            ?safeSelectPref('products_pub','products',{eq:{business_id:bid}})
+            :safeSelect('products',{eq:{business_id:bid}}),
+          // Historia inasomwa kwa kurasa: bila hivyo Supabase
+          // inarudisha 1000 za mwisho tu, na siku za zamani
+          // zinatoweka kimyakimya (ona safeSelectYote).
+          role==='employee'
+            ?safeSelectYotePref('sales_pub','sales',{eq:{business_id:bid},order:{col:'created_at'}})
+            :safeSelectYote('sales',{eq:{business_id:bid},order:{col:'created_at'}}),
+          safeSelectYote('expenses',{eq:{business_id:bid},order:{col:'created_at'}}),safeSelect('customers',{eq:{business_id:bid}}),
           safeSelect('users',{eq:{business_id:bid,role:'employee'}}),safeSelect('stock_history',{eq:{business_id:bid},order:{col:'created_at'},limit:200}),
           safeSelect('branches',{eq:{business_id:bid}}),safeSelect('support_tickets',{eq:{business_id:bid},order:{col:'created_at'}}),
-          safeSelect('returns',{eq:{business_id:bid},order:{col:'created_at'}}),
-          safeSelect('credit_transactions',{eq:{business_id:bid},order:{col:'created_at'}}),
+          safeSelectYote('returns',{eq:{business_id:bid},order:{col:'created_at'}}),
+          safeSelectYote('credit_transactions',{eq:{business_id:bid},order:{col:'created_at'}}),
         ]);
-        setProds(sortProducts(pr));setSales(sl);setExp(ex);setCust(cu);setEmps((em||[]).filter(e=>e.is_active!==false));setSH(sh);setBranches(br);setTickets(tk);setReturns(rt);setCreditHist(cr);
+        setHistoriaImekatwa(!!(sl.imekatwa||ex.imekatwa||rt.imekatwa||cr.imekatwa));
+        setProds(sortProducts(pr));setSales(sl.data);setExp(ex.data);setCust(cu);setEmps((em||[]).filter(e=>e.is_active!==false));setSH(sh);setBranches(br);setTickets(tk);setReturns(rt.data);setCreditHist(cr.data);
         // Manunuzi ya stock (purchases) — salama hata kama jedwali halipo
-        try{const pu=await safeSelect('purchases',{eq:{business_id:bid},order:{col:'created_at'}});setPurchases(Array.isArray(pu)?pu:[]);}catch(_){setPurchases([]);}
+        try{const pu=await safeSelectYote('purchases',{eq:{business_id:bid},order:{col:'created_at'}});setPurchases(Array.isArray(pu.data)?pu.data:[]);}catch(_){setPurchases([]);}
         // Load payment requests for this business
-        const pyReqs=await safeSelect('payment_requests',{eq:{business_id:bid},order:{col:'created_at'}});
+        const pyReqs=(await safeSelectYote('payment_requests',{eq:{business_id:bid},order:{col:'created_at'}})).data;
         setPayReqs(pyReqs);
       }
       if(role==='admin'){
         const sl=await safeSelect('system_logs',{order:{col:'created_at'},limit:200});setSysLogs(sl);
         const tk=await safeSelect('support_tickets',{order:{col:'created_at'},limit:200});setTickets(tk);
-        const pyAll=await safeSelect('payment_requests',{order:{col:'created_at'}});setPayReqs(pyAll);
+        const pyAll=(await safeSelectYote('payment_requests',{order:{col:'created_at'}})).data;setPayReqs(pyAll);
         const pt=await safeSelect('marketing_partners');setPartners(pt);
         const cp=await safeSelect('campaigns',{order:{col:'created_at'}});setCampaigns(cp);
         const ms=await safeSelect('internal_messages',{order:{col:'created_at'}});setMsgs(ms);
@@ -189,7 +448,9 @@ export function AppProvider({children}){
         const se=await safeSelect('system_expenses',{order:{col:'created_at'}});setSystemExpenses(se);
       }
       if(role==='marketing'){
-        const pyAll=await safeSelect('payment_requests',{order:{col:'created_at'}});setPayReqs(pyAll);
+        // Tiketi: masoko wanazifuatilia kama admin
+        const tkM=await safeSelect('support_tickets',{order:{col:'created_at'},limit:200});setTickets(tkM);
+        const pyAll=(await safeSelectYote('payment_requests',{order:{col:'created_at'}})).data;setPayReqs(pyAll);
         const cp=await safeSelect('campaigns',{order:{col:'created_at'}});setCampaigns(cp);
         const ms=await safeSelect('internal_messages',{order:{col:'created_at'}});setMsgs(ms);
         const fl=await safeSelect('followups',{order:{col:'created_at'}});setFollowups(fl);
@@ -197,13 +458,15 @@ export function AppProvider({children}){
       }
       if((role==='supervisor'||role==='agent')){
         // Supervisor: load businesses WOTE (kwa form ya ziara)
-        const bAll=await safeSelect('businesses',{order:{col:'name'}});
+        const bAll=(await safeSelectYote('businesses',{order:{col:'name'}})).data;
         if(bAll.length)setBiz(bAll);
+        // Tiketi: ukurasa unachuja za wateja WAKE kwa promo_code
+        const tkA=await safeSelect('support_tickets',{order:{col:'created_at'},limit:200});setTickets(tkA);
       }
       if(role==='accountant'){
         // Accountant loads SAME data as admin (read-only)
         // Try loading payment_requests
-        let pyAll=await safeSelect('payment_requests',{order:{col:'created_at'}});
+        let pyAll=(await safeSelectYote('payment_requests',{order:{col:'created_at'}})).data;
         if(!pyAll.length){
           // Fallback: direct query without ordering
           const{data:pyDirect}=await supabase.from('payment_requests').select('*');
@@ -294,37 +557,75 @@ export function AppProvider({children}){
     try{
       const SUPA_URL='https://snosfxagzglswaotrgzv.supabase.co';
       const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNub3NmeGFnemdsc3dhb3RyZ3p2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUxMDcwMDAsImV4cCI6MjA5MDY4MzAwMH0.qS6lEKGJ6IRganQTcpB1sFtw90XDyK0BMaQKSTVLXKE';
+      // Token ya mtumiaji — RLS inaihitaji ili ijue ni biashara ipi
+      let tok=null;
+      try{const{data}=await supabase.auth.getSession();tok=data?.session?.access_token||null}catch(_){}
+      // Mauzo ya offline yalipunguza stock ya kifaa pekee. Database
+      // haikuguswa kamwe — ndiyo sababu stock "haikupungua" kwa maduka
+      // yenye mtandao mbovu. Tunaikumbuka kabla ya sync.
+      const before=await getPendingSales().catch(()=>[]);
       const result=await syncPendingSales(SUPA_URL,SUPA_KEY,(progress)=>{
         setPendingSyncCount(progress.total-progress.synced-progress.failed);
-      });
+      },tok);
       if(result.synced>0){
-        if(bizId){const freshSales=await safeSelect('sales',{eq:{business_id:bizId},order:{col:'created_at'}});if(freshSales.length)setSales(freshSales);}
+        // Punguza stock ya database kwa mauzo yaliyoingia sasa
+        try{
+          const left=new Set((await getPendingSales().catch(()=>[])).map(x=>x.offline_id));
+          const done=(before||[]).filter(x=>!left.has(x.offline_id)&&!x.stock_applied);
+          const delta=new Map();
+          done.forEach(sale=>(sale.items||[]).forEach(i=>{
+            const out=(+i.qty||0)*(+i.fraction||1);
+            if(i.productId&&out>0)delta.set(i.productId,(delta.get(i.productId)||0)+out);
+          }));
+          for(const[pid,out]of delta){
+            const prod=products.find(p=>p.id===pid);
+            // Stock ya kifaa ilipungua tayari, kwa hiyo ni lengo sahihi
+            await setStock(pid,prod?Math.max(0,+prod.quantity||0):0,-out);
+          }
+        }catch(e){console.warn('[Sync stock]',e?.message||e)}
+        if(bizId){const q={eq:{business_id:bizId},order:{col:'created_at'}};const fresh=_isSellerRef.current?await safeSelectYotePref('sales_pub','sales',q):await safeSelectYote('sales',q);if(fresh.data.length){setSales(fresh.data);setHistoriaImekatwa(fresh.imekatwa)}}
         window.dispatchEvent(new CustomEvent('offline-sync-complete',{detail:result}));
       }
       const newCount=await getPendingCount();
       setPendingSyncCount(newCount);
+      setFailedSyncCount(await getFailedCount().catch(()=>0));
     }catch(e){console.warn('[Sync]',e);}
-  },[bizId]);
+  },[bizId,products,setStock]);
+
+  // ===== SYNC OTOMATIKI =====
+  // Tukio 'trigger-offline-sync' lilikuwa linatumwa mtandao ukirudi,
+  // lakini HAKUNA aliyekuwa anaisikiliza. Mauzo ya offline yalikaa
+  // kwenye foleni hadi mtu abonyeze mwenyewe — ndiyo sababu stock ya
+  // database ilibaki ileile.
+  useEffect(()=>{
+    const h=()=>{triggerSync()};
+    window.addEventListener('trigger-offline-sync',h);
+    return()=>window.removeEventListener('trigger-offline-sync',h);
+  },[triggerSync]);
+
+  // App ikifunguliwa na mauzo yakiwa yanasubiri, sync yenyewe
+  useEffect(()=>{
+    if(!online||!bizId)return;
+    let off=false;
+    const t=setTimeout(async()=>{
+      try{const c=await getPendingCount();if(!off&&c>0)await triggerSync()}catch(_){}
+    },3000);
+    return()=>{off=true;clearTimeout(t)};
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[online,bizId]);
 
   // ===== AUTH — Email + Password PEKEE =====
   const login=useCallback(async(email,password)=>{
     setLoading(true);
     try{
-      // Admin: jaribu Supabase Auth KWANZA (apate session ili RLS imruhusu ku-update)
-      if(email===ADMIN_EMAIL&&password===ADMIN_PASS){
-        // Jaribu kupata Supabase session ya admin
-        try{
-          const{error:authErr}=await supabase.auth.signInWithPassword({email,password});
-          // Hata kama Supabase password ni tofauti, admin bado anaingia (hardcoded)
-        }catch(_){}
-        const u={id:'00000000-0000-0000-0000-000000000001',email,name:'Duka Langu Admin',role:'admin'};
-        setUser(u);
-        await loadData(u.id,'admin',null);
-        setLoading(false);
-        return null;
-      }
-
-      // Login kwa Supabase Auth
+      // Login kwa Supabase Auth — admin na wengine wote njia moja.
+      //
+      // Zamani admin alikuwa na njia ya pekee: nenosiri lililoandikwa
+      // kwenye msimbo, na kitambulisho cha kubuni
+      // (00000000-...-0001). Hiyo ilizalisha "session" isiyo halisi:
+      // hakuna tokeni, auth.uid() ni tupu, kinga (RLS) inazuia kila
+      // kitu, na seva haiwezi kusoma madeni wala kutuma SMS.
+      // Sasa anaingia kwa Supabase Auth na kupata session halisi.
       const{data,error}=await supabase.auth.signInWithPassword({email,password});
       if(error){
         console.error('[LOGIN ERROR]',error.status, error.message, error);
@@ -364,7 +665,7 @@ export function AppProvider({children}){
     }
   },[loadData,markActivity]);
 
-  const signup=useCallback(async(name,email,password,businessName,phone,promoCode,businessType='retail')=>{
+  const signup=useCallback(async(name,email,password,businessName,phone,promoCode,businessType='retail',akauntiAina='duka')=>{
     setLoading(true);
     try{
       // Capture referral code from URL (?ref=REF-XXXXXXXX)
@@ -376,7 +677,14 @@ export function AppProvider({children}){
       const uid=authData.user?.id||genId();
       const trialEnd=new Date(Date.now()+parseInt(settings.trial_days||5)*86400000).toISOString();
       await safeInsert('users',{id:uid,email,name,phone,role:'office'});
-      const newBiz=await safeInsert('businesses',{name:businessName,email,phone,owner_id:uid,trial_end:trialEnd,promo_code:promoCode||null,referred_by_code:refCode||null,business_type:businessType||'retail'});
+      // Akaunti ya uwakala pekee: huduma inajiwasha, hakuna majaribio ya duka.
+      // safeInsert ikiondoa safu hizi (SQL ya 9 haijaendeshwa), tunagundua
+      // chini na kumwambia mtumiaji badala ya kumwachia akaunti isiyo sahihi.
+      const wakalaTu=akauntiAina==='uwakala';
+      const newBiz=await safeInsert('businesses',{name:businessName,email,phone,owner_id:uid,trial_end:trialEnd,promo_code:promoCode||null,referred_by_code:refCode||null,business_type:businessType||'retail',akaunti_aina:akauntiAina||'duka',...(wakalaTu?{wakala_enabled:true}:{})});
+      if(wakalaTu&&newBiz&&newBiz.akaunti_aina!=='uwakala'){
+        return{success:false,error:'Mfumo haujaandaliwa kwa akaunti za uwakala bado. Wasiliana na msimamizi (wakala-9-akaunti.sql).'};
+      }
       if(newBiz){
         await safeUpdate('users',{business_id:newBiz.id},'id',uid);
         await safeInsert('notifications',{target_type:'admin',type:'info',title:`🏪 Duka Jipya: ${businessName}`,message:`${name} (${email}) amesajili.${refCode?' Kupitia referral: '+refCode:''}`});
@@ -406,9 +714,9 @@ export function AppProvider({children}){
             const staffHTML=`
               <p style="margin:0 0 14px;font-size:15px;"><b>Mteja mpya amejisajili!</b></p>
               <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
-                <tr><td style="padding:9px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Biashara</td><td style="padding:9px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:700;color:#101828;font-size:13.5px;">${businessName}</td></tr>
-                <tr><td style="padding:9px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Jina</td><td style="padding:9px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:700;color:#101828;font-size:13.5px;">${name||'—'}</td></tr>
-                <tr><td style="padding:9px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Simu</td><td style="padding:9px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:700;color:#0B7A3B;font-size:13.5px;">${phone||'—'}</td></tr>
+                <tr><td style="padding:9px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Biashara</td><td style="padding:9px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:700;color:#17231D;font-size:13.5px;">${businessName}</td></tr>
+                <tr><td style="padding:9px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Jina</td><td style="padding:9px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:700;color:#17231D;font-size:13.5px;">${name||'—'}</td></tr>
+                <tr><td style="padding:9px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Simu</td><td style="padding:9px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:700;color:#0A6E47;font-size:13.5px;">${phone||'—'}</td></tr>
                 <tr><td style="padding:9px 0;color:#667085;font-size:13px;">Email</td><td style="padding:9px 0;text-align:right;font-weight:600;color:#344054;font-size:12.5px;">${email}</td></tr>
               </table>
               <p style="margin:16px 0 0;padding:11px 13px;background:#F0FDF4;border-radius:9px;font-size:13px;color:#15803D;">
@@ -566,6 +874,9 @@ export function AppProvider({children}){
   // ===== PRODUCTS =====
   const addProduct=useCallback(async(p)=>{
     if(!bizId)return{success:false,error:'Hakuna biashara'};
+    const maxP=limitFor('products');
+    if(products.filter(x=>x.business_id===bizId).length>=maxP)
+      return{success:false,error:limitMsg('products',maxP)};
     // Angalia jina linalorudiwa (100% match, case-insensitive)
     const dupName=(p.name||'').trim().toLowerCase();
     const existing=products.find(pr=>
@@ -591,7 +902,12 @@ export function AppProvider({children}){
     setProds(prev=>sortProducts([...prev,newProd]));
     return{success:true,product:newProd};
   },[bizId,activeBranch,products]);
-  const updateProduct=useCallback(async(pid,u)=>{await safeUpdate('products',{...u,updated_at:nowISO()},'id',pid);setProds(prev=>sortProducts(prev.map(p=>p.id===pid?{...p,...u}:p)))},[]);
+  const updateProduct=useCallback(async(pid,u)=>{
+    const r=await safeUpdate('products',{...u,updated_at:nowISO()},'id',pid);
+    if(r&&r.ok===false)return{success:false,error:`Imeshindikana kuhifadhi: ${r.message}`};
+    setProds(prev=>sortProducts(prev.map(p=>p.id===pid?{...p,...u}:p)));
+    return{success:true};
+  },[]);
 
   // ===== MANUNUZI YA STOCK (Purchases) =====
   // Mmiliki ananunua bidhaa za kuuza. HII SI expense — faida haibadiliki.
@@ -648,7 +964,7 @@ export function AppProvider({children}){
       if(d){setProds(prev=>sortProducts([...prev,d]));copied++;}
     }
     return{success:true,copied};
-  },[bizId,products]);
+  },[bizId,products,biz,user]);
   const deleteProduct=useCallback(async(pid)=>{await safeDelete('products','id',pid);setProds(prev=>prev.filter(p=>p.id!==pid))},[]);
 
   // ===== SALES =====
@@ -656,7 +972,12 @@ export function AppProvider({children}){
     if(!bizId||!cart.length)return null;
     const subtotal=cart.reduce((s,c)=>s+c.qty*c.price*(c.fraction||1),0);
     const total=Math.max(0,subtotal-discount);
-    const profit=cart.reduce((s,c)=>s+c.qty*(c.price-c.buyPrice)*(c.fraction||1),0)-discount;
+    // Muuzaji hana bei ya kununua, kwa hiyo hahesabu faida — database
+    // inaihesabu yenyewe (profit-server-side.sql). Mwenye duka anaendelea
+    // kuhesabu hapa ili gharama ya WAKATI WA MAUZO ihifadhiwe.
+    const profit=_isSellerRef.current
+      ? null
+      : cart.reduce((s,c)=>s+c.qty*(c.price-(c.buyPrice||0))*(c.fraction||1),0)-discount;
     const offlineId=genId();
     const sd={business_id:bizId,branch_id:activeBranch||null,seller_id:user?.id,seller_name:user?.name,items:cart,subtotal,discount,total,profit,payment_method:payMethod,payment_details:payDetails,customer_id:custId,customer_name:custName,is_synced:false,offline_id:offlineId,created_at:nowISO()};
 
@@ -675,21 +996,23 @@ export function AppProvider({children}){
     if(online){
       // ===== ONLINE: Tuma Supabase moja kwa moja =====
       try{
-        const{offline_id,...cleanData}=sd;
-        const saved=await safeInsert('sales',{...cleanData,is_synced:true});
+        // offline_id inatumwa: unique index inazuia mauzo yale yale
+        // kuingia mara mbili, hata kama jibu la kwanza lilipotea.
+        const saved=await safeInsert('sales',{...sd,is_synced:true},{noReturn:_isSellerRef.current});
         // Kama Supabase imekataa (mf. constraint ya payment_method kwa mpesa/airtel/tigo/nmb/crdb),
         // safeInsert inarudisha {__error:true}. Tusiweke object ya kosa kama mauzo/risiti —
         // hifadhi offline na data KAMILI ili risiti ionyeshe njia ya malipo iliyochaguliwa.
         if(saved&&saved.__error){
           console.warn('[Sale] Supabase insert rejected, saving offline. Reason:',saved.message);
-          const offlineRecord=await saveSaleOffline(sd);
+          // stock_applied: tumepunguza DB hapa chini, sync isirudie
+          const offlineRecord=await saveSaleOffline({...sd,stock_applied:true});
           const offFinal={...sd,id:offlineId,_offline:true};
           setSales(prev=>[offFinal,...prev]);
           const oc=await getPendingCount();setPendingSyncCount(oc);
           // Bado punguza stock kwenye Supabase (bidhaa zimetoka kweli)
           for(const item of cart){
             const prod=products.find(p=>p.id===item.productId);
-            if(prod){const stockOut=item.qty*(item.fraction||1);const nq=Math.max(0,prod.quantity-stockOut);await safeUpdate('products',{quantity:nq},'id',item.productId);}
+            if(prod){const stockOut=item.qty*(item.fraction||1);const nq=Math.max(0,prod.quantity-stockOut);await setStock(item.productId,nq,-stockOut);}
           }
           return offFinal;
         }
@@ -701,7 +1024,7 @@ export function AppProvider({children}){
           if(prod){
             const stockOut=item.qty*(item.fraction||1);
             const nq=Math.max(0,prod.quantity-stockOut);
-            await safeUpdate('products',{quantity:nq},'id',item.productId);
+            await setStock(item.productId,nq,-stockOut);
             await safeInsert('stock_history',{product_id:item.productId,business_id:bizId,change_type:'sale',quantity_before:prod.quantity,quantity_change:-stockOut,quantity_after:nq,user_id:user?.id});
           }
         }
@@ -735,7 +1058,10 @@ export function AppProvider({children}){
   // Pakia orders wakati wa loadData (inatumia bizId)
   const loadOrders=useCallback(async(bid)=>{
     try{
-      const{data}=await supabase.from('orders').select('*').eq('business_id',bid).order('created_at',{ascending:false}).limit(300);
+      const q={eq:{business_id:bid},order:{col:'created_at'},limit:300};
+      const data=_isSellerRef.current
+        ?await safeSelectPref('orders_pub','orders',q)
+        :await safeSelect('orders',q);
       setOrders(data||[]);
     }catch(e){}
   },[]);
@@ -750,7 +1076,11 @@ export function AppProvider({children}){
 
     const subtotal=items.reduce((s,i)=>s+i.qty*i.price,0);
     const total=subtotal-discount;
-    const profit=items.reduce((s,i)=>s+i.qty*(i.price-(i.cost||0)),0);
+    // Muuzaji hana bei ya kununua, kwa hiyo hawezi kuhesabu faida.
+    // Tunatuma NULL na database inaihesabu yenyewe (trigger).
+    const profit=_isSellerRef.current
+      ? null
+      : items.reduce((s,i)=>s+i.qty*(i.price-(i.cost||0)),0);
     const paid=Math.min(+initialPayment||0,total);
     const remaining=total-paid;
     const status=remaining<=0?'completed':(paid>0?'partial':'pending');
@@ -761,7 +1091,7 @@ export function AppProvider({children}){
       const stockOut=item.qty*(item.fraction||1);
       setProds(prev=>prev.map(p=>p.id===item.productId?{...p,quantity:Math.max(0,p.quantity-stockOut)}:p));
       const prod=products.find(p=>p.id===item.productId);
-      if(prod)safeUpdate('products',{quantity:Math.max(0,prod.quantity-stockOut)},'id',item.productId).catch(()=>{});
+      if(prod)setStock(item.productId,Math.max(0,prod.quantity-stockOut),-stockOut).catch(()=>{});
     });
 
     const rec={
@@ -772,7 +1102,7 @@ export function AppProvider({children}){
       seller_id:user?.id,seller_name:user?.name,notes,
       ...(status==='completed'?{completed_at:nowISO()}:{}),
     };
-    const d=await safeInsert('orders',rec);
+    const d=await safeInsert('orders',rec,{noReturn:_isSellerRef.current});
     if(d&&d.__error){
       // Rudisha stock (kwa sababu order haikuhifadhiwa)
       items.forEach(item=>{
@@ -811,7 +1141,7 @@ export function AppProvider({children}){
     await safeInsert('order_payments',{order_id:orderId,business_id:bizId,amount:amt,payment_method:paymentMethod,received_by:user?.id});
     const updates={paid_amount:newPaid,remaining_amount:Math.max(0,newRemaining),status:newStatus};
     if(newStatus==='completed')updates.completed_at=nowISO();
-    await safeUpdate('orders',updates,'id',orderId);
+    await patchOrder(orderId,updates);
     setOrders(prev=>prev.map(o=>o.id===orderId?{...o,...updates}:o));
 
     // Ikikamilika -> rekodi kama sale
@@ -825,11 +1155,12 @@ export function AppProvider({children}){
   const recordOrderAsSale=useCallback(async(order,paymentMethod='cash')=>{
     const sd={
       business_id:bizId,branch_id:order.branch_id||null,seller_id:user?.id,seller_name:user?.name,
-      items:order.items,subtotal:order.subtotal,discount:order.discount,total:order.total,profit:order.profit,
+      items:order.items,subtotal:order.subtotal,discount:order.discount,total:order.total,
+      profit:_isSellerRef.current?null:order.profit,
       payment_method:paymentMethod,customer_id:order.customer_id,customer_name:order.customer_name,
       is_synced:online,created_at:nowISO(),notes:`Order ${order.order_number}`,
     };
-    const d=await safeInsert('sales',sd);
+    const d=await safeInsert('sales',sd,{noReturn:_isSellerRef.current});
     if(d&&!d.__error)setSales(prev=>[d,...prev]);
     return d;
   },[bizId,user,online]);
@@ -846,10 +1177,10 @@ export function AppProvider({children}){
         const stockBack=item.qty*(item.fraction||1);
         setProds(prev=>prev.map(p=>p.id===item.productId?{...p,quantity:(p.quantity||0)+stockBack}:p));
         const prod=products.find(p=>p.id===item.productId);
-        if(prod)safeUpdate('products',{quantity:(prod.quantity||0)+stockBack},'id',item.productId).catch(()=>{});
+        if(prod)setStock(item.productId,(prod.quantity||0)+stockBack,+stockBack).catch(()=>{});
       });
     }
-    await safeUpdate('orders',{status:'cancelled',reserved_stock:false,cancelled_at:nowISO()},'id',orderId);
+    await patchOrder(orderId,{status:'cancelled',reserved_stock:false,cancelled_at:nowISO()});
     setOrders(prev=>prev.map(o=>o.id===orderId?{...o,status:'cancelled',reserved_stock:false}:o));
     return{ok:true};
   },[orders,products]);
@@ -980,21 +1311,38 @@ export function AppProvider({children}){
   const processReturn=useCallback(async(saleId,items,reason)=>{
     if(!bizId)return null;
     const sale=sales.find(s=>s.id===saleId);if(!sale)return null;
-    // Calculate refund considering fractions (½ kg of 10K = 5K refund)
-    const refundTotal=items.reduce((s,i)=>s+i.qty*i.price*(i.fraction||1),0);
-    const ret={business_id:bizId,sale_id:saleId,items,reason,refund_amount:refundTotal,processed_by:user?.id,status:'completed',customer_id:sale.customer_id||null,was_credit:sale.payment_method==='credit'};
+
+    // ===== UHAKIKI =====
+    // Hapa awali hakukuwa na uhakiki WOWOTE. Bidhaa iliyouzwa mara
+    // moja iliweza kurudishwa mara 10, kwa sababu marejesho ya awali
+    // hayakuhesabiwa. Pia bei ilitoka kwenye ombi, si kwenye mauzo.
+    // Soma marejesho ya mauzo HAYA moja kwa moja kutoka database.
+    // State inaweza kuwa haijapakia yote (PostgREST ina kikomo cha
+    // safu), na rejesho la zamani lisiloonekana lingeruhusu
+    // kurudisha mara ya pili.
+    let priorReturns=returns;
+    try{
+      const fresh=await safeSelect('returns',{eq:{sale_id:saleId}});
+      if(Array.isArray(fresh)&&fresh.length>=0)priorReturns=fresh;
+    }catch(_){}
+    const v=validateReturn(sale,priorReturns,items);
+    if(!v.ok)return{error:v.problems[0]||'Hakuna bidhaa inayoweza kurudishwa'};
+    const okItems=v.items;
+    const refundTotal=v.refund;
+
+    const ret={business_id:bizId,sale_id:saleId,items:okItems,reason,refund_amount:refundTotal,processed_by:user?.id,status:'completed',customer_id:sale.customer_id||null,was_credit:sale.payment_method==='credit'};
     const saved=await safeInsert('returns',ret);
     const final=saved||{...ret,id:genId(),created_at:nowISO()};
     setReturns(prev=>[final,...prev]);
     
     // Restore stock (accounting for fractions)
-    for(const item of items){
+    for(const item of okItems){
       const prod=products.find(p=>p.id===item.productId);
       if(prod){
         // Stock to restore: qty * fraction (e.g., 1 × ½ = 0.5 kg back to stock)
         const stockBack=item.qty*(item.fraction||1);
         const nq=prod.quantity+stockBack;
-        await safeUpdate('products',{quantity:nq},'id',item.productId);
+        await setStock(item.productId,nq,+stockBack);
         await safeInsert('stock_history',{product_id:item.productId,business_id:bizId,change_type:'return',quantity_before:prod.quantity,quantity_change:stockBack,quantity_after:nq,user_id:user?.id,note:`Rudisha kutoka mauzo #${saleId?.slice(0,8)} - ${reason}`});
         setProds(prev=>prev.map(p=>p.id===item.productId?{...p,quantity:nq}:p));
       }
@@ -1022,7 +1370,7 @@ export function AppProvider({children}){
     }
     
     return final;
-  },[bizId,user,products,sales,customers]);
+  },[bizId,user,products,sales,customers,returns,setStock]);
 
   // ===== EXPENSES =====
   const addExpense=useCallback(async(exp)=>{if(!bizId)return;const d=await safeInsert('expenses',{...exp,business_id:bizId,branch_id:activeBranch||null,recorded_by:user?.id});setExp(prev=>[d||{...exp,id:genId(),business_id:bizId,created_at:nowISO()},...prev])},[bizId,activeBranch,user]);
@@ -1052,18 +1400,20 @@ export function AppProvider({children}){
   const creditSale=useCallback(async(cart,custId,discount=0,dueDate=null)=>{
     if(!bizId||!cart.length||!custId)return null;
     const subtotal=cart.reduce((s,c)=>s+c.qty*c.price,0);const total=Math.max(0,subtotal-discount);
-    const profit=cart.reduce((s,c)=>s+c.qty*(c.price-c.buyPrice),0)-discount;
+    const profit=_isSellerRef.current
+      ? null
+      : cart.reduce((s,c)=>s+c.qty*(c.price-(c.buyPrice||0)),0)-discount;
     const cust=customers.find(c=>c.id===custId);
     // Check credit limit
     if(cust?.credit_limit&&(cust.credit_balance||0)+total>cust.credit_limit){
       return{error:`Deni litazidi kikomo cha TZS ${(cust.credit_limit||0).toLocaleString()}! Sasa: TZS ${(cust.credit_balance||0).toLocaleString()}, Mpya: TZS ${total.toLocaleString()}`};
     }
     const sd={business_id:bizId,branch_id:activeBranch||null,seller_id:user?.id,seller_name:user?.name,items:cart,subtotal,discount,total,profit,payment_method:'credit',customer_id:custId,customer_name:cust?.name,is_synced:online};
-    const saved=await safeInsert('sales',sd);const final=saved||{...sd,id:genId(),created_at:nowISO()};
+    const saved=await safeInsert('sales',sd,{noReturn:_isSellerRef.current});const final=saved||{...sd,id:genId(),created_at:nowISO()};
     setSales(prev=>[final,...prev]);
     for(const item of cart){
       const prod=products.find(p=>p.id===item.productId);
-      if(prod){const nq=Math.max(0,prod.quantity-item.qty);await safeUpdate('products',{quantity:nq},'id',item.productId);setProds(prev=>prev.map(p=>p.id===item.productId?{...p,quantity:nq}:p))}
+      if(prod){const nq=Math.max(0,prod.quantity-item.qty);await setStock(item.productId,nq,-item.qty);setProds(prev=>prev.map(p=>p.id===item.productId?{...p,quantity:nq}:p))}
     }
     const newBal=(cust?.credit_balance||0)+total;
     const newSpent=(cust?.total_spent||0)+total;
@@ -1159,21 +1509,21 @@ export function AppProvider({children}){
   // ===== EMPLOYEES =====
   const addEmployee=useCallback(async(emp)=>{
     if(!bizId)return{error:'Biashara haijapatikana.'};
+    const maxE=limitFor('employees');
+    if(employees.filter(e=>e.business_id===bizId).length>=maxE)
+      return{error:limitMsg('employees',maxE)};
     const email=(emp.email||'').trim().toLowerCase();
     if(!email||!email.includes('@'))return{error:'Weka email sahihi.'};
     if(!emp.password||emp.password.length<4)return{error:'Password lazima iwe herufi 4 au zaidi.'};
 
-    const row=(uid)=>({id:uid,email,name:emp.name||'',phone:emp.phone||'',role:'employee',business_id:bizId,branch_id:emp.branch_id||null,is_active:true});
+    // `kazi` ni ya hiari — safeInsert itaiondoa kama safu haipo bado
+    const row=(uid)=>({id:uid,email,name:emp.name||'',phone:emp.phone||'',role:'employee',business_id:bizId,branch_id:emp.branch_id||null,is_active:true,kazi:emp.kazi||'duka'});
     const finish=(r)=>{setEmps(prev=>[...prev.filter(e=>e.email!==email),{...r,created_at:nowISO()}]);};
 
     // ===== NJIA YA 1 (BORA): service_role API — email_confirm:true =>
     //        mfanyakazi anaingia MARA MOJA bila kuthibitisha email =====
     try{
-      const res=await fetch(API_BASE+'/api/admin/change-email',{
-        method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({action:'create_employee',emp_email:email,emp_password:emp.password,emp_name:emp.name,emp_phone:emp.phone,business_id:bizId,branch_id:emp.branch_id||null}),
-      });
-      const d=await res.json().catch(()=>({}));
+      const{d}=await ombiLaAdmin(supabase,{action:'create_employee',emp_email:email,emp_password:emp.password,emp_name:emp.name,emp_phone:emp.phone,business_id:bizId,branch_id:emp.branch_id||null});
       if(d&&d.success){
         finish(d.user||row(genId()));
         return{ok:true};
@@ -1208,10 +1558,14 @@ export function AppProvider({children}){
     }catch(e){
       return{error:'Tatizo la mtandao. Jaribu tena.'};
     }
-  },[bizId]);
+  },[bizId,employees,biz,user]);
+  // ⚠️ Zamani hii ilikuwa inabadilisha skrini hata database isipobadilika.
+  // Mmiliki angeona "Uwakala pekee" wakati mfanyakazi bado anaona duka.
   const updateEmployee=useCallback(async(eid,updates)=>{
-    await safeUpdate('users',updates,'id',eid);
+    const r=await safeUpdate('users',updates,'id',eid);
+    if(r&&r.ok===false)return{error:r.message||'Imeshindwa kubadilisha'};
     setEmps(prev=>prev.map(e=>e.id===eid?{...e,...updates}:e));
+    return{ok:true};
   },[]);
   const deleteEmployee=useCallback(async(eid)=>{
     // Ondoa kwenye orodha mara moja (UI)
@@ -1224,13 +1578,17 @@ export function AppProvider({children}){
   },[]);
 
   // ===== BRANCHES =====
-  const addBranch=useCallback(async(name,location,extra={})=>{if(!bizId)return null;const branchCode='BR-'+Math.random().toString(36).substr(2,6).toUpperCase();const d=await safeInsert('branches',{business_id:bizId,name,location,address:extra.address||null,phone:extra.phone||null,branch_code:branchCode,is_active:extra.is_active!==false});const f=d||{id:genId(),business_id:bizId,name,location,...extra,branch_code:branchCode,is_active:extra.is_active!==false,created_at:nowISO()};setBranches(prev=>[...prev,f]);return f},[bizId]);
+  const addBranch=useCallback(async(name,location,extra={})=>{if(!bizId)return null;const maxB=limitFor('branches');if(branches.filter(b=>b.business_id===bizId).length>=maxB){alert(limitMsg('branches',maxB));return null;}const branchCode='BR-'+Math.random().toString(36).substr(2,6).toUpperCase();const d=await safeInsert('branches',{business_id:bizId,name,location,address:extra.address||null,phone:extra.phone||null,branch_code:branchCode,is_active:extra.is_active!==false});const f=d||{id:genId(),business_id:bizId,name,location,...extra,branch_code:branchCode,is_active:extra.is_active!==false,created_at:nowISO()};setBranches(prev=>[...prev,f]);return f},[bizId,branches,biz,user]);
   const updateBranch=useCallback(async(bid,u)=>{await safeUpdate('branches',u,'id',bid);setBranches(prev=>prev.map(b=>b.id===bid?{...b,...u}:b))},[]);
   const deleteBranch=useCallback(async(bid)=>{await safeDelete('branches','id',bid);setBranches(prev=>prev.filter(b=>b.id!==bid));if(activeBranch===bid)setActiveBranch(null)},[activeBranch]);
   const getBranches=useCallback(()=>bizId?branches.filter(b=>b.business_id===bizId):[],[bizId,branches]);
   // Branch filtering: ukichagua branch, onyesha bidhaa za branch HIYO + za jumla (branch_id=null)
   // Bidhaa za zamani (kabla ya branches) zina branch_id=null - zinaonekana kwenye branches zote
-  const branchProducts=useMemo(()=>activeBranch?products.filter(p=>p.branch_id===activeBranch):products,[products,activeBranch]);
+  // Bidhaa isiyo na tawi ni ya duka lote (nyingi ziliundwa kabla ya matawi).
+  // Bila kuzijumuisha, muuzaji aliyepangwa kwenye tawi aliona DUKA TUPU.
+  const branchProducts=useMemo(()=>activeBranch
+    ?products.filter(p=>p.branch_id===activeBranch||p.branch_id==null)
+    :products,[products,activeBranch]);
   const branchSales=useMemo(()=>activeBranch?sales.filter(s=>s.branch_id===activeBranch):sales,[sales,activeBranch]);
   const branchExpenses=useMemo(()=>activeBranch?expenses.filter(e=>e.branch_id===activeBranch):expenses,[expenses,activeBranch]);
 
@@ -1255,7 +1613,7 @@ export function AppProvider({children}){
 
     // Njia nyingine za zamani
     if(branches.some(b=>b.business_id===bizId))return true;
-    if(myBiz?.plan==='premium'||myBiz?.plan==='enterprise')return true;
+    if(['premium','biashara'].includes(resolvePlanId(myBiz?.plan)))return true;
     return false;
   },[user,settings,biz,bizId,businesses,branches]);
 
@@ -1265,43 +1623,35 @@ export function AppProvider({children}){
   // Is employee locked to a branch?
   const isEmployeeLocked=useMemo(()=>user?.role==='employee'&&user?.branch_id,[user]);
   // ===== PLAN DEFINITIONS =====
-  const PLANS={
-    basic:{
-      name:'Basic',price:15000,color:'#3B82F6',icon:'🟦',
-      features:['Mauzo ya POS','Usimamizi wa Stock','Wateja & Madeni','Matumizi','Wafanyakazi 3','Tawi 1','Ripoti za Msingi','Supervisors'],
-      limits:{employees:3,branches:1,products:200,customers:500},
-    },
-    premium:{
-      name:'Premium',price:20000,color:'#8B5CF6',icon:'🟣',
-      features:['Yote ya Basic','Matawi Mengi (hadi 10)','Wafanyakazi Wasio na Kikomo','Ripoti za Kina','AI Uchambuzi','SMS Center','Export CSV/PDF','Priority Support'],
-      limits:{employees:999,branches:10,products:2000,customers:9999},
-    },
-    enterprise:{
-      name:'Enterprise',price:150000,color:'#F59E0B',icon:'🟡',
-      features:['Yote ya Premium','Matawi Yasio na Kikomo','API Integration','Custom Reports','Dedicated Support','Training ya Bure','Multi-Admin','EFD/TRA Integration'],
-      limits:{employees:9999,branches:999,products:99999,customers:99999},
-    },
-  };
-  const currentPlan=PLANS[biz?.plan||'basic']||PLANS.basic;
-  const isPremium=(biz?.plan==='premium'||biz?.plan==='enterprise');
-  const isEnterprise=biz?.plan==='enterprise';
-  const isBasic=!isPremium;
+  const currentPlan=getPlan((Array.isArray(biz)?biz.find(b=>b.id===bizId):biz)?.plan);
+  const _planId=resolvePlanId((Array.isArray(biz)?biz.find(b=>b.id===bizId):biz)?.plan);
+  const isPremium=(_planId==='premium'||_planId==='biashara');
+  const isEnterprise=_planId==='biashara';
+  const isBasic=_planId==='basic';
   // Check if feature is available on current plan
   const canUseFeature=useCallback((feature)=>{
     if(user?.role==='admin')return true;
-    const plan=biz?.plan||'basic';
-    const featureMap={
-      branches:['premium','enterprise'],
-      ai_insights:['premium','enterprise'],
-      sms_center:['premium','enterprise'],
-      unlimited_employees:['premium','enterprise'],
-      export:['premium','enterprise'],
-      api:['enterprise'],
-      efd:['enterprise'],
-      multi_admin:['enterprise'],
-    };
-    return featureMap[feature]?featureMap[feature].includes(plan):true;
-  },[user,biz]);
+    const myBiz=Array.isArray(biz)?biz.find(b=>b.id===bizId):biz;
+    // Wateja waliokuwepo kabla ya vikwazo hawapotezi walichozoea.
+    if(myBiz?.is_legacy===true||myBiz?.is_legacy==='true')return true;
+    const plan=resolvePlanId(myBiz?.plan);
+    const allowed=FEATURE_PLANS[feature];
+    return allowed?allowed.includes(plan):true;
+  },[user,biz,bizId]);
+
+  // Kikomo cha plan (wafanyakazi, matawi, bidhaa, wateja).
+  // Hurudisha Infinity kwa admin na kwa wateja wa legacy.
+  const planLimit=useCallback((what)=>{
+    if(user?.role==='admin')return Infinity;
+    const myBiz=Array.isArray(biz)?biz.find(b=>b.id===bizId):biz;
+    if(myBiz?.is_legacy===true||myBiz?.is_legacy==='true')return Infinity;
+    const p=getPlan(myBiz?.plan);
+    const v=p?.limits?.[what];
+    return v==null?Infinity:v;
+  },[user,biz,bizId]);
+
+  // Je, kuna nafasi ya kuongeza kitu kimoja zaidi?
+  const canAddMore=useCallback((what,currentCount)=>planLimit(what)>(currentCount||0),[planLimit]);
 
   // ===== WHOLESALE FEATURE =====
   const hasWholesale=useMemo(()=>{
@@ -1321,24 +1671,132 @@ export function AppProvider({children}){
     const myBiz=Array.isArray(biz)?biz.find(b=>b.id===bizId):biz;
     if(myBiz?.max_branches)return parseInt(myBiz.max_branches);
     if(myBiz?.plan&&myBiz.plan.startsWith('branch'))return parseInt(myBiz.plan.replace('branch',''))||2;
-    if(myBiz?.plan==='enterprise')return 999;
-    if(myBiz?.plan==='premium')return 10;
-    return 1;
+    return getPlan(myBiz?.plan)?.limits?.branches||1;
   },[biz,bizId]);
 
-  // ===== SUPPORT TICKETS =====
-  const createTicket=useCallback(async(subject,message,priority='normal')=>{
-    const tk={business_id:bizId,user_id:user?.id,user_email:user?.email,business_name:biz?.name,subject,message,priority,status:'open'};
-    const d=await safeInsert('support_tickets',tk);const f=d||{...tk,id:genId(),created_at:nowISO()};
+  // ============================================================
+  // TIKETI
+  //
+  // Namba ya tiketi inatoka DATABASE (trigger), si hapa — ndiyo
+  // maana tunasoma safu iliyorudishwa badala ya kujitengenezea.
+  // Migration isipoendeshwa, tiketi bado inafanya kazi; namba na
+  // SMS pekee ndizo hazitakuwepo.
+  // ============================================================
+  const[ticketMsgs,setTicketMsgs]=useState({});   // {ticket_id:[ujumbe]}
+
+  // Arifa kwa wafanyakazi. Haitegemei kurasa zilizopakiwa — inasoma
+  // wapokeaji wakati huu, kwa sababu mteja anayetuma tiketi hana
+  // ruhusa ya kuwasoma (RLS), kwa hiyo orodha huwa tupu kwake.
+  // Arifa kwa wafanyakazi inafanywa na SERVER, si hapa.
+  //
+  // Mteja anayetuma tiketi hana ruhusa ya kusoma orodha ya
+  // wapokeaji — RLS inamzuia, na hiyo ni sahihi. Tukijaribu
+  // kuisoma hapa tunapata orodha tupu na hakuna SMS inayotoka.
+  // Pia namba za simu za wafanyakazi hazipaswi kushuka kwenye
+  // kivinjari cha mteja hata kidogo.
+  const arifuKaziTiketi=useCallback(async(ticketId)=>{
+    if(!ticketId)return;
+    try{
+      await fetch(`${API_BASE}/api/payments?action=tiketi_arifa`,{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({ticket_id:ticketId}),
+      });
+    }catch(e){console.warn('[arifa tiketi]',e.message)}
+  },[]);
+
+  const createTicket=useCallback(async(subject,message,priority='normal',kitengo='nyingine')=>{
+    const tk={business_id:bizId,user_id:user?.id,user_email:user?.email,business_name:biz?.name,
+              subject,message,priority,status:'open',kitengo,phone:biz?.phone||user?.phone||''};
+    let d=null;
+    try{
+      const{data}=await supabase.from('support_tickets').insert(tk).select().maybeSingle();
+      d=data;
+    }catch{/* safu mpya hazipo bado */}
+    if(!d)d=await safeInsert('support_tickets',{...tk,kitengo:undefined,phone:undefined});
+    const f=d||{...tk,id:genId(),created_at:nowISO()};
     setTickets(prev=>[f,...prev]);
-    await safeInsert('notifications',{target_type:'admin',type:'warning',title:`🎫 Ticket: ${subject}`,message:`${biz?.name||user?.email}: ${message.slice(0,100)}`});
+
+    await safeInsert('notifications',{target_type:'admin',type:'warning',
+      title:`🎫 ${f.ticket_no||'Tiketi'}: ${subject}`,
+      message:`${biz?.name||user?.email}: ${message.slice(0,100)}`});
+
+    if(f.ticket_no){
+      // Mteja anapata namba yake papo hapo — ndiyo uthibitisho
+      // kwamba ombi lake limefika, si ahadi ya mdomo.
+      const simu=tk.phone;
+      if(simu)sendSMS(simu,smsTiketiMpya({no:f.ticket_no,kitengo}));
+      await arifuKaziTiketi(f.id);
+    }
     return f;
-  },[bizId,user,biz]);
+  },[bizId,user,biz,arifuKaziTiketi]);
+
+  // Mabadiliko ya hali — mteja anaarifiwa kila hatua
+  const setTicketStatus=useCallback(async(tid,status,jina)=>{
+    const t=tickets.find(x=>x.id===tid);
+    const patch={status};
+    if(status!=='open'&&!t?.first_response_at)patch.first_response_at=nowISO();
+    await safeUpdate('support_tickets',patch,'id',tid);
+    setTickets(prev=>prev.map(x=>x.id===tid?{...x,...patch}:x));
+    const simu=t?.phone;
+    if(simu&&t?.ticket_no)sendSMS(simu,smsTiketiHali({no:t.ticket_no,status,jina}));
+  },[tickets]);
+
+  const assignTicket=useCallback(async(tid,role,uid,jina)=>{
+    const patch={assigned_role:role||null,assigned_to:uid||null,assigned_name:jina||null,status:'assigned'};
+    const t=tickets.find(x=>x.id===tid);
+    if(!t?.first_response_at)patch.first_response_at=nowISO();
+    await safeUpdate('support_tickets',patch,'id',tid);
+    setTickets(prev=>prev.map(x=>x.id===tid?{...x,...patch}:x));
+    if(t?.phone&&t?.ticket_no)sendSMS(t.phone,smsTiketiHali({no:t.ticket_no,status:'assigned',jina}));
+  },[tickets]);
+
+  // ===== Mazungumzo ya tiketi =====
+  const loadTicketMsgs=useCallback(async(tid)=>{
+    if(!tid)return[];
+    try{
+      const{data,error}=await supabase.from('ticket_messages').select('*').eq('ticket_id',tid).order('created_at');
+      if(error)return[];
+      setTicketMsgs(p=>({...p,[tid]:data||[]}));
+      return data||[];
+    }catch{return[]}
+  },[]);
+
+  const addTicketMsg=useCallback(async(tid,body,niNdani=false)=>{
+    if(!body?.trim())return{error:'Ujumbe hauwezi kuwa tupu.'};
+    const row={ticket_id:tid,sender_id:user?.id,sender_role:user?.role||'office',
+               sender_name:user?.name||user?.email,body:body.trim(),ni_ndani:!!niNdani};
+    try{
+      const{data,error}=await supabase.from('ticket_messages').insert(row).select().maybeSingle();
+      if(error)return{error:error.message};
+      setTicketMsgs(p=>({...p,[tid]:[...(p[tid]||[]),data||{...row,id:genId(),created_at:nowISO()}]}));
+      // Jibu la wazi kutoka kwa mfanyakazi linamfikia mteja kwa SMS
+      const t=tickets.find(x=>x.id===tid);
+      const niKazi=['admin','marketing','supervisor','agent','accountant'].includes(user?.role);
+      if(niKazi&&!niNdani&&t?.phone&&t?.ticket_no){
+        sendSMS(t.phone,smsTiketiHali({no:t.ticket_no,status:'replied'}));
+        if(t.status!=='replied'&&t.status!=='closed'){
+          await safeUpdate('support_tickets',{status:'replied',first_response_at:t.first_response_at||nowISO()},'id',tid);
+          setTickets(prev=>prev.map(x=>x.id===tid?{...x,status:'replied'}:x));
+        }
+      }
+      return{ok:true};
+    }catch(e){return{error:e.message}}
+  },[user,tickets]);
+
   const replyTicket=useCallback(async(tid,reply,status)=>{
     await safeUpdate('support_tickets',{reply,status:status||'replied',replied_at:nowISO(),replied_by:user?.id},'id',tid);
     setTickets(prev=>prev.map(t=>t.id===tid?{...t,reply,status:status||'replied',replied_at:nowISO()}:t));
-  },[user]);
-  const closeTicket=useCallback(async(tid)=>{await safeUpdate('support_tickets',{status:'closed'},'id',tid);setTickets(prev=>prev.map(t=>t.id===tid?{...t,status:'closed'}:t))},[]);
+    const t=tickets.find(x=>x.id===tid);
+    if(t?.phone&&t?.ticket_no)sendSMS(t.phone,smsTiketiHali({no:t.ticket_no,status:status||'replied'}));
+  },[user,tickets]);
+
+  const closeTicket=useCallback(async(tid)=>{
+    await safeUpdate('support_tickets',{status:'closed'},'id',tid);
+    setTickets(prev=>prev.map(t=>t.id===tid?{...t,status:'closed'}:t));
+    const t=tickets.find(x=>x.id===tid);
+    if(t?.phone&&t?.ticket_no)sendSMS(t.phone,smsTiketiHali({no:t.ticket_no,status:'closed'}));
+  },[tickets]);
+
 
   // ===== LIVE CHAT (Need help, ask me) =====
   const[chatMessages,setChatMessages]=useState([]);
@@ -1475,15 +1933,15 @@ export function AppProvider({children}){
 
     const emailBody=`
       <p style="margin:0 0 16px;font-size:15.5px;"><b>Habari ${bizName},</b></p>
-      <div style="padding:16px 18px;background:#F0FDF4;border-left:4px solid #0B7A3B;border-radius:10px;margin-bottom:18px;">
+      <div style="padding:16px 18px;background:#F0FDF4;border-left:4px solid #0A6E47;border-radius:10px;margin-bottom:18px;">
         <div style="font-size:16px;font-weight:800;color:#15803D;margin-bottom:6px;">✅ Token imethibitishwa kikamilifu!</div>
         <div style="font-size:13.5px;color:#166534;">Mfumo wako umefunguliwa na uko tayari kutumika.</div>
       </div>
       <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
-        <tr><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Kifurushi</td><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:800;color:#0B7A3B;font-size:14px;">${planName}</td></tr>
-        <tr><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Siku zilizoongezwa</td><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:800;color:#0B7A3B;font-size:14px;">${tk.days}</td></tr>
-        <tr><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Mfumo utaendelea hadi</td><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:700;color:#101828;font-size:13.5px;">${endDate}</td></tr>
-        <tr><td style="padding:10px 0;color:#667085;font-size:13px;">Siku zilizobaki</td><td style="padding:10px 0;text-align:right;font-weight:800;color:#0B7A3B;font-size:15px;">${daysLeft}</td></tr>
+        <tr><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Kifurushi</td><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:800;color:#0A6E47;font-size:14px;">${planName}</td></tr>
+        <tr><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Siku zilizoongezwa</td><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:800;color:#0A6E47;font-size:14px;">${tk.days}</td></tr>
+        <tr><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Mfumo utaendelea hadi</td><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:700;color:#17231D;font-size:13.5px;">${endDate}</td></tr>
+        <tr><td style="padding:10px 0;color:#667085;font-size:13px;">Siku zilizobaki</td><td style="padding:10px 0;text-align:right;font-weight:800;color:#0A6E47;font-size:15px;">${daysLeft}</td></tr>
       </table>
       <p style="margin:18px 0 0;font-size:14px;color:#475569;">Asante kwa kuendelea kutumia DukaLangu.</p>`;
 
@@ -1514,7 +1972,7 @@ export function AppProvider({children}){
         await fetch(API_BASE+'/api/send-sms',{
           method:'POST',
           headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({to:cleanPhone,message:smsMsg})
+          body:JSON.stringify({phone:cleanPhone,message:smsMsg})
         });
       }catch(e){console.warn('Supervisor SMS failed:',e)}
     }
@@ -1564,7 +2022,7 @@ export function AppProvider({children}){
           await fetch(API_BASE+'/api/send-sms',{
             method:'POST',
             headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({to:cleanPhone,message:smsMsg})
+            body:JSON.stringify({phone:cleanPhone,message:smsMsg})
           });
         }catch(e){console.warn('Supervisor SMS failed:',e)}
       }
@@ -1629,34 +2087,6 @@ export function AppProvider({children}){
 
   // ===== PAYMENT REQUESTS (Lipa na Kuthibitisha) =====
   // Office: submit payment with transaction ID
-  // ===== SNIPPE PAYMENT (malipo ya moja kwa moja) =====
-  const snippeCreatePayment=useCallback(async({amount,phone,provider,days=30,plan='basic'})=>{
-    try{
-      const r=await fetch(API_BASE+'/api/snippe/create-payment',{
-        method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({
-          business_id:bizId,
-          business_name:biz?.name,
-          amount,phone,provider,days,plan,
-          customer_name:biz?.name,
-          customer_email:user?.email,
-        }),
-      });
-      const d=await r.json().catch(()=>({}));
-      if(!r.ok||d.status==='error')return{ok:false,error:d.message||'Imeshindwa kuanzisha malipo.'};
-      return{ok:true,reference:d.reference,message:d.message};
-    }catch(e){return{ok:false,error:'Hakuna mtandao. Angalia intaneti yako.'}}
-  },[bizId,biz,user]);
-
-  const snippeCheckStatus=useCallback(async(reference)=>{
-    try{
-      const r=await fetch(API_BASE+'/api/snippe/status?reference='+encodeURIComponent(reference));
-      const d=await r.json().catch(()=>({}));
-      if(d.status==='success')return{ok:true,paymentStatus:d.payment_status,failureReason:d.failure_reason};
-      return{ok:false};
-    }catch(e){return{ok:false}}
-  },[]);
-
   const submitPayment=useCallback(async(transactionId,amount,payMethod='HALOPESA',phone='')=>{
     const myBizId=bizId||user?.business_id;
     const myBizName=biz?.name||user?.name||'Biashara';
@@ -1763,6 +2193,57 @@ export function AppProvider({children}){
     }
   },[paymentRequests,user]);
 
+  // ==== MALIPO YA AUTO (gateway) — anzisha malipo kupitia /api/payments ====
+  // Mteja anabonyeza "Lipa Sasa" -> tunatuma ombi -> gateway/webhook inajifungua yenyewe.
+  const initiatePayment=useCallback(async({amount,days=30,plan='basic',phone='',channel=''})=>{
+    if(!bizId)return{success:false,error:'Biashara haijapatikana.'};
+    const b=(Array.isArray(biz)?biz.find(x=>x.id===bizId):biz)||{};
+    try{
+      const r=await fetch('/api/payments?action=initiate',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          business_id:bizId,business_name:b.name||b.business_name||'',
+          user_email:user?.email||'',phone:phone||b.phone||'',
+          amount:parseFloat(amount)||0,plan,days:parseInt(days)||30,channel,
+        }),
+      });
+      const d=await r.json();
+      if(!d.success)return{success:false,error:d.error||'Imeshindwa kuanzisha malipo.'};
+      setPopups(prev=>[{id:genId(),type:'info',title:'⏳ Malipo Yameanzishwa',message:d.message||'Subiri uthibitisho wa malipo...'},...prev]);
+      return{success:true,reference:d.reference,mode:d.mode,message:d.message};
+    }catch(e){
+      return{success:false,error:'Tatizo la mtandao: '+(e.message||'')};
+    }
+  },[bizId,biz,user]);
+
+  // JARIBU MALIPO (test) — inaiga malipo yaliyofaulu bila gateway halisi
+  const testPayment=useCallback(async({amount=15000,days=30,plan='basic'}={})=>{
+    if(!bizId)return{success:false,error:'Biashara haijapatikana.'};
+    const b=(Array.isArray(biz)?biz.find(x=>x.id===bizId):biz)||{};
+    try{
+      const r=await fetch('/api/payments?action=test',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          business_id:bizId,business_name:b.name||b.business_name||'',
+          user_email:user?.email||'',phone:b.phone||'',
+          amount:parseFloat(amount)||0,plan,days:parseInt(days)||30,
+        }),
+      });
+      const d=await r.json();
+      if(!d.success)return{success:false,error:d.error||'Jaribio limeshindwa.'};
+      return{success:true,message:d.message};
+    }catch(e){return{success:false,error:'Tatizo la mtandao: '+(e.message||'')}}
+  },[bizId,biz,user]);
+
+  // Angalia hali ya malipo kwa reference (polling kama hakuna realtime)
+  const checkPaymentStatus=useCallback(async(reference)=>{
+    try{
+      const r=await fetch('/api/payments?action=status&ref='+encodeURIComponent(reference));
+      const d=await r.json();
+      return d.success?d:{success:false};
+    }catch{return{success:false}}
+  },[]);
+
   // Check my latest payment status (for office/locked page)
   const myLatestPayment=useMemo(()=>{
     if(!bizId)return null;
@@ -1795,7 +2276,20 @@ export function AppProvider({children}){
           setTimeout(()=>{loadData(user.id,user.role,bizId)},1500);
         }
       }).subscribe();
-    return()=>{supabase.removeChannel(channel)};
+
+    // Malipo ya auto (payment_transactions) — webhook inageuza status->paid, biz-updates inajifungua
+    const txChannel=supabase.channel('paytx-updates-'+bizId)
+      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'payment_transactions',filter:`business_id=eq.${bizId}`},(payload)=>{
+        const updated=payload.new;
+        if(updated?.status==='paid'){
+          setPopups(prev=>[{id:genId(),type:'success',title:'🎉 Malipo Yamethibitishwa!',message:'Mfumo unafunguka wenyewe...'},...prev]);
+          setTimeout(()=>{loadData(user.id,user.role,bizId)},1500);
+        }else if(updated?.status==='failed'){
+          setPopups(prev=>[{id:genId(),type:'danger',title:'❌ Malipo Hayakufaulu',message:'Tafadhali jaribu tena.'},...prev]);
+        }
+      }).subscribe();
+
+    return()=>{supabase.removeChannel(channel);supabase.removeChannel(bizChannel);supabase.removeChannel(txChannel)};
   },[bizId,user,loadData]);
 
   // Admin: real-time new payment requests
@@ -1813,6 +2307,30 @@ export function AppProvider({children}){
         setNotifs(prev=>[payload.new,...prev]);
       }).subscribe();
     return()=>{supabase.removeChannel(ch1);supabase.removeChannel(ch2)};
+  },[user]);
+
+  // ============================================================
+  // TIKETI MPYA — arifa ya papo hapo
+  //
+  // SMS inakuja, lakini mtu aliyeko mfumoni asisubiri simu yake
+  // ili ajue mteja analalamika. Tiketi ikiingia, inaonekana
+  // SASA HIVI kwenye skrini aliyopo.
+  // ============================================================
+  useEffect(()=>{
+    const cheo=String(user?.role||'').trim().toLowerCase();
+    if(!['admin','marketing','supervisor','agent'].includes(cheo))return;
+    const ch=supabase.channel('tiketi-mpya-'+cheo)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'support_tickets'},(payload)=>{
+        const t=payload.new;if(!t)return;
+        // Wakala anapokea za wateja wake pekee (business_id ya duka lake)
+        setTickets(prev=>prev.some(x=>x.id===t.id)?prev:[t,...prev]);
+        const dharura=t.priority==='urgent';
+        setPopups(prev=>[{id:genId(),type:dharura?'danger':'warning',
+          title:dharura?'🚨 Tiketi ya DHARURA!':'🎧 Tiketi Mpya',
+          message:`${t.business_name||'Mteja'}: ${t.subject||'ana tatizo'}${t.ticket_no?' ('+t.ticket_no+')':''}`,
+        },...prev]);
+      }).subscribe();
+    return()=>{supabase.removeChannel(ch)};
   },[user]);
 
   // ===== SMART ALERT ENGINE =====
@@ -1875,7 +2393,7 @@ export function AppProvider({children}){
     // 5. DAILY PERFORMANCE SUMMARY (if sales exist today)
     const todaySales=sales.filter(s=>s.created_at?.startsWith(today));
     const todayTotal=todaySales.reduce((a,s)=>a+s.total,0);
-    const todayProfit=todaySales.reduce((a,s)=>a+s.profit,0);
+    const todayProfit=todaySales.reduce((a,s)=>a+_pOf(s),0);
     const todayExp=expenses.filter(e=>e.created_at?.startsWith(today)).reduce((a,e)=>a+(e.amount||0),0);
     // Only show if it's after 6 PM
     const hour=new Date().getHours();
@@ -1916,21 +2434,21 @@ export function AppProvider({children}){
       // TODAY stats
       const todaySales=sales.filter(s=>s.business_id===bizId&&s.created_at?.startsWith(today));
       const todayTotal=todaySales.reduce((a,s)=>a+(s.total||0),0);
-      const todayProfit=todaySales.reduce((a,s)=>a+(s.profit||0),0);
+      const todayProfit=todaySales.reduce((a,s)=>a+_pOf(s),0);
       const todayExpTotal=expenses.filter(e=>e.business_id===bizId&&e.created_at?.startsWith(today)).reduce((a,e)=>a+(e.amount||0),0);
 
       // WEEK stats
       const weekAgo=new Date(Date.now()-7*86400000).toISOString();
       const weekSales=sales.filter(s=>s.business_id===bizId&&s.created_at>=weekAgo);
       const weekTotal=weekSales.reduce((a,s)=>a+(s.total||0),0);
-      const weekProfit=weekSales.reduce((a,s)=>a+(s.profit||0),0);
+      const weekProfit=weekSales.reduce((a,s)=>a+_pOf(s),0);
       const weekExpTotal=expenses.filter(e=>e.business_id===bizId&&e.created_at>=weekAgo).reduce((a,e)=>a+(e.amount||0),0);
 
       // MONTH stats
       const monthStart=today.slice(0,7);
       const monthSales=sales.filter(s=>s.business_id===bizId&&s.created_at?.startsWith(monthStart));
       const monthTotal=monthSales.reduce((a,s)=>a+(s.total||0),0);
-      const monthProfit=monthSales.reduce((a,s)=>a+(s.profit||0),0);
+      const monthProfit=monthSales.reduce((a,s)=>a+_pOf(s),0);
       const monthExpTotal=expenses.filter(e=>e.business_id===bizId&&e.created_at?.startsWith(monthStart)).reduce((a,e)=>a+(e.amount||0),0);
 
       // Top selling products (month)
@@ -2173,22 +2691,22 @@ export function AppProvider({children}){
   // Inatuma kwa makundi (batches) ili isilemeze SMTP/function.
   const buildUpdateEmailHTML=(title,body,bizName)=>{
     const safe=(s)=>String(s||'').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    const paras=safe(body).split('\n').filter(l=>l.trim()).map(l=>`<p style="margin:0 0 12px;font-size:15px;line-height:1.65;color:#334155;">${l}</p>`).join('');
-    return `<div style="max-width:600px;margin:0 auto;font-family:Segoe UI,Arial,sans-serif;background:#F8FAFC;padding:0 0 24px;">
-      <div style="background:linear-gradient(135deg,#0B7A3B,#065F2E);padding:28px 24px;text-align:center;border-radius:0 0 18px 18px;">
+    const paras=safe(body).split('\n').filter(l=>l.trim()).map(l=>`<p style="margin:0 0 12px;font-size:15px;line-height:1.65;color:#3A4A42;">${l}</p>`).join('');
+    return `<div style="max-width:600px;margin:0 auto;font-family:Segoe UI,Arial,sans-serif;background:#F6F8F7;padding:0 0 24px;">
+      <div style="background:linear-gradient(135deg,#0A6E47,#0A6E47);padding:28px 24px;text-align:center;border-radius:0 0 18px 18px;">
         <div style="font-size:22px;font-weight:800;color:#fff;">🏪 DukaLangu Smart POS</div>
         <div style="font-size:13px;color:#BBF7D0;margin-top:4px;">Simamia Biashara Yako Kidijitali</div>
       </div>
       <div style="background:#fff;margin:18px;border-radius:16px;padding:26px;box-shadow:0 2px 10px rgba(0,0,0,.05);">
         <div style="display:inline-block;background:#F0FDF4;color:#15803D;font-size:12px;font-weight:700;padding:5px 12px;border-radius:20px;margin-bottom:14px;">✨ TAARIFA MPYA / UPDATE</div>
-        <h1 style="font-size:20px;color:#0B7A3B;margin:0 0 14px;">${safe(title)}</h1>
-        ${bizName?`<p style="font-size:14px;color:#64748B;margin:0 0 16px;">Habari <b>${safe(bizName)}</b>,</p>`:''}
+        <h1 style="font-size:20px;color:#0A6E47;margin:0 0 14px;">${safe(title)}</h1>
+        ${bizName?`<p style="font-size:14px;color:#5C6A62;margin:0 0 16px;">Habari <b>${safe(bizName)}</b>,</p>`:''}
         ${paras}
         <div style="margin-top:22px;text-align:center;">
-          <a href="https://dukalangu.com" style="display:inline-block;background:#0B7A3B;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:12px 28px;border-radius:10px;">Fungua Mfumo →</a>
+          <a href="https://dukalangu.com" style="display:inline-block;background:#0A6E47;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:12px 28px;border-radius:10px;">Fungua Mfumo →</a>
         </div>
       </div>
-      <div style="text-align:center;font-size:12px;color:#94A3B8;padding:0 24px;">
+      <div style="text-align:center;font-size:12px;color:#9AA5A0;padding:0 24px;">
         <p style="margin:4px 0;">Asante kwa kuendelea kutumia DukaLangu.</p>
         <p style="margin:4px 0;">Msaada: +255 617 288 752 • dukalangu.com</p>
       </div>
@@ -2247,11 +2765,20 @@ export function AppProvider({children}){
         bizErr=result.error;
       }
       
+      // ⚠️ Safu ya uwakala ikiwa HAIPO (SQL haijaendeshwa), lazima
+      // tumwambie admin. Zamani ilikuwa inanyamaza: skrini inaonyesha
+      // IMEWASHWA wakati database haijahifadhi chochote.
+      if(bizErr&&(updates.wakala_enabled!==undefined||updates.wakala_paid_until!==undefined)
+         &&/wakala/.test(bizErr.message||'')){
+        return{success:false,error:'Safu za uwakala hazipo kwenye database. Endesha wakala-migration.sql kwanza.'};
+      }
+
       // If any other column missing, try known-safe fields only
       if(bizErr&&bizErr.message?.includes('column')){
         console.warn('[updateBiz] Column missing, trying safe fields:',bizErr.message);
         const safeFields=['name','email','phone','plan','is_suspended',
-          'branch_enabled','wholesale_enabled','business_type',
+          'branch_enabled','wholesale_enabled','business_type','akaunti_aina',
+          'wakala_enabled','wakala_paid_until',
           'token_active','token_expiry','trial_end'];
         const safeUpdates={};
         safeFields.forEach(k=>{if(updates[k]!==undefined)safeUpdates[k]=updates[k];});
@@ -2351,8 +2878,8 @@ export function AppProvider({children}){
         </div>
         <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
           <tr><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Siku zilizoongezwa</td><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:800;color:#7C3AED;font-size:14px;">${days}</td></tr>
-          <tr><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Mfumo utaendelea hadi</td><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:700;color:#101828;font-size:13.5px;">${endDate}</td></tr>
-          <tr><td style="padding:10px 0;color:#667085;font-size:13px;">Siku zilizobaki</td><td style="padding:10px 0;text-align:right;font-weight:800;color:#0B7A3B;font-size:15px;">${daysLeft}</td></tr>
+          <tr><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Mfumo utaendelea hadi</td><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:700;color:#17231D;font-size:13.5px;">${endDate}</td></tr>
+          <tr><td style="padding:10px 0;color:#667085;font-size:13px;">Siku zilizobaki</td><td style="padding:10px 0;text-align:right;font-weight:800;color:#0A6E47;font-size:15px;">${daysLeft}</td></tr>
         </table>
         <p style="margin:18px 0 0;font-size:14px;color:#475569;">Asante kwa kuwa mteja wetu mwaminifu.</p>`;
     }
@@ -2367,8 +2894,8 @@ export function AppProvider({children}){
         </div>
         <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
           <tr><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Siku za fidia</td><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:800;color:#EA580C;font-size:14px;">${days}</td></tr>
-          <tr><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Mfumo utaendelea hadi</td><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:700;color:#101828;font-size:13.5px;">${endDate}</td></tr>
-          <tr><td style="padding:10px 0;color:#667085;font-size:13px;">Siku zilizobaki</td><td style="padding:10px 0;text-align:right;font-weight:800;color:#0B7A3B;font-size:15px;">${daysLeft}</td></tr>
+          <tr><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Mfumo utaendelea hadi</td><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:700;color:#17231D;font-size:13.5px;">${endDate}</td></tr>
+          <tr><td style="padding:10px 0;color:#667085;font-size:13px;">Siku zilizobaki</td><td style="padding:10px 0;text-align:right;font-weight:800;color:#0A6E47;font-size:15px;">${daysLeft}</td></tr>
         </table>
         <p style="margin:18px 0 0;font-size:14px;color:#475569;">Tunathamini uvumilivu wako.</p>`;
     }
@@ -2378,16 +2905,16 @@ export function AppProvider({children}){
       emailSubject=`✅ Malipo Yamepokelewa — Siku ${days} Zimeongezwa`;
       emailBody=`
         <p style="margin:0 0 16px;font-size:15.5px;"><b>Habari ${bizName},</b></p>
-        <div style="padding:16px 18px;background:#F0FDF4;border-left:4px solid #0B7A3B;border-radius:10px;margin-bottom:18px;">
+        <div style="padding:16px 18px;background:#F0FDF4;border-left:4px solid #0A6E47;border-radius:10px;margin-bottom:18px;">
           <div style="font-size:16px;font-weight:800;color:#15803D;margin-bottom:6px;">✅ Malipo yamepokelewa kikamilifu</div>
           <div style="font-size:13.5px;color:#166534;">Siku ${days} zimeongezwa kwenye akaunti yako.</div>
         </div>
         <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
-          <tr><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Kiasi ulicholipa</td><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:800;color:#0B7A3B;font-size:15px;">TZS ${(+amount||0).toLocaleString()}</td></tr>
+          <tr><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Kiasi ulicholipa</td><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:800;color:#0A6E47;font-size:15px;">TZS ${(+amount||0).toLocaleString()}</td></tr>
           ${method?`<tr><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Njia ya malipo</td><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:700;color:#344054;font-size:13.5px;">${method}</td></tr>`:''}
-          <tr><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Siku zilizoongezwa</td><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:800;color:#0B7A3B;font-size:14px;">${days}</td></tr>
-          <tr><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Mfumo utaendelea hadi</td><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:700;color:#101828;font-size:13.5px;">${endDate}</td></tr>
-          <tr><td style="padding:10px 0;color:#667085;font-size:13px;">Siku zilizobaki</td><td style="padding:10px 0;text-align:right;font-weight:800;color:#0B7A3B;font-size:15px;">${daysLeft}</td></tr>
+          <tr><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Siku zilizoongezwa</td><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:800;color:#0A6E47;font-size:14px;">${days}</td></tr>
+          <tr><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;color:#667085;font-size:13px;">Mfumo utaendelea hadi</td><td style="padding:10px 0;border-bottom:1px solid #F2F4F7;text-align:right;font-weight:700;color:#17231D;font-size:13.5px;">${endDate}</td></tr>
+          <tr><td style="padding:10px 0;color:#667085;font-size:13px;">Siku zilizobaki</td><td style="padding:10px 0;text-align:right;font-weight:800;color:#0A6E47;font-size:15px;">${daysLeft}</td></tr>
         </table>
         <p style="margin:18px 0 0;font-size:14px;color:#475569;">Asante kwa kuendelea kutumia DukaLangu.</p>`;
     }
@@ -2457,7 +2984,7 @@ export function AppProvider({children}){
     });
     // Recent sales (last 24h)
     sales.filter(s=>new Date(s.created_at)>new Date(day)).forEach(s=>{
-      feed.push({type:'sale',icon:'🛒',title:`Mauzo: TZS ${(s.total||0).toLocaleString()} — ${s.seller_name||''}`,time:s.created_at,color:'#22C55E',biz:businesses.find(b=>b.id===s.business_id)?.name});
+      feed.push({type:'sale',icon:'🛒',title:`Mauzo: TZS ${(s.total||0).toLocaleString()} — ${s.seller_name||''}`,time:s.created_at,color:'#0A6E47',biz:businesses.find(b=>b.id===s.business_id)?.name});
     });
     // Recent signups (last 7 days)
     businesses.filter(b=>new Date(b.created_at)>new Date(Date.now()-7*86400000)).forEach(b=>{
@@ -2465,7 +2992,7 @@ export function AppProvider({children}){
     });
     // Recent payments
     paymentRequests.filter(p=>new Date(p.created_at)>new Date(day)).forEach(p=>{
-      feed.push({type:'payment',icon:p.status==='approved'?'✅':p.status==='pending'?'⏳':'❌',title:`Malipo: ${p.business_name} — TZS ${(p.amount||0).toLocaleString()}`,time:p.created_at,color:p.status==='approved'?'#22C55E':p.status==='pending'?'#F59E0B':'#EF4444'});
+      feed.push({type:'payment',icon:p.status==='approved'?'✅':p.status==='pending'?'⏳':'❌',title:`Malipo: ${p.business_name} — TZS ${(p.amount||0).toLocaleString()}`,time:p.created_at,color:p.status==='approved'?'#0A6E47':p.status==='pending'?'#F2B705':'#C2412D'});
     });
     // Sort by time (newest first)
     return feed.sort((a,b)=>new Date(b.time)-new Date(a.time)).slice(0,50);
@@ -2532,11 +3059,11 @@ export function AppProvider({children}){
   // ===== DAILY AUTO REPORT (generates summary) =====
   const getDailyReport=useCallback(()=>{
     const today=todayStr();
-    const tSales=sales.filter(s=>s.created_at?.startsWith(today));
-    const tExp=expenses.filter(e=>e.created_at?.startsWith(today));
-    const tReturns=(returns||[]).filter(r=>r.created_at?.startsWith(today));
-    const tPurch=(purchases||[]).filter(p=>p.created_at?.startsWith(today));
-    const tCredit=(creditHistory||[]).filter(t=>t.created_at?.startsWith(today));
+    const tSales=sales.filter(s=>localDateStr(s.created_at)===today);
+    const tExp=expenses.filter(e=>localDateStr(e.created_at)===today);
+    const tReturns=(returns||[]).filter(r=>localDateStr(r.created_at)===today);
+    const tPurch=(purchases||[]).filter(p=>localDateStr(p.created_at)===today);
+    const tCredit=(creditHistory||[]).filter(t=>localDateStr(t.created_at)===today);
     const fin=computePeriodFinance({sales:tSales,returns:tReturns,expenses:tExp,purchases:tPurch,creditHistory:tCredit});
     return{date:today,
       totalSales:fin.grossSales,totalProfit:fin.grossProfit,totalExpenses:fin.totalExpenses,
@@ -2558,7 +3085,7 @@ export function AppProvider({children}){
     const wCredit=(creditHistory||[]).filter(t=>new Date(t.created_at)>=weekStart);
     const fin=computePeriodFinance({sales:wSales,returns:wReturns,expenses:wExp,purchases:wPurch,creditHistory:wCredit});
     const wTotal=fin.grossSales;const pwTotal=pwSales.reduce((a,s)=>a+s.total,0);
-    const wProfit=fin.grossProfit;const pwProfit=pwSales.reduce((a,s)=>a+s.profit,0);
+    const wProfit=fin.grossProfit;const pwProfit=pwSales.reduce((a,s)=>a+_pOf(s),0);
     const wExpTotal=fin.totalExpenses;
     const salesChange=pwTotal>0?Math.round((wTotal-pwTotal)/pwTotal*100):0;
     const profitChange=pwProfit>0?Math.round((wProfit-pwProfit)/pwProfit*100):0;
@@ -2566,8 +3093,8 @@ export function AppProvider({children}){
     const itemMap={};wSales.forEach(s=>s.items?.forEach(i=>{itemMap[i.name]=(itemMap[i.name]||0)+i.qty}));
     const topItems=Object.entries(itemMap).sort((a,b)=>b[1]-a[1]).slice(0,5);
     // By day
-    const dayData=[];for(let i=0;i<7;i++){const d=new Date(weekStart);d.setDate(d.getDate()+i);const ds=d.toISOString().split('T')[0];
-      dayData.push({day:d.toLocaleDateString('sw',{weekday:'short'}),sales:sales.filter(s=>s.created_at?.startsWith(ds)).reduce((a,s)=>a+s.total,0)});
+    const dayData=[];for(let i=0;i<7;i++){const d=new Date(weekStart);d.setDate(d.getDate()+i);const ds=localDateStr(d);
+      dayData.push({day:d.toLocaleDateString('sw',{weekday:'short'}),sales:sales.filter(s=>localDateStr(s.created_at)===ds).reduce((a,s)=>a+s.total,0)});
     }
     return{totalSales:wTotal,prevTotalSales:pwTotal,salesChange,totalProfit:wProfit,prevProfit:pwProfit,profitChange,
       totalExpenses:wExpTotal,netProfit:fin.netProfit,netCash:fin.netCash,refunds:fin.totalRefunds,stockBuy:fin.stockBuyShop,
@@ -2576,18 +3103,18 @@ export function AppProvider({children}){
 
   // Monthly Report
   const getMonthlyReport=useCallback(()=>{
-    const now=new Date();const thisMonth=now.toISOString().slice(0,7);
-    const prevDate=new Date(now.getFullYear(),now.getMonth()-1,1);const prevMonth=prevDate.toISOString().slice(0,7);
-    const mSales=sales.filter(s=>s.created_at?.startsWith(thisMonth));
-    const pmSales=sales.filter(s=>s.created_at?.startsWith(prevMonth));
-    const mExp=expenses.filter(e=>e.created_at?.startsWith(thisMonth));
-    const pmExp=expenses.filter(e=>e.created_at?.startsWith(prevMonth));
-    const mReturns=(returns||[]).filter(r=>r.created_at?.startsWith(thisMonth));
-    const mPurch=(purchases||[]).filter(p=>p.created_at?.startsWith(thisMonth));
-    const mCredit=(creditHistory||[]).filter(t=>t.created_at?.startsWith(thisMonth));
+    const now=new Date();const thisMonth=todayStr().slice(0,7);
+    const prevDate=new Date(now.getFullYear(),now.getMonth()-1,1);const prevMonth=localDateStr(prevDate).slice(0,7);
+    const mSales=sales.filter(s=>localDateStr(s.created_at).startsWith(thisMonth));
+    const pmSales=sales.filter(s=>localDateStr(s.created_at).startsWith(prevMonth));
+    const mExp=expenses.filter(e=>localDateStr(e.created_at).startsWith(thisMonth));
+    const pmExp=expenses.filter(e=>localDateStr(e.created_at).startsWith(prevMonth));
+    const mReturns=(returns||[]).filter(r=>localDateStr(r.created_at).startsWith(thisMonth));
+    const mPurch=(purchases||[]).filter(p=>localDateStr(p.created_at).startsWith(thisMonth));
+    const mCredit=(creditHistory||[]).filter(t=>localDateStr(t.created_at).startsWith(thisMonth));
     const fin=computePeriodFinance({sales:mSales,returns:mReturns,expenses:mExp,purchases:mPurch,creditHistory:mCredit});
     const mTotal=fin.grossSales;const pmTotal=pmSales.reduce((a,s)=>a+s.total,0);
-    const mProfit=fin.grossProfit;const pmProfit=pmSales.reduce((a,s)=>a+s.profit,0);
+    const mProfit=fin.grossProfit;const pmProfit=pmSales.reduce((a,s)=>a+_pOf(s),0);
     const mExpTotal=fin.totalExpenses;const pmExpTotal=pmExp.reduce((a,e)=>a+(e.amount||0),0);
     const salesChange=pmTotal>0?Math.round((mTotal-pmTotal)/pmTotal*100):0;
     const profitChange=pmProfit>0?Math.round((mProfit-pmProfit)/pmProfit*100):0;
@@ -2595,7 +3122,7 @@ export function AppProvider({children}){
     return{totalSales:mTotal,prevSales:pmTotal,salesChange,totalProfit:mProfit,prevProfit:pmProfit,profitChange,
       totalExpenses:mExpTotal,prevExpenses:pmExpTotal,expenseChange,netProfit:fin.netProfit,prevNetProfit:pmProfit-pmExpTotal,
       netCash:fin.netCash,refunds:fin.totalRefunds,stockBuy:fin.stockBuyShop,
-      salesCount:mSales.length,prevSalesCount:pmSales.length,newCustomers:customers.filter(c=>c.created_at?.startsWith(thisMonth)).length,
+      salesCount:mSales.length,prevSalesCount:pmSales.length,newCustomers:customers.filter(c=>localDateStr(c.created_at).startsWith(thisMonth)).length,
       totalDebt:customers.reduce((a,c)=>a+(c.credit_balance||0),0),inventoryValue:products.reduce((a,p)=>a+p.quantity*(p.buy_price||0),0)};
   },[sales,expenses,returns,purchases,creditHistory,customers,products]);
 
@@ -2630,12 +3157,12 @@ export function AppProvider({children}){
   // ===== AGENT LEADERBOARD =====
   // Supervisor tier definitions
   const AGENT_TIERS=[
-    {min:51,name:'Shujaa',emoji:'👑',color:'#F59E0B',bonus:650000},
+    {min:51,name:'Shujaa',emoji:'👑',color:'#F2B705',bonus:650000},
     {min:36,name:'Bingwa',emoji:'💎',color:'#8B5CF6',bonus:400000},
-    {min:21,name:'Hodari',emoji:'🥇',color:'#0B7A3B',bonus:250000},
+    {min:21,name:'Hodari',emoji:'🥇',color:'#0A6E47',bonus:250000},
     {min:11,name:'Wastani',emoji:'🥈',color:'#3B82F6',bonus:130000},
-    {min:5,name:'Mwanzo',emoji:'🥉',color:'#64748B',bonus:50000},
-    {min:0,name:'Bado',emoji:'⏳',color:'#94A3B8',bonus:0},
+    {min:5,name:'Mwanzo',emoji:'🥉',color:'#5C6A62',bonus:50000},
+    {min:0,name:'Bado',emoji:'⏳',color:'#9AA5A0',bonus:0},
   ];
   const getAgentTier=(activeCount)=>AGENT_TIERS.find(t=>activeCount>=t.min)||AGENT_TIERS[AGENT_TIERS.length-1];
 
@@ -2666,10 +3193,10 @@ export function AppProvider({children}){
   },[settings,bizId]);
   const goalProgress=useMemo(()=>{
     const today=todayStr();
-    const dayProfit=sales.filter(s=>s.created_at?.startsWith(today)).reduce((a,s)=>a+s.profit,0);
+    const dayProfit=sales.filter(s=>s.created_at?.startsWith(today)).reduce((a,s)=>a+_pOf(s),0);
     const weekStart=new Date();weekStart.setDate(weekStart.getDate()-weekStart.getDay());
-    const weekProfit=sales.filter(s=>new Date(s.created_at)>=weekStart).reduce((a,s)=>a+s.profit,0);
-    const monthProfit=sales.filter(s=>s.created_at?.startsWith(today.slice(0,7))).reduce((a,s)=>a+s.profit,0);
+    const weekProfit=sales.filter(s=>new Date(s.created_at)>=weekStart).reduce((a,s)=>a+_pOf(s),0);
+    const monthProfit=sales.filter(s=>s.created_at?.startsWith(today.slice(0,7))).reduce((a,s)=>a+_pOf(s),0);
     return{
       daily:{current:dayProfit,goal:getGoal('daily'),pct:getGoal('daily')?Math.min(100,Math.round(dayProfit/getGoal('daily')*100)):0},
       weekly:{current:weekProfit,goal:getGoal('weekly'),pct:getGoal('weekly')?Math.min(100,Math.round(weekProfit/getGoal('weekly')*100)):0},
@@ -2732,13 +3259,56 @@ export function AppProvider({children}){
 
   const myNotifs=user?.role==='admin'||user?.role==='marketing'?notifications.filter(n=>n.target_type==='admin'||n.target_type==='broadcast'||n.target_type==='marketing'):notifications.filter(n=>(n.target_type==='business'&&n.target_id===bizId)||n.target_type==='broadcast');
 
+  // ===== MUUZAJI (employee) HAONI FAIDA =====
+  // Faida huondolewa kwenye mauzo anayoyapata mfanyakazi, ili hakuna
+  // kipengele kinachoweza kuionyesha hata kwa bahati mbaya.
+  // (buy_price ya bidhaa inabaki kwa sababu hutumika kuhesabu faida
+  //  wakati wa kuuza — ikiondolewa, faida ya mwenye duka ingeharibika.)
+  const _isSeller = user?.role === 'employee';
+
+  const _stripItems = items => Array.isArray(items)
+    ? items.map(({ cost, lineProfit, buyPrice, buy_price, ...i }) => i)
+    : items;
+
+  const _visibleOrders = useMemo(() => {
+    if (!_isSeller) return orders;
+    return (orders || []).map(({ profit, items, ...rest }) => ({
+      ...rest, items: _stripItems(items),
+    }));
+  }, [orders, _isSeller]);
+
+  const _visibleSales = useMemo(() => {
+    const list = canUseBranches && activeBranch ? branchSales : sales;
+    if (!_isSeller) return (list || []).map(_withProfit);
+    // Faida ya mauzo yote NA ya kila bidhaa (cost, lineProfit, buyPrice)
+    // zinaondolewa. Database huziweka kwenye kila bidhaa ili mmiliki
+    // aone faida ya kila bidhaa — muuzaji hapaswi kuzipata.
+    return (list || []).map(({ profit, items, ...rest }) => ({
+      ...rest,
+      items: _stripItems(items),
+    }));
+  }, [sales, branchSales, canUseBranches, activeBranch, _isSeller, _withProfit]);
+
+  // Bei ya kununua haifiki kwa muuzaji kabisa. Faida ya mauzo yake
+  // huhesabiwa ndani ya database (ona profit-server-side.sql).
+  const _visibleProducts = useMemo(() => {
+    const list = canUseBranches && activeBranch ? branchProducts : products;
+    if (!_isSeller) return list;
+    return (list || []).map(({ buy_price, ...rest }) => rest);
+  }, [products, branchProducts, canUseBranches, activeBranch, _isSeller]);
+
+  // Takwimu zinazofichua faida — za mwenye duka pekee
+  const _visibleLowMargin = _isSeller ? [] : lowMarginProducts;
+  const _visibleInsights  = _isSeller ? [] : aiInsights;
+  const _visibleReorder   = _isSeller ? [] : autoReorderList;
+
   return <Ctx.Provider value={{
-    user,loading,restoring,online,lang,setLang,currency,setCurrency,biz,bizId,businesses,
+    user,setUser,loading,restoring,online,lang,setLang,currency,setCurrency,biz,bizId,businesses,
     branches,activeBranch,setActiveBranch,
     // Branch-aware: pages zinapata data ya branch iliyochaguliwa (au zote kama hakuna)
-    products:canUseBranches&&activeBranch?branchProducts:products,
+    products:_visibleProducts,
     copyProductsToBranch,
-    sales:canUseBranches&&activeBranch?branchSales:sales,
+    sales:_visibleSales,
     expenses:canUseBranches&&activeBranch?branchExpenses:expenses,
     // Raw data (zote) - kwa admin, combined reports, na backup
     allProducts:products,allSales:sales,allExpenses:expenses,
@@ -2757,12 +3327,13 @@ export function AppProvider({children}){
     purchases,addPurchase,deletePurchase,
     addBranch,updateBranch,deleteBranch,getBranches,
     // Orders (Pending + Partial Payments)
-    orders,loadOrders,createOrder,addOrderPayment,recordOrderAsSale,cancelOrder,getOrderPayments,
+    orders:_visibleOrders,loadOrders,createOrder,addOrderPayment,recordOrderAsSale,cancelOrder,getOrderPayments,
     // Tickets
-    createTicket,replyTicket,closeTicket,
+    createTicket,replyTicket,closeTicket,setTicketStatus,assignTicket,
+    ticketMsgs,loadTicketMsgs,addTicketMsg,
     chatMessages,loadingChat,loadChatMessages,sendChatMessage,markChatRead,unreadChatCount,
     // Tokens & Promo & Payments
-    genToken,activateToken,addPromo,deletePromo,createAgent,registerCustomerByAgent,submitPayment,approvePayment,rejectPayment,systemExpenses,snippeCreatePayment,snippeCheckStatus,
+    genToken,activateToken,addPromo,deletePromo,createAgent,registerCustomerByAgent,submitPayment,approvePayment,rejectPayment,initiatePayment,checkPaymentStatus,testPayment,systemExpenses,
     // Notifications
     addNotif,broadcastNotif,broadcastUpdateEmail,markRead,markAllRead,
     // Settings & Admin
@@ -2775,11 +3346,16 @@ export function AppProvider({children}){
     followups,addFollowup,completeFollowup,todayFollowups,
     testimonials,addTestimonial,deleteTestimonial,
     // Computed
-    isExpired,daysLeft,loadData,lowStockProducts,autoReorderList,lowMarginProducts,
+    isExpired,daysLeft,loadData,lowStockProducts,
+    autoReorderList:_visibleReorder,lowMarginProducts:_visibleLowMargin,
     promoPending,verifyPromoLogin,cancelPromoLogin,pendingSyncCount,triggerSync,
+    failedSyncCount,getFailedSales,getStuckSales,stockIssueCount,clearStockIssues:()=>setStockIssueCount(0),
+    returnableUnits:sale=>returnableUnits(sale,returns),
+    fullyReturned:sale=>fullyReturned(sale,returns),
+    retryFailedSales:async()=>{const n=await retryFailedSales();setFailedSyncCount(await getFailedCount().catch(()=>0));setPendingSyncCount(await getPendingCount().catch(()=>0));await triggerSync();return n},
     getDailyReport,getWeeklyReport,getMonthlyReport,churnRisk,expiringBiz,agentLeaderboard,canUseBranches,isEmployeeLocked,maxBranches,AGENT_TIERS,
-    PLANS,currentPlan,isPremium,isEnterprise,isBasic,canUseFeature,hasWholesale,
-    saveGoal,getGoal,goalProgress,aiInsights,
+    PLANS,currentPlan,isPremium,isEnterprise,isBasic,canUseFeature,planLimit,canAddMore,SMS_BUNDLES,hasWholesale,
+    saveGoal,getGoal,goalProgress,aiInsights:_visibleInsights,historiaImekatwa,
   }}>{children}</Ctx.Provider>;
 }
 
