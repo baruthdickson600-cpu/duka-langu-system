@@ -99,13 +99,14 @@ const MENUS={
   accountant:[
     {id:'dashboard',icon:IC.home,label:'Dashboard'},
     {id:'payments',icon:IC.dollar,label:'Malipo'},
-    {id:'payout',icon:IC.dollar,label:'💸 Kutoa Pesa'},
-    {id:'revenue',icon:IC.chart,label:'💰 Mapato'},
-    {id:'budget',icon:IC.chart,label:'Bajeti'},
-    {id:'expenses',icon:IC.file,label:'Fedha'},
-    {id:'payroll',icon:IC.people,label:'Mishahara'},
+    // Bajeti, Matumizi, Mishahara na Kutoa Pesa sasa zipo ndani
+    // ya "Fedha" kama vichupo. Zilikuwa kurasa tano tofauti kwa
+    // kazi moja, na mhasibu alilazimika kuruka kati yake.
+    {id:'expenses',icon:IC.dollar,label:'💰 Fedha'},
     {id:'debts',icon:IC.warn,label:'Madeni'},
-    {id:'revenue',icon:IC.dollar,label:'Chaneli'},
+    // Zilikuwa mbili zenye id moja ('revenue') — zote zilijionyesha
+    // kama zilizochaguliwa kwa wakati mmoja. Imebaki moja.
+    {id:'revenue',icon:IC.chart,label:'Chaneli'},
     {id:'customers',icon:IC.store,label:'Wateja'},
     {id:'reports',icon:IC.file,label:'Ripoti'},
     {id:'audit',icon:IC.shield,label:'Audit'},

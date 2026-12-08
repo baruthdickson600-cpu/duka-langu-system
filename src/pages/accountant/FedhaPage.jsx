@@ -2,7 +2,8 @@ import React,{useState,useEffect,useMemo,useCallback} from 'react';
 import {useApp} from '../../context/AppContext';
 import {PageHead,SumCard} from '../../components/Page';
 import {Empty,Btn} from '../../components/UI';
-import {AccExpensesPage} from './AccountantPages';
+import {AccExpensesPage,AccPayoutPage,AccBudgetPage} from './AccountantPages';
+import MishaharaPage from './MishaharaPage';
 import * as FD from '../../utils/fedha';
 
 const G1='#0A6E47',INK='#17231D',MUT='#5C6A62',LINE='#D6E2DB';
@@ -117,11 +118,20 @@ export default function FedhaPage(){
 
       <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:14}}>
         <KICHUPO id="muhtasari" lab="Muhtasari"/>
+        <KICHUPO id="bajeti" lab="Bajeti"/>
         <KICHUPO id="matumizi" lab="Matumizi"/>
+        <KICHUPO id="mishahara" lab="Mishahara"/>
+        <KICHUPO id="kutoa" lab="Kutoa Pesa"/>
         <KICHUPO id="statement" lab="Statement"/>
       </div>
 
-      {kichupo==='matumizi'?<AccExpensesPage/>:(
+      {/* Kurasa hizi zina vichwa na mantiki yao wenyewe —
+          zinaingizwa kama zilivyo badala ya kuandikwa upya.
+          Kila moja inabaki na majaribio yake. */}
+      {kichupo==='bajeti'?<AccBudgetPage/>:
+       kichupo==='matumizi'?<AccExpensesPage/>:
+       kichupo==='mishahara'?<MishaharaPage/>:
+       kichupo==='kutoa'?<AccPayoutPage/>:(
         <>
           {/* Kipindi */}
           <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginBottom:14}}>
