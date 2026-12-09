@@ -1,6 +1,6 @@
 import React,{useState,useEffect,useMemo,useRef,useCallback} from 'react';
 import {useApp} from '../context/AppContext';
-import {MICHORO,orodhaYa,ifuatayo,MUDA_WA_KUBADILI,MAELEZO_BILA_KITUFE} from '../utils/matangazo';
+import {MICHORO,orodhaYa,MUDA_WA_KUBADILI,MUDA_WA_KURUKA,MAELEZO_BILA_KITUFE} from '../utils/matangazo';
 import {TiketiFomu} from './Tiketi';
 
 // ============================================================
@@ -92,28 +92,43 @@ export default function Matangazo({onNav}){
   const njia=useRef(null);
   const naSogeza=useRef(false);     // tunasogeza wenyewe sasa hivi?
   const kengele=useRef(null);
+  const rudi=useRef(null);
 
   const orodha=useMemo(()=>orodhaYa(user?.role),[user?.role]);
   const n=orodha.length;
 
   // Sogeza hadi kadi fulani. Tunaweka alama ili onScroll isipoteze
   // nafasi wakati uhuishaji wa smooth bado unaendelea.
-  const sogeza=useCallback(i=>{
+  // `papo` = ruka bila uhuishaji. Inatumika kurudi kwenye kadi ya
+  // kweli baada ya kusogea kwenye nakala.
+  const sogeza=useCallback((i,papo)=>{
     const el=njia.current; if(!el||!el.clientWidth)return;
     naSogeza.current=true;
     clearTimeout(kengele.current);
-    kengele.current=setTimeout(()=>{naSogeza.current=false},700);
-    el.scrollTo({left:i*el.clientWidth,behavior:'smooth'});
+    kengele.current=setTimeout(()=>{naSogeza.current=false},papo?80:700);
+    el.scrollTo({left:i*el.clientWidth,behavior:papo?'auto':'smooth'});
   },[]);
 
-  useEffect(()=>()=>clearTimeout(kengele.current),[]);
+  useEffect(()=>()=>{clearTimeout(kengele.current);clearTimeout(rudi.current)},[]);
 
   const taratibu=typeof window!=='undefined'
     &&!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 
+  // Kadi ya mwisho ikiisha, HATURUDI nyuma. Kuteleza kutoka kadi ya
+  // 14 hadi ya 1 kunapita kadi zote 12 za katikati kwa kasi — inaonekana
+  // kama mfumo umeharibika. Badala yake tunasogea MBELE hadi nakala ya
+  // kadi ya kwanza iliyowekwa mwishoni, kisha tunarukia ya kweli bila
+  // uhuishaji. Kadi mbili zinafanana kabisa, kwa hiyo jicho haloni
+  // chochote — mzunguko unaonekana hauna mwisho.
   useEffect(()=>{
     if(taratibu||simama||n<2)return;
-    const t=setTimeout(()=>{const j=ifuatayo(idx,n);setIdx(j);sogeza(j)},MUDA_WA_KUBADILI);
+    const t=setTimeout(()=>{
+      const j=idx+1;
+      if(j<n){setIdx(j);sogeza(j);return}
+      sogeza(n);                                   // mbele, hadi nakala
+      clearTimeout(rudi.current);
+      rudi.current=setTimeout(()=>{sogeza(0,true);setIdx(0)},MUDA_WA_KURUKA);
+    },MUDA_WA_KUBADILI);
     return()=>clearTimeout(t);
   },[idx,n,simama,taratibu,sogeza]);
 
@@ -129,7 +144,9 @@ export default function Matangazo({onNav}){
     if(naSogeza.current)return;
     const el=njia.current; if(!el||!el.clientWidth)return;
     const i=Math.round(el.scrollLeft/el.clientWidth);
-    if(i!==idx&&i>=0&&i<n)setIdx(i);
+    // Ameteleza mwenyewe hadi nakala: mrudishe mwanzo papo hapo.
+    if(i>=n){sogeza(0,true);setIdx(0);return}
+    if(i!==idx&&i>=0)setIdx(i);
   };
 
   const bonyeza=t=>{
@@ -150,6 +167,8 @@ export default function Matangazo({onNav}){
       scrollbarWidth:'none',msOverflowStyle:'none',minWidth:0,
     }}>
       {orodha.map(t=><Kadi key={t.id} t={t} onBonyeza={bonyeza}/>)}
+      {/* Nakala ya kadi ya kwanza. Haina nukta yake — ni ya mzunguko tu. */}
+      {n>1&&<Kadi key="nakala" t={orodha[0]} onBonyeza={bonyeza}/>}
     </div>
 
     {n>1&&<div style={{

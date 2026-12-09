@@ -385,3 +385,9 @@ export function ifuatayo(sasa,jumla){
 }
 
 export const MUDA_WA_KUBADILI=5000;
+
+// Baada ya kusogea kwenye nakala ya kadi ya kwanza, tunasubiri
+// uhuishaji wa kuteleza umalize kabla ya kurukia kadi ya kweli.
+// Ukiwa mfupi mno mtu anaona mrukio; ukiwa mrefu mno kadi ya kwanza
+// inakaa zaidi ya sekunde 5 zake.
+export const MUDA_WA_KURUKA=520;
