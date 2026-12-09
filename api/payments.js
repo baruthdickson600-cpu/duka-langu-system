@@ -6,6 +6,7 @@ import { smsTiketiKazi, wapokeajiWaTiketi } from '../src/utils/tiketi.js';
 import { smsLimelipwa, smsAsantePoMalipo, smsDeniJipya, wapokeajiWaArifa } from '../src/utils/madeni.js';
 import { ujumbeWaAsubuhi } from '../src/utils/asubuhi.js';
 import { kampeniYaLeo, wanaostahili, ujumbeWa } from '../src/utils/sikukuu.js';
+import { kalendaYaEat, inatakiwaLeo, chaguaWalengwa, jazaNafasi } from '../src/utils/smsOtomatiki.js';
 
 // ============================================================
 // DukaLangu — Mfumo wa Malipo (Auto-activation) — SNIPPE
@@ -1800,6 +1801,79 @@ export default async function handler(req, res) {
         success: true, leo, kampeni,
         wanaostahili: orodha.length, zimetumwa, zimerukwa, zimeshindwa,
       });
+    }
+
+    // ===== SMS ZINAZOJITUMA ZA ADMIN =====
+    // Admin anaunda SMS zake kwenye Kituo cha SMS: ujumbe, walengwa,
+    // ratiba. Cron hii inapitia jedwali `sms_otomatiki` kila siku na
+    // kutuma zinazostahili LEO kwa saa za Tanzania.
+    //
+    // Mambo matatu ya ulinzi hapa:
+    //  1. CRON_SECRET — bila yake hakuna kinachotumwa (fail-closed).
+    //  2. Dai safu KABLA ya kutuma (mwisho_kutumwa). Cron ikikimbia
+    //     mara mbili, ya pili inakuta tayari imedaiwa na inaruka.
+    //     Kutuma kisha kuandika kungeleta SMS mara mbili kwa wateja.
+    //  3. Namba zinazojirudia zinahesabiwa mara moja.
+    if (action === 'sms_otomatiki_cron') {
+      const siri = process.env.CRON_SECRET;
+      if (!siri) return res.status(503).json({ success: false, error: 'CRON_SECRET haijawekwa kwenye Vercel.' });
+      if ((req.headers?.authorization || '') !== `Bearer ${siri}`)
+        return res.status(401).json({ success: false, error: 'Hairuhusiwi.' });
+
+      const k = kalendaYaEat(new Date());
+      // Mwanzo wa siku KWA SAA ZA TANZANIA, ukirudishwa UTC — ndio
+      // mpaka wa "imeshatumwa leo".
+      const mwanzoWaSiku = new Date(Date.parse(k.iso + 'T00:00:00Z') - 3 * 3600e3).toISOString();
+      const { data: zote, error: ze } = await supabase
+        .from('sms_otomatiki').select('*').eq('hai', true);
+      if (ze) return res.status(400).json({ success: false, error: 'DB: ' + kosaLaDb(ze) });
+
+      const { data: biz, error: be } = await supabase.from('businesses')
+        .select('id,name,owner_name,phone,token_active,token_expiry,trial_end,created_at,wakala_enabled,is_suspended');
+      if (be) return res.status(400).json({ success: false, error: 'DB: ' + kosaLaDb(be) });
+
+      const matokeo = [];
+      for (const sms of (zote || [])) {
+        if (!inatakiwaLeo(sms, new Date())) continue;
+
+        // Dai safu kwanza. `.is('mwisho_kutumwa', null).or(...)` haiwezi
+        // kutumika kwa usalama hapa, kwa hiyo tunatumia sharti la tarehe:
+        // safu inadaiwa tu kama haijatumwa leo.
+        const { data: dai, error: de } = await supabase
+          .from('sms_otomatiki')
+          .update({ mwisho_kutumwa: new Date().toISOString() })
+          .eq('id', sms.id)
+          .or(`mwisho_kutumwa.is.null,mwisho_kutumwa.lt.${mwanzoWaSiku}`)
+          .select('id');
+        if (de || !dai || !dai.length) continue;   // mwingine ameshaidai
+
+        const walengwa = chaguaWalengwa(sms.walengwa, (biz || []).filter(b => !b.is_suspended), Date.now());
+        let zimetumwa = 0, zimeshindwa = 0;
+        for (const b of walengwa) {
+          const ujumbe = jazaNafasi(sms.ujumbe, b, Date.now());
+          const ok = await tumaSmsMoja(b.simu, ujumbe);
+          if (ok) zimetumwa++; else zimeshindwa++;
+        }
+
+        await supabase.from('sms_otomatiki').update({
+          mara_ngapi: (+sms.mara_ngapi || 0) + 1,
+          jumla_zilizotumwa: (+sms.jumla_zilizotumwa || 0) + zimetumwa,
+          kosa_la_mwisho: zimeshindwa ? `${zimeshindwa} hazikufika` : null,
+          // Ya mara moja inajizima yenyewe baada ya kutumwa, ili
+          // isibaki kwenye orodha ikionekana kama inasubiri.
+          ...(sms.mzunguko === 'mara_moja' ? { hai: false } : {}),
+        }).eq('id', sms.id);
+
+        matokeo.push({ id: sms.id, jina: sms.jina, walengwa: walengwa.length, zimetumwa, zimeshindwa });
+      }
+
+      if (matokeo.length) {
+        const jumla = matokeo.reduce((a, m) => a + m.zimetumwa, 0);
+        await arifaViongozi(supabase,
+          `SMS zinazojituma: kampeni ${matokeo.length}, jumbe ${jumla} zimetumwa. DUKALANGU`);
+      }
+
+      return res.status(200).json({ success: true, leo: k.iso, kampeni: matokeo.length, matokeo });
     }
 
     // ----- SMS YA ASUBUHI KWA MHASIBU -----

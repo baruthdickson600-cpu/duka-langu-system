@@ -3,6 +3,7 @@ import {useApp} from '../../context/AppContext';
 import {supabase} from '../../config/supabase';
 import {Input,Area,Btn,Badge,Empty,IC} from '../../components/UI';
 import {API_BASE} from '../../config/api';
+import SmsZinazojituma from './SmsZinazojituma';
 
 // ============================================================
 // SMS CENTER V2 — Kituo cha Mawasiliano cha Kibiashara
@@ -275,7 +276,7 @@ export default function SMSCenterPage(){
     a.href=URL.createObjectURL(b);a.download=`sms-history-${new Date().toISOString().slice(0,10)}.csv`;a.click();
   };
 
-  const TABS=[['dashboard','📊 Dashibodi'],['send','📤 Tuma SMS'],['templates','📝 Templates'],['history','📋 Historia'],['uwakala','📲 Uwakala'],['settings','⚙️ Mipangilio']];
+  const TABS=[['dashboard','📊 Dashibodi'],['send','📤 Tuma SMS'],['otomatiki','🤖 Zinazojituma'],['templates','📝 Templates'],['history','📋 Historia'],['uwakala','📲 Uwakala'],['settings','⚙️ Mipangilio']];
 
   return <div className="page-enter">
     <div style={{marginBottom:16}}>
@@ -290,6 +291,9 @@ export default function SMSCenterPage(){
     </div>
 
     {result&&<div style={{background:result.ok?'#E6F2EC':'#FBECE9',color:result.ok?'#15803D':'#B91C1C',padding:'12px 16px',borderRadius:12,marginBottom:16,fontWeight:600,fontSize:14,borderLeft:`4px solid ${result.ok?'#0A6E47':'#C2412D'}`}}>{result.text}</div>}
+
+    {/* ===== ZINAZOJITUMA ===== */}
+    {tab==='otomatiki'&&<SmsZinazojituma/>}
 
     {/* ===== DASHBOARD ===== */}
     {tab==='dashboard'&&<div>
