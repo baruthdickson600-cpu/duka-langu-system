@@ -39,11 +39,26 @@ const Kadi=({t,onBonyeza})=>(
       scrollSnapAlign:'center',paddingRight:10,boxSizing:'border-box',
     }}>
     <div style={{
-      borderRadius:16,padding:'13px 14px',
+      position:'relative',overflow:'hidden',
+      borderRadius:15,padding:'13px 14px',
       background:`linear-gradient(118deg,${t.a},${t.b})`,
-      display:'flex',alignItems:'center',gap:11,minHeight:104,minWidth:0,
+      display:'flex',alignItems:'center',minHeight:104,minWidth:0,
     }}>
-      <div style={{flex:1,minWidth:0}}>
+
+      {/* Mchoro. Duara mbili za nyuma ziko hapa, si kwenye kila mchoro,
+          ili zote 14 zilingane kabisa. Mchoro unakaa katikati kwa wima
+          na kutoka kidogo nje ya ukingo wa kulia — ndiyo kinachotoa
+          kina. Hauzidi urefu wa kadi, kwa hiyo haukatwi. */}
+      <svg viewBox="0 0 130 104" width="130" height="104" aria-hidden="true"
+        style={{position:'absolute',right:-2,top:'50%',transform:'translateY(-50%)',display:'block'}}>
+        <circle cx="64" cy="48" r="50" fill="#fff" opacity=".06"/>
+        <circle cx="64" cy="48" r="34" fill="#fff" opacity=".06"/>
+        <g dangerouslySetInnerHTML={{__html:MICHORO[t.m]||''}}/>
+      </svg>
+
+      {/* Maandishi hayazidi upana unaoacha nafasi ya mchoro, hata
+          kwenye simu ya pikseli 320. */}
+      <div style={{position:'relative',zIndex:3,width:'100%',maxWidth:'calc(100% - 118px)',minWidth:0}}>
         {t.mpya&&<span style={{
           display:'inline-block',background:'#fff',color:'#06502F',
           fontSize:8.5,fontWeight:900,letterSpacing:.6,
@@ -65,10 +80,6 @@ const Kadi=({t,onBonyeza})=>(
               letterSpacing:.2,
             }}>{MAELEZO_BILA_KITUFE}</div>}
       </div>
-
-      <svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"
-        style={{flex:'0 0 auto'}}
-        dangerouslySetInnerHTML={{__html:MICHORO[t.m]||''}}/>
     </div>
   </div>
 );

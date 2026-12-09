@@ -20,6 +20,20 @@ describe('uthabiti wa orodha',()=>{
     const inatumika=new Set(MATANGAZO.map(t=>t.m));
     expect(Object.keys(MICHORO).filter(k=>!inatumika.has(k))).toEqual([]);
   });
+  it('michoro ni vipande vya ndani ya SVG, si SVG kamili',()=>{
+    // Matangazo.jsx inaweka <svg> na duara za nyuma; mchoro ukiwa na
+    // <svg> wake au viewBox wake, mpangilio unavunjika kimya kimya.
+    for(const [jina,m] of Object.entries(MICHORO)){
+      expect(m.includes('<svg'),`${jina} ina <svg>`).toBe(false);
+      expect(m.includes('viewBox'),`${jina} ina viewBox`).toBe(false);
+      expect(m.trim().length,`${jina} ni tupu`).toBeGreaterThan(40);
+    }
+  });
+  it('hakuna mchoro unaopakia kitu kutoka nje',()=>{
+    for(const [jina,m] of Object.entries(MICHORO)){
+      expect(/<script|<image|xlink:href|url\(http/i.test(m),`${jina}`).toBe(false);
+    }
+  });
   it('kila tangazo lina uzito',()=>{
     for(const t of MATANGAZO) expect(Number.isFinite(t.uzito),`${t.id} halina uzito`).toBe(true);
   });
