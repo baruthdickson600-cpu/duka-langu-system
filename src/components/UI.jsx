@@ -1,4 +1,5 @@
 import React from 'react';
+import {createPortal} from 'react-dom';
 const S = (d) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{d}</svg>;
 export const IC = {
   home:S(<><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></>),
@@ -73,9 +74,15 @@ export function Btn({children,v='primary',style:s,disabled,...p}){
 }
 
 // ===== MODAL =====
+// Modal inachorwa moja kwa moja kwenye <body> kwa njia ya portal.
+// Sababu: position:fixed inavunjika ikiwa mzazi yeyote ana transform,
+// filter au contain. Ndani ya ukurasa mzazi kama huyo anaweza kutokea
+// wakati wowote (uhuishaji, kadi inayoinuka, chati). Portal inaiondoa
+// modal kwenye mnyororo huo kabisa, kwa hiyo haitegemei mtu yeyote.
 export function Modal({open,onClose,title,children,wide}){
   if(!open) return null;
-  return <div className="modal-overlay" style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.4)',zIndex:8000,display:'flex',alignItems:'center',justifyContent:'center',padding:16}} onClick={onClose}>
+  if(typeof document==='undefined') return null;
+  return createPortal(<div className="modal-overlay" style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.4)',zIndex:8000,display:'flex',alignItems:'center',justifyContent:'center',padding:16}} onClick={onClose}>
     <div className="modal-content" onClick={e=>e.stopPropagation()} style={{background:'#fff',borderRadius:20,width:'100%',maxWidth:wide?780:460,maxHeight:'88vh',overflow:'auto',boxShadow:'0 25px 60px rgba(0,0,0,0.25)'}}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'16px 22px',borderBottom:'1px solid #F6F8F7',position:'sticky',top:0,background:'#fff',borderRadius:'20px 20px 0 0',zIndex:1}}>
         <h3 style={{margin:0,fontSize:17,fontWeight:800,color:'#17231D'}}>{title}</h3>
@@ -83,7 +90,7 @@ export function Modal({open,onClose,title,children,wide}){
       </div>
       <div style={{padding:22}}>{children}</div>
     </div>
-  </div>;
+  </div>, document.body);
 }
 
 // ===== STAT CARD =====
