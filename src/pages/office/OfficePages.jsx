@@ -22,7 +22,10 @@ const CL=['#0A6E47','#3B82F6','#F2B705','#C2412D','#8B5CF6','#EC4899','#14B8A6']
 function SubscriptionMiniBar(){
   const{biz,daysLeft,settings,initiatePayment,checkPaymentStatus}=useApp();
   const[modal,setModal]=React.useState(false);
+  // Namba ya duka inajazwa mapema. Mteja mwenye haraka alikuwa
+  // anaandika kwa kukurupuka na kukosea — sasa anathibitisha tu.
   const[phone,setPhone]=React.useState('');
+  React.useEffect(()=>{ if(modal&&!phone&&biz?.phone)setPhone(String(biz.phone)) },[modal,biz?.phone]);
   const[submitting,setSubmitting]=React.useState(false);
   const[done,setDone]=React.useState(false);
   const[msg,setMsg]=React.useState('');
@@ -79,63 +82,119 @@ function SubscriptionMiniBar(){
   else if(days<=15)color='#EA580C';
   else color='#0A6E47';
 
+  // Asilimia ya siku zilizobaki, kwa pete ya mviringo
+  const jumlaSiku=30;
+  const pct=Math.max(0,Math.min(100,Math.round((Math.max(0,days)/jumlaSiku)*100)));
+  const simuSawa=/^(0[67]\d{8}|255[67]\d{8}|\+255[67]\d{8})$/.test(phone.replace(/[\s-]/g,''));
+
   return <>
-    <div style={{display:'flex',alignItems:'center',gap:12,background:`${color}0A`,border:`1px solid ${color}25`,borderRadius:12,padding:'10px 16px',marginBottom:16,flexWrap:'wrap'}}>
-      <span style={{width:8,height:8,borderRadius:'50%',background:color,flexShrink:0}}/>
-      <span style={{fontSize:13,fontWeight:700,color:'#3A4A42'}}>{planName}</span>
-      <span style={{fontSize:12,color:'#9AA5A0'}}>•</span>
-      <span style={{fontSize:13,fontWeight:700,color}}>
-        {days<=0?'Imeisha':`Siku ${days} zimebaki`}
-      </span>
-      <span style={{fontSize:12,color:'#9AA5A0'}}>•</span>
-      <span style={{fontSize:12,color:'#5C6A62'}}>Inaisha: {expiryStr}</span>
-      <button onClick={()=>setModal(true)} style={{marginLeft:'auto',padding:'6px 14px',background:`linear-gradient(135deg,${color},${color}dd)`,color:'#fff',border:'none',borderRadius:8,fontWeight:700,fontSize:12,cursor:'pointer'}}>
-        🔄 Ongeza Siku
-      </button>
+    {/* ===== KADI YA USAJILI =====
+        Ilikuwa mstari mwembamba wa maandishi. Sasa ni kadi inayoonyesha
+        hali kwa mtazamo mmoja: pete ya siku, kifurushi, tarehe ya
+        kuisha, na kitufe kimoja cha wazi. Rangi inabadilika siku
+        zinapopungua, kwa hiyo mtu anajua bila kusoma. */}
+    <div style={{
+      background:'#fff',border:`1px solid ${color}33`,borderRadius:18,
+      padding:'14px 16px',marginBottom:14,display:'flex',alignItems:'center',
+      gap:14,flexWrap:'wrap',boxShadow:`0 2px 10px ${color}14`,
+    }}>
+      {/* Pete ya siku */}
+      <div style={{position:'relative',width:52,height:52,flex:'0 0 auto'}}>
+        <svg viewBox="0 0 36 36" width="52" height="52" style={{transform:'rotate(-90deg)'}}>
+          <circle cx="18" cy="18" r="15.5" fill="none" stroke={`${color}22`} strokeWidth="4"/>
+          <circle cx="18" cy="18" r="15.5" fill="none" stroke={color} strokeWidth="4"
+            strokeLinecap="round" strokeDasharray={`${pct*0.974} 100`}/>
+        </svg>
+        <div style={{position:'absolute',inset:0,display:'flex',flexDirection:'column',
+          alignItems:'center',justifyContent:'center',lineHeight:1}}>
+          <span style={{fontSize:15,fontWeight:900,color}}>{days<=0?'0':days}</span>
+          <span style={{fontSize:7.5,fontWeight:800,color:'#9AA5A0',letterSpacing:.3}}>SIKU</span>
+        </div>
+      </div>
+
+      <div style={{flex:'1 1 130px',minWidth:0}}>
+        <div style={{display:'flex',alignItems:'center',gap:7,flexWrap:'wrap'}}>
+          <b style={{fontSize:14,color:'#17231D'}}>{planName}</b>
+          <span style={{fontSize:9,fontWeight:900,letterSpacing:.5,padding:'2px 7px',
+            borderRadius:20,background:`${color}18`,color}}>
+            {days<=0?'IMEISHA':days<=7?'INAKARIBIA KUISHA':'INAFANYA KAZI'}
+          </span>
+        </div>
+        <div style={{fontSize:11.5,color:'#5C6A62',marginTop:3}}>
+          {days<=0?'Lipia ili kuendelea kutumia':`Inaisha ${expiryStr}`}
+        </div>
+      </div>
+
+      <button id="dl-lipa-sasa" onClick={()=>setModal(true)} style={{
+        flex:'0 0 auto',padding:'10px 18px',borderRadius:12,border:'none',cursor:'pointer',
+        background:`linear-gradient(135deg,${color},${color}cc)`,color:'#fff',
+        fontWeight:800,fontSize:13,fontFamily:'inherit',
+        boxShadow:`0 6px 16px ${color}40`,
+      }}>{days<=0?'Lipa sasa':'Ongeza siku'}</button>
     </div>
 
-    {/* Modal ya Malipo — Snippe auto (weka namba -> push -> jifungua) */}
-    <Modal open={modal} onClose={closeAll} title="🔄 Ongeza Muda wa Usajili">
+    {/* ===== FOMU YA MALIPO ===== */}
+    <Modal open={modal} onClose={closeAll} title={days<=0?'Lipa ili kufungua mfumo':'Ongeza muda wa usajili'}>
       {done?(
         risiti?<div>
           <Risiti r={risiti}/>
           <div className="dlr-hide" style={{maxWidth:680,margin:'16px auto 0'}}>
-            <button onClick={()=>window.location.reload()} style={{width:'100%',padding:14,borderRadius:13,border:'none',background:'linear-gradient(135deg,#1E7A3C,#0E5E2A)',color:'#fff',fontWeight:800,fontSize:14,cursor:'pointer'}}>
+            <button onClick={()=>window.location.reload()} style={{width:'100%',padding:14,borderRadius:13,border:'none',background:'linear-gradient(135deg,#1E7A3C,#0E5E2A)',color:'#fff',fontWeight:800,fontSize:14,cursor:'pointer',fontFamily:'inherit'}}>
               Endelea →
             </button>
             <div style={{textAlign:'center',fontSize:12,color:'#5B6B61',marginTop:9}}>Risiti hii imetumwa pia kwa SMS.</div>
           </div>
-        </div>:<div style={{background:'#E6F2EC',border:'1.5px solid #C2DED1',borderRadius:14,padding:24,textAlign:'center'}}>
+        </div>:<div style={{background:'#E6F2EC',border:'1.5px solid #C2DED1',borderRadius:16,padding:'26px 20px',textAlign:'center'}}>
           <div style={{fontSize:44,marginBottom:10}}>🎉</div>
-          <div style={{fontSize:16,fontWeight:800,color:'#15803D',marginBottom:8}}>Malipo Yamethibitishwa!</div>
-          <div style={{fontSize:13,color:'#475569',lineHeight:1.6}}>Mfumo unafunguka wenyewe...</div>
+          <div style={{fontSize:16,fontWeight:800,color:'#15803D',marginBottom:6}}>Malipo yamethibitishwa</div>
+          <div style={{fontSize:13,color:'#475569',lineHeight:1.6}}>Mfumo unafunguka…</div>
         </div>
       ):(
         <div>
-          <div style={{background:'linear-gradient(135deg,#0A6E47,#06502F)',borderRadius:16,padding:'18px',marginBottom:14,color:'#fff',textAlign:'center'}}>
-            <div style={{fontSize:11,fontWeight:700,opacity:0.85,letterSpacing:1}}>KIASI CHA KULIPA</div>
-            <div style={{fontSize:32,fontWeight:900,letterSpacing:-1,margin:'4px 0'}}>TZS {price.toLocaleString()}</div>
-            <div style={{fontSize:12,opacity:0.85}}>siku 30 za matumizi</div>
+          {/* Kiasi */}
+          <div style={{background:'linear-gradient(135deg,#0A6E47,#06502F)',borderRadius:16,padding:'20px 18px',marginBottom:16,color:'#fff',textAlign:'center',position:'relative',overflow:'hidden'}}>
+            <svg viewBox="0 0 120 120" width="120" height="120" style={{position:'absolute',right:-22,top:-22,opacity:.1}} aria-hidden="true">
+              <circle cx="60" cy="60" r="56" fill="none" stroke="#fff" strokeWidth="8"/>
+              <circle cx="60" cy="60" r="34" fill="none" stroke="#fff" strokeWidth="8"/>
+            </svg>
+            <div style={{fontSize:10.5,fontWeight:800,opacity:.85,letterSpacing:1.2}}>KIASI CHA KULIPA</div>
+            <div style={{fontSize:34,fontWeight:900,letterSpacing:-1.2,margin:'4px 0 2px'}}>TZS {price.toLocaleString()}</div>
+            <div style={{fontSize:12,opacity:.85}}>{planName} · siku 30</div>
           </div>
 
-          <div style={{fontSize:13,color:'#475569',lineHeight:1.6,marginBottom:14,textAlign:'center'}}>
-            Weka namba yako ya simu, bonyeza "Lipa Sasa", kisha weka PIN kwenye simu. Mfumo utajifungua wenyewe.
-          </div>
-
-          {errMsg&&<div style={{background:'#FBECE9',color:'#B91C1C',padding:'11px 14px',borderRadius:10,fontSize:13,marginBottom:12,borderLeft:'4px solid #C2412D'}}>⚠️ {errMsg}</div>}
+          {errMsg&&<div style={{background:'#FBECE9',color:'#B91C1C',padding:'11px 14px',borderRadius:11,fontSize:12.5,marginBottom:12,borderLeft:'4px solid #C2412D',lineHeight:1.5}}>{errMsg}</div>}
 
           {msg?(
-            <div style={{background:'#E6F2EC',border:'1.5px solid #C2DED1',borderRadius:12,padding:'16px',fontSize:13,color:'#166534',lineHeight:1.55,textAlign:'center'}}>
-              <div style={{fontSize:28,marginBottom:8}}>⏳</div>
-              <div style={{fontWeight:800,marginBottom:4}}>Inasubiri uthibitisho...</div>
-              {msg}
+            <div style={{background:'#FFF8E6',border:'1.5px solid #F2D98B',borderRadius:14,padding:'20px 18px',textAlign:'center'}}>
+              <div style={{fontSize:30,marginBottom:10}}>📲</div>
+              <div style={{fontSize:14.5,fontWeight:800,color:'#92400E',marginBottom:6}}>Angalia simu yako</div>
+              <div style={{fontSize:12.5,color:'#7C3908',lineHeight:1.6}}>{msg}</div>
+              <div style={{marginTop:14,paddingTop:12,borderTop:'1px solid #F2D98B',fontSize:11.5,color:'#92400E',lineHeight:1.55}}>
+                Unaweza kufunga ukurasa huu. Ukimaliza kulipa, mfumo utajifungua wenyewe —
+                hata ukirudi baadaye.
+              </div>
             </div>
           ):(
             <>
-              <Input label="📱 Namba yako ya simu" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="07XXXXXXXX"/>
-              <button onClick={payNow} disabled={submitting} style={{width:'100%',padding:14,marginTop:8,background:submitting?'#86EFAC':'linear-gradient(135deg,#0A6E47,#06502F)',color:'#fff',border:'none',borderRadius:12,fontWeight:800,fontSize:15,cursor:submitting?'wait':'pointer',boxShadow:'0 8px 20px rgba(10,110,71,0.3)'}}>
-                {submitting?'Inatuma...':`⚡ Lipa Sasa — TZS ${price.toLocaleString()}`}
+              <div style={{fontSize:12.5,color:'#5C6A62',lineHeight:1.6,marginBottom:12}}>
+                Weka namba utakayolipia. Utapokea ombi kwenye simu — weka PIN kuthibitisha.
+              </div>
+              <Input label="Namba ya simu" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="0712345678" inputMode="tel"/>
+              {phone&&!simuSawa&&<div style={{fontSize:11.5,color:'#B45309',marginTop:-6,marginBottom:10,lineHeight:1.5}}>
+                Namba za Tanzania zinaanza 06 au 07 na zina tarakimu kumi.
+              </div>}
+              <button onClick={payNow} disabled={submitting||!simuSawa} style={{
+                width:'100%',padding:14,marginTop:4,borderRadius:13,border:'none',
+                background:(submitting||!simuSawa)?'#C9D6CE':'linear-gradient(135deg,#0A6E47,#06502F)',
+                color:'#fff',fontWeight:800,fontSize:14.5,fontFamily:'inherit',
+                cursor:(submitting||!simuSawa)?'default':'pointer',
+                boxShadow:(submitting||!simuSawa)?'none':'0 8px 20px rgba(10,110,71,.3)',
+              }}>
+                {submitting?'Inatuma…':`Lipa TZS ${price.toLocaleString()}`}
               </button>
+              <div style={{textAlign:'center',fontSize:11,color:'#9AA5A0',marginTop:10,lineHeight:1.5}}>
+                Malipo yanafanyika ndani ya mfumo. Hakuna namba ya kukumbuka.
+              </div>
             </>
           )}
         </div>
@@ -284,7 +343,7 @@ export function OfficeDash({onReceipt,onNav}){
     {!online&&<div style={{background:'#FFF8E6',borderRadius:10,padding:'8px 16px',marginBottom:12,fontSize:13,fontWeight:600,color:'#92400E'}}>⚡ Offline Mode — mauzo yatahifadhiwa na kusawazishwa baadaye</div>}
     {isOff&&biz&&!biz.token_active&&daysLeft()<=5&&<div style={{background:'#FFF8E6',border:'1px solid #F2D98B',borderRadius:12,padding:'10px 16px',marginBottom:12,display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}>
       <span style={{fontSize:13,fontWeight:600,color:'#92400E'}}>⏳ Siku {daysLeft()} zimebaki</span>
-      <Btn v="warning" style={{padding:'6px 14px',fontSize:12}} onClick={()=>alert('Lipa: HALOPESA - Lipa Namba\n25187616\nJina: DUKALANGU')}>Lipa Sasa</Btn>
+      <Btn v="warning" style={{padding:'6px 14px',fontSize:12}} onClick={()=>document.getElementById('dl-lipa-sasa')?.click()}>Lipa Sasa</Btn>
     </div>}
 
     {/* ===== SUBSCRIPTION MINI-BAR ===== */}
@@ -2333,7 +2392,7 @@ export function CustomersPage(){
 
   // WhatsApp reminder message
   const sendReminder=(cust)=>{
-    const msg=`Habari ${cust.name},%0A%0ATunakukumbusha kuwa una deni la *TZS ${(cust.credit_balance||0).toLocaleString()}* kwenye duka letu.%0A%0ATafadhali lipa haraka iwezekanavyo.%0A%0AMalipo: HALOPESA - Lipa Namba 25187616%0AJina: DUKALANGU%0A%0AAsante! 🙏`;
+    const msg=`Habari ${cust.name},%0A%0ATunakukumbusha kuwa una deni la *TZS ${(cust.credit_balance||0).toLocaleString()}* kwenye duka letu.%0A%0ATafadhali lipa haraka iwezekanavyo.%0A%0AAsante! 🙏`;
     window.open(`https://wa.me/${cust.phone?.replace(/\D/g,'')}?text=${msg}`,'_blank');
   };
 

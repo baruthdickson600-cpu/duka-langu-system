@@ -8,6 +8,7 @@ import {saveSaleOffline,getPendingSales,markSaleSynced,markSaleFailed,saveStockS
 import {supabase,supabaseSignup} from '../config/supabase';
 import {smsTiketiMpya,smsTiketiHali} from '../utils/tiketi';
 import {computePeriodFinance,localDateStr} from '../utils/helpers';
+import {hifadhi as hifadhiMalipo,soma as somaMalipo,futa as futaMalipo,imekamilika as malipoYamekamilika} from '../utils/malipoKumbukumbu';
 
 const Ctx=createContext(null);
 const genId=()=>crypto.randomUUID?.()||Math.random().toString(36).substr(2,12)+Math.random().toString(36).substr(2,12);
@@ -221,7 +222,7 @@ export function AppProvider({children}){
   const[stockHistory,setSH]=useState([]);
   const[loginLogs,setLogs]=useState([]);
 
-  const[settings,setSettings]=useState({system_price:'15000',trial_days:'5',payment_number:'25187616',payment_name:'DUKALANGU',payment_provider:'HALOPESA',sms_enabled:'false',maintenance_mode:'false',branch_enabled:'true',announcement:'',announcement_type:'info'});
+  const[settings,setSettings]=useState({system_price:'15000',trial_days:'5',payment_provider:'snippe',sms_enabled:'false',maintenance_mode:'false',branch_enabled:'true',announcement:'',announcement_type:'info'});
   const[popups,setPopups]=useState([]);
   const[systemLogs,setSysLogs]=useState([]);
   const[tickets,setTickets]=useState([]);
@@ -2210,6 +2211,10 @@ export function AppProvider({children}){
       const d=await r.json();
       if(!d.success)return{success:false,error:d.error||'Imeshindwa kuanzisha malipo.'};
       setPopups(prev=>[{id:genId(),type:'info',title:'⏳ Malipo Yameanzishwa',message:d.message||'Subiri uthibitisho wa malipo...'},...prev]);
+      // Kumbuka muamala huu kwenye kifaa. Mteja akifunga app kabla
+      // uthibitisho haujafika, akirudi mfumo utauliza wenyewe.
+      if(d.reference&&typeof window!=='undefined')
+        hifadhiMalipo(window.localStorage,d.reference,{amount:parseFloat(amount)||0,days:parseInt(days)||30,plan});
       return{success:true,reference:d.reference,mode:d.mode,message:d.message};
     }catch(e){
       return{success:false,error:'Tatizo la mtandao: '+(e.message||'')};
@@ -2243,6 +2248,42 @@ export function AppProvider({children}){
       return d.success?d:{success:false};
     }catch{return{success:false}}
   },[]);
+
+  // ============================================================
+  // MALIPO YALIYOKWAMA — MKANDA WA PILI
+  //
+  // Mteja akiweka PIN kisha akafunga app, kivinjari kilichokuwa
+  // kikisubiri kinakufa. Webhook ikikosa kufika pia, muamala
+  // unabaki 'pending' na mteja amefungiwa nje akiwa amelipa.
+  //
+  // Hapa, akirudi tu, tunauliza mara moja. Ikiwa amelipa, seva
+  // inafungua mfumo na kurudisha hali 'paid' — tunaonyesha habari
+  // njema na kupakia upya ili siku mpya zionekane.
+  //
+  // Tunauliza MARA MOJA kwa kila kuingia, si kila sekunde — hakuna
+  // sababu ya kumsumbua mtu ambaye hajaanzisha malipo yoyote.
+  // ============================================================
+  useEffect(()=>{
+    if(!bizId||typeof window==='undefined')return;
+    const kumbukumbu=somaMalipo(window.localStorage);
+    if(!kumbukumbu?.ref)return;
+    let hai=true;
+    (async()=>{
+      const st=await checkPaymentStatus(kumbukumbu.ref);
+      if(!hai||!st?.success)return;               // mtandao umekata — tutajaribu tena baadaye
+      if(!malipoYamekamilika(st.status))return;   // bado inasubiri
+      futaMalipo(window.localStorage);
+      if(st.status==='paid'){
+        setPopups(prev=>[{id:genId(),type:'success',title:'🎉 Malipo Yamethibitishwa',
+          message:'Mfumo umefunguliwa. Karibu tena.'},...prev]);
+        setTimeout(()=>{if(hai)window.location.reload()},2200);
+      }else{
+        setPopups(prev=>[{id:genId(),type:'warning',title:'Malipo hayakufaulu',
+          message:'Malipo uliyoanzisha hayakukamilika. Unaweza kujaribu tena.'},...prev]);
+      }
+    })();
+    return()=>{hai=false};
+  },[bizId,checkPaymentStatus]);
 
   // Check my latest payment status (for office/locked page)
   const myLatestPayment=useMemo(()=>{
@@ -2371,7 +2412,7 @@ export function AppProvider({children}){
         if(dLeft>0&&dLeft<=5){
           alerts.push({target_type:'business',target_id:bizId,type:'warning',
             title:`⏳ Muda Unakaribia Kuisha — Siku ${dLeft}!`,
-            message:`Muda wako wa mfumo utaisha ${dLeft===1?'KESHO':`baada ya siku ${dLeft}`}. Lipa sasa ili kuendelea: HALOPESA Lipa Namba 25187616 — DUKALANGU.`
+            message:`Muda wako wa mfumo utaisha ${dLeft===1?'KESHO':`baada ya siku ${dLeft}`}. Fungua DukaLangu, bonyeza LIPA SASA, weka namba yako ya simu na uthibitishe kwa PIN.`
           });
         }
       }
