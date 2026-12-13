@@ -15,6 +15,7 @@ import {IC,Input,Sel,Btn,Stat,Modal,Badge,Tabs,Empty,EMOJIS,Area} from '../../co
 import {fmtMoney,fmtDate,isToday,isThisWeek,isThisMonth,exportToPDF,exportToCSV,exportReceiptPDF,exportStatementPDF,shareWhatsApp,todayStr,payLabel,computePeriodFinance,localDateStr,inDateRange,dateRangeList} from '../../utils/helpers';
 import {playSaleSuccess,playCreditSale,playError,unlockAudio} from '../../utils/sounds';
 import {BarChart,Bar,XAxis,YAxis,Tooltip,ResponsiveContainer,PieChart,Pie,Cell} from 'recharts';
+import {MITANDAO} from '../../config/mitandao';
 const CL=['#0A6E47','#3B82F6','#F2B705','#C2412D','#8B5CF6','#EC4899','#14B8A6'];
 
 // ===== OFFICE DASHBOARD with Daily Report + Alerts =====
@@ -85,6 +86,11 @@ function SubscriptionMiniBar(){
   // Asilimia ya siku zilizobaki, kwa pete ya mviringo
   const jumlaSiku=30;
   const pct=Math.max(0,Math.min(100,Math.round((Math.max(0,days)/jumlaSiku)*100)));
+  // Pete inaanza tupu kisha inajichora hadi kiwango chake. Inacheza
+  // mara moja tu — dashibodi inaonekana siku nzima, mwendo unaojirudia
+  // ungekuwa kero.
+  const[pete,setPete]=React.useState(0);
+  React.useEffect(()=>{const t=setTimeout(()=>setPete(pct),90);return()=>clearTimeout(t)},[pct]);
   const simuSawa=/^(0[67]\d{8}|255[67]\d{8}|\+255[67]\d{8})$/.test(phone.replace(/[\s-]/g,''));
 
   return <>
@@ -99,11 +105,11 @@ function SubscriptionMiniBar(){
       gap:14,flexWrap:'wrap',boxShadow:`0 2px 10px ${color}14`,
     }}>
       {/* Pete ya siku */}
-      <div style={{position:'relative',width:52,height:52,flex:'0 0 auto'}}>
+      <div className={days<=3?'dl-haraka':undefined} style={{position:'relative',width:52,height:52,flex:'0 0 auto'}}>
         <svg viewBox="0 0 36 36" width="52" height="52" style={{transform:'rotate(-90deg)'}}>
           <circle cx="18" cy="18" r="15.5" fill="none" stroke={`${color}22`} strokeWidth="4"/>
-          <circle cx="18" cy="18" r="15.5" fill="none" stroke={color} strokeWidth="4"
-            strokeLinecap="round" strokeDasharray={`${pct*0.974} 100`}/>
+          <circle className="dl-pete" cx="18" cy="18" r="15.5" fill="none" stroke={color} strokeWidth="4"
+            strokeLinecap="round" strokeDasharray={`${pete*0.974} 100`}/>
         </svg>
         <div style={{position:'absolute',inset:0,display:'flex',flexDirection:'column',
           alignItems:'center',justifyContent:'center',lineHeight:1}}>
@@ -125,7 +131,7 @@ function SubscriptionMiniBar(){
         </div>
       </div>
 
-      <button id="dl-lipa-sasa" onClick={()=>setModal(true)} style={{
+      <button id="dl-lipa-sasa" className="dl-kitufe" onClick={()=>setModal(true)} style={{
         flex:'0 0 auto',padding:'10px 18px',borderRadius:12,border:'none',cursor:'pointer',
         background:`linear-gradient(135deg,${color},${color}cc)`,color:'#fff',
         fontWeight:800,fontSize:13,fontFamily:'inherit',
@@ -145,14 +151,17 @@ function SubscriptionMiniBar(){
             <div style={{textAlign:'center',fontSize:12,color:'#5B6B61',marginTop:9}}>Risiti hii imetumwa pia kwa SMS.</div>
           </div>
         </div>:<div style={{background:'#E6F2EC',border:'1.5px solid #C2DED1',borderRadius:16,padding:'26px 20px',textAlign:'center'}}>
-          <div style={{fontSize:44,marginBottom:10}}>🎉</div>
+          <svg className="dl-tiki" viewBox="0 0 52 52" width="58" height="58" style={{margin:'0 auto 10px',display:'block'}} aria-hidden="true">
+            <circle cx="26" cy="26" r="24" fill="#fff" stroke="#15803D" strokeWidth="2.5"/>
+            <path d="M15 27l8 8 15-16" fill="none" stroke="#15803D" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
           <div style={{fontSize:16,fontWeight:800,color:'#15803D',marginBottom:6}}>Malipo yamethibitishwa</div>
           <div style={{fontSize:13,color:'#475569',lineHeight:1.6}}>Mfumo unafunguka…</div>
         </div>
       ):(
         <div>
           {/* Kiasi */}
-          <div style={{background:'linear-gradient(135deg,#0A6E47,#06502F)',borderRadius:16,padding:'20px 18px',marginBottom:16,color:'#fff',textAlign:'center',position:'relative',overflow:'hidden'}}>
+          <div className="dl-kiasi" style={{background:'linear-gradient(135deg,#0A6E47,#06502F)',borderRadius:16,padding:'20px 18px',marginBottom:16,color:'#fff',textAlign:'center'}}>
             <svg viewBox="0 0 120 120" width="120" height="120" style={{position:'absolute',right:-22,top:-22,opacity:.1}} aria-hidden="true">
               <circle cx="60" cy="60" r="56" fill="none" stroke="#fff" strokeWidth="8"/>
               <circle cx="60" cy="60" r="34" fill="none" stroke="#fff" strokeWidth="8"/>
@@ -162,13 +171,43 @@ function SubscriptionMiniBar(){
             <div style={{fontSize:12,opacity:.85}}>{planName} · siku 30</div>
           </div>
 
+          {/* ===== MITANDAO INAYOKUBALIKA =====
+              Inakuja KABLA ya kuandika namba, si baada. Wasiwasi wa
+              "je namba yangu inafanya kazi?" unaisha kabla haujamzuia
+              kuanza. Kila nembo inajipanga ndani ya kisanduku cha
+              ukubwa sawa — Halopesa ni mara nne na nusu ya upana wa
+              Airtel, kwa hiyo urefu sawa ungezifanya zionekane
+              zisizolingana. */}
+          <div style={{background:'#F6F8F7',border:'1px solid #E3EBE7',borderRadius:13,padding:'11px 12px',marginBottom:14}}>
+            <div style={{fontSize:9.5,fontWeight:800,color:'#5C6A62',letterSpacing:.6,textAlign:'center',marginBottom:9}}>MITANDAO INAYOKUBALIKA</div>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:6}}>
+              {MITANDAO.map(m=>
+                <div key={m.id} title={m.jina} className="dl-nembo" style={{
+                  background:'#fff',border:'1px solid #E3EBE7',borderRadius:8,
+                  height:38,display:'flex',alignItems:'center',justifyContent:'center',padding:'4px 5px',
+                }}>
+                  <img src={m.nembo} alt={m.jina} loading="lazy"
+                    style={{maxWidth:'100%',maxHeight:'100%',objectFit:'contain',display:'block'}}/>
+                </div>)}
+            </div>
+            <div style={{fontSize:10.5,color:'#9AA8A0',textAlign:'center',marginTop:9,lineHeight:1.45}}>
+              Weka namba yako — mfumo unatambua mtandao wenyewe
+            </div>
+          </div>
+
           {errMsg&&<div style={{background:'#FBECE9',color:'#B91C1C',padding:'11px 14px',borderRadius:11,fontSize:12.5,marginBottom:12,borderLeft:'4px solid #C2412D',lineHeight:1.5}}>{errMsg}</div>}
 
           {msg?(
             <div style={{background:'#FFF8E6',border:'1.5px solid #F2D98B',borderRadius:14,padding:'20px 18px',textAlign:'center'}}>
-              <div style={{fontSize:30,marginBottom:10}}>📲</div>
+              <div className="dl-mawimbi"><i/><i/><i/><b>📲</b></div>
               <div style={{fontSize:14.5,fontWeight:800,color:'#92400E',marginBottom:6}}>Angalia simu yako</div>
-              <div style={{fontSize:12.5,color:'#7C3908',lineHeight:1.6}}>{msg}</div>
+              {/* Kichwa tayari kinasema "Angalia simu yako". Ujumbe wa seva
+                  unaanza na maneno yaleyale — tunayaondoa ili mtu asisome
+                  kitu kimoja mara mbili akiwa na wasiwasi. */}
+              <div style={{fontSize:12.5,color:'#7C3908',lineHeight:1.6}}>
+                {String(msg||'').replace(/^[^A-Za-z]*Angalia simu yako\s*[—–-]\s*/i,'').trim()
+                  ||`Weka PIN kuthibitisha malipo ya TZS ${price.toLocaleString()}.`}
+              </div>
               <div style={{marginTop:14,paddingTop:12,borderTop:'1px solid #F2D98B',fontSize:11.5,color:'#92400E',lineHeight:1.55}}>
                 Unaweza kufunga ukurasa huu. Ukimaliza kulipa, mfumo utajifungua wenyewe —
                 hata ukirudi baadaye.
@@ -183,7 +222,7 @@ function SubscriptionMiniBar(){
               {phone&&!simuSawa&&<div style={{fontSize:11.5,color:'#B45309',marginTop:-6,marginBottom:10,lineHeight:1.5}}>
                 Namba za Tanzania zinaanza 06 au 07 na zina tarakimu kumi.
               </div>}
-              <button onClick={payNow} disabled={submitting||!simuSawa} style={{
+              <button onClick={payNow} disabled={submitting||!simuSawa} className="dl-kitufe" style={{
                 width:'100%',padding:14,marginTop:4,borderRadius:13,border:'none',
                 background:(submitting||!simuSawa)?'#C9D6CE':'linear-gradient(135deg,#0A6E47,#06502F)',
                 color:'#fff',fontWeight:800,fontSize:14.5,fontFamily:'inherit',

@@ -6,8 +6,6 @@ import { smsTiketiKazi, wapokeajiWaTiketi } from '../src/utils/tiketi.js';
 import { smsLimelipwa, smsAsantePoMalipo, smsDeniJipya, wapokeajiWaArifa } from '../src/utils/madeni.js';
 import { ujumbeWaAsubuhi } from '../src/utils/asubuhi.js';
 import { kampeniYaLeo, wanaostahili, ujumbeWa } from '../src/utils/sikukuu.js';
-import { kalendaYaEat, inatakiwaLeo, chaguaWalengwa, jazaNafasi } from '../src/utils/smsOtomatiki.js';
-import { simuSahihi } from '../src/utils/smsOtomatiki.js';
 
 // ============================================================
 // DukaLangu — Mfumo wa Malipo (Auto-activation) — SNIPPE
@@ -589,16 +587,11 @@ async function grantMonthlyQuota(supabase, businessId) {
 // ---- Tuma SMS + Email kwa staff wa DukaLangu (admin, marketing, accountant) ----
 async function notifyStaff(supabase, tx) {
   try {
-    // Tunavuta wote kisha tunachuja hapa, si kwa `.in('role',...)`.
-    // Sababu: cheo kilichohifadhiwa kinaweza kuwa 'Admin' au ' admin '
-    // kikiingizwa kwa mkono. `.in()` inalinganisha herufi kwa herufi,
-    // kwa hiyo mtu mmoja mwenye herufi kubwa angeachwa kimya kimya
-    // bila mtu kujua arifa hazimfikii.
     const { data: wote } = await supabase.from('users')
-      .select('name,phone,email,role,is_active');
-    const staff = (wote || []).filter(s =>
-      s.is_active !== false &&
-      VYEO_VYA_ARIFA.includes(String(s.role || '').trim().toLowerCase()));
+      .select('name,phone,email,role,is_active')
+      .in('role', ['admin', 'marketing', 'accountant']);
+    // Aliyeacha kazi haendelei kupokea arifa za malipo
+    const staff = (wote || []).filter(s => s.is_active !== false);
     if (!staff.length) return;
 
     const amount = (tx.amount || 0).toLocaleString();
@@ -847,32 +840,18 @@ export default async function handler(req, res) {
       if (!business_id || !amount || !phone) {
         return res.status(400).json({ success: false, error: 'business_id, amount na namba ya simu zinahitajika.' });
       }
-      // Kagua namba KABLA ya kugusa Snippe.
-      //
-      // `toMsisdn` inabadilisha chochote: '0812345678' inakuwa
-      // '255812345678' — namba isiyopo Tanzania. Snippe anaikataa kwa
-      // ujumbe wa Kiingereza wa kiufundi, na mteja anaona "malipo
-      // yamegoma" bila kujua kosa liko kwenye namba yake.
-      //
-      // Ukaguzi ni ule ule uliopimwa unaotumika kwenye SMS: namba za
-      // Tanzania zinaanza 06 au 07.
-      const simuYaMalipo = simuSahihi(phone);
-      if (!simuYaMalipo) {
-        return res.status(400).json({ success: false,
-          error: 'Namba ya simu si sahihi. Tumia namba ya Tanzania inayoanza 06 au 07, mfano 0712345678.' });
-      }
       const reference = 'DL-' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substr(2, 4).toUpperCase();
 
       if (!SNIPPE_KEY) return res.status(500).json({ success: false, error: 'Snippe API key haijawekwa kwenye server.' });
 
       // Anzisha Snippe kwanza (USSD push kwa simu ya mteja)
-      const gw = await snippeInitiate({ amount, phone: simuYaMalipo, reference, email: user_email, name: business_name });
+      const gw = await snippeInitiate({ amount, phone, reference, email: user_email, name: business_name });
       if (!gw.ok) return res.status(400).json({ success: false, error: gw.error });
 
       // Hifadhi muamala (pending) — provider_ref = reference ya Snippe (kwa webhook + polling)
       const { data: tx, error } = await supabase.from('payment_transactions').insert({
         business_id, business_name: business_name || null, user_email: user_email || null,
-        phone: simuYaMalipo, amount, plan: plan || 'basic', days: days || 30,
+        phone: phone || null, amount, plan: plan || 'basic', days: days || 30,
         channel: channel || null, provider: 'snippe',
         provider_ref: gw.snippeRef, external_id: gw.snippeRef || null, status: 'pending',
       }).select().single();
@@ -900,74 +879,6 @@ export default async function handler(req, res) {
       // Washa biashara + tuma SMS kwa staff (kama malipo halisi)
       const act = await activateBusiness(supabase, tx);
       return res.status(200).json({ success: true, test: true, reference, message: '✅ JARIBIO: Malipo yameigwa, mfumo umejifungua, SMS zimetumwa kwa staff.', ...act });
-    }
-
-    // ===== MALIPO YALIYOKWAMA =====
-    //
-    // Hii ndiyo sababu halisi ya "nimelipa lakini mfumo haujafunguka".
-    //
-    // Mfumo ulikuwa unategemea njia mbili pekee: webhook ya Snippe, au
-    // kivinjari kikiuliza kila sekunde 5 kwa dakika tatu. Zote mbili
-    // zina mwanya:
-    //   - Mteja akifunga app baada ya kuweka PIN, kivinjari kinakufa.
-    //   - Dakika tatu zikiisha kabla hajamaliza, kivinjari kinaacha.
-    //   - Webhook ikikosa kufika (mtandao, usanidi, saini), hakuna
-    //     anayejua.
-    // Matokeo: pesa imechukuliwa, muamala umekwama 'pending' milele,
-    // na mteja amefungiwa nje akiwa amelipa.
-    //
-    // Kitendo hiki kinapitia miamala yote iliyokwama na kuuliza Snippe
-    // moja kwa moja. Hakuna muamala unaobaki bila jibu.
-    if (action === 'malipo_kagua') {
-      const siri = process.env.CRON_SECRET;
-      const kichwa = req.headers?.authorization || '';
-      // Ruhusa: cron yenye siri, AU ombi la duka lenyewe kwa ref yake.
-      const refMoja = req.query?.ref || '';
-      if (!refMoja) {
-        if (!siri) return res.status(503).json({ success: false, error: 'CRON_SECRET haijawekwa.' });
-        if (kichwa !== `Bearer ${siri}`) return res.status(401).json({ success: false, error: 'Hairuhusiwi.' });
-      }
-      if (!SNIPPE_KEY) return res.status(503).json({ success: false, error: 'SNIPPE_KEY haijawekwa.' });
-
-      // Siku 7 za nyuma zinatosha: zaidi ya hapo Snippe mwenyewe
-      // ameshafuta muamala.
-      const tangu = new Date(Date.now() - 7 * 86400000).toISOString();
-      let q = supabase.from('payment_transactions').select('*').eq('status', 'pending');
-      if (refMoja) q = q.eq('provider_ref', refMoja);
-      else q = q.gte('created_at', tangu).limit(200);
-      const { data: zilizokwama, error: ze } = await q;
-      if (ze) return res.status(400).json({ success: false, error: 'DB: ' + kosaLaDb(ze) });
-
-      const matokeo = { zimekaguliwa: 0, zimefunguliwa: 0, zimeshindwa: 0, bado: 0 };
-      for (const tx of (zilizokwama || [])) {
-        matokeo.zimekaguliwa++;
-        let gs = null;
-        try { gs = await snippeStatus(tx.provider_ref); } catch (_) { gs = null; }
-        if (!gs) { matokeo.bado++; continue; }
-
-        if (gs.paid) {
-          const { data: dai } = await supabase.from('payment_transactions')
-            .update({ status: 'paid', paid_at: new Date().toISOString() })
-            .eq('id', tx.id).eq('status', 'pending').select();
-          if (!dai || !dai.length) continue;      // mwingine ameshaidai
-          await activateBusiness(supabase, tx);
-          matokeo.zimefunguliwa++;
-        } else if (gs.failed) {
-          await supabase.from('payment_transactions').update({ status: 'failed' }).eq('id', tx.id);
-          matokeo.zimeshindwa++;
-        } else {
-          matokeo.bado++;
-        }
-      }
-
-      // Mwambie admin pale tu kuna kilichofunguliwa — ukimya ni
-      // habari njema, na SMS zisizo na habari zinafundisha watu
-      // kuzipuuza.
-      if (matokeo.zimefunguliwa > 0 && !refMoja) {
-        await arifaViongozi(supabase,
-          `Malipo ${matokeo.zimefunguliwa} yaliyokuwa yamekwama yamekamilishwa na mifumo yao imefunguliwa. DUKALANGU`);
-      }
-      return res.status(200).json({ success: true, ...matokeo });
     }
 
     // ===== 2. WEBHOOK (Snippe inathibitisha) =====
@@ -1061,15 +972,7 @@ export default async function handler(req, res) {
       if (tx.status === 'paid') return res.status(200).json({ success: true, message: 'Tayari imethibitishwa.' });
 
       if (isPaid) {
-        // Dai safu KABLA ya kuwasha. `.eq('status','pending')` inamaanisha
-        // mshindi mmoja tu: webhook na kivinjari vikifika pamoja, wa pili
-        // anakuta safu haipo tena na anaruka. Bila hili mteja angeweza
-        // kupata siku 60 badala ya 30, na wafanyakazi SMS mbili.
-        const { data: dai } = await supabase.from('payment_transactions')
-          .update({ status: 'paid', external_id: data.transaction_id || tx.external_id, paid_at: new Date().toISOString() })
-          .eq('id', tx.id).eq('status', 'pending').select();
-        if (!dai || !dai.length)
-          return res.status(200).json({ success: true, message: 'Tayari imethibitishwa na njia nyingine.' });
+        await supabase.from('payment_transactions').update({ status: 'paid', external_id: data.transaction_id || tx.external_id, paid_at: new Date().toISOString() }).eq('id', tx.id);
         const act = await activateBusiness(supabase, tx);
         return res.status(200).json({ success: true, message: 'Malipo yamethibitishwa, mfumo umefunguliwa.', risiti_no: act.risiti_no });
       } else if (isFailed) {
@@ -1089,15 +992,7 @@ export default async function handler(req, res) {
       if (tx.status === 'pending' && SNIPPE_KEY) {
         const gs = await snippeStatus(ref);
         if (gs?.paid) {
-          const { data: dai } = await supabase.from('payment_transactions')
-            .update({ status: 'paid', paid_at: new Date().toISOString() })
-            .eq('id', tx.id).eq('status', 'pending').select();
-          if (!dai || !dai.length) {
-            // Webhook imeshatangulia. Soma risiti iliyopo badala ya
-            // kuwasha mara ya pili.
-            const rs2 = await somaRisiti(supabase, 'payment_transactions', tx.id);
-            return res.status(200).json({ success: true, status: 'paid', amount: tx.amount, days: tx.days, activated: true, risiti_no: rs2?.risiti_no || null, inaisha: rs2?.inaisha || null });
-          }
+          await supabase.from('payment_transactions').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('id', tx.id);
           const act = await activateBusiness(supabase, tx);
           return res.status(200).json({ success: true, status: 'paid', amount: tx.amount, days: tx.days, activated: true, risiti_no: act.risiti_no, inaisha: act.exp });
         } else if (gs?.failed) {
@@ -1905,79 +1800,6 @@ export default async function handler(req, res) {
         success: true, leo, kampeni,
         wanaostahili: orodha.length, zimetumwa, zimerukwa, zimeshindwa,
       });
-    }
-
-    // ===== SMS ZINAZOJITUMA ZA ADMIN =====
-    // Admin anaunda SMS zake kwenye Kituo cha SMS: ujumbe, walengwa,
-    // ratiba. Cron hii inapitia jedwali `sms_otomatiki` kila siku na
-    // kutuma zinazostahili LEO kwa saa za Tanzania.
-    //
-    // Mambo matatu ya ulinzi hapa:
-    //  1. CRON_SECRET — bila yake hakuna kinachotumwa (fail-closed).
-    //  2. Dai safu KABLA ya kutuma (mwisho_kutumwa). Cron ikikimbia
-    //     mara mbili, ya pili inakuta tayari imedaiwa na inaruka.
-    //     Kutuma kisha kuandika kungeleta SMS mara mbili kwa wateja.
-    //  3. Namba zinazojirudia zinahesabiwa mara moja.
-    if (action === 'sms_otomatiki_cron') {
-      const siri = process.env.CRON_SECRET;
-      if (!siri) return res.status(503).json({ success: false, error: 'CRON_SECRET haijawekwa kwenye Vercel.' });
-      if ((req.headers?.authorization || '') !== `Bearer ${siri}`)
-        return res.status(401).json({ success: false, error: 'Hairuhusiwi.' });
-
-      const k = kalendaYaEat(new Date());
-      // Mwanzo wa siku KWA SAA ZA TANZANIA, ukirudishwa UTC — ndio
-      // mpaka wa "imeshatumwa leo".
-      const mwanzoWaSiku = new Date(Date.parse(k.iso + 'T00:00:00Z') - 3 * 3600e3).toISOString();
-      const { data: zote, error: ze } = await supabase
-        .from('sms_otomatiki').select('*').eq('hai', true);
-      if (ze) return res.status(400).json({ success: false, error: 'DB: ' + kosaLaDb(ze) });
-
-      const { data: biz, error: be } = await supabase.from('businesses')
-        .select('id,name,owner_name,phone,token_active,token_expiry,trial_end,created_at,wakala_enabled,is_suspended');
-      if (be) return res.status(400).json({ success: false, error: 'DB: ' + kosaLaDb(be) });
-
-      const matokeo = [];
-      for (const sms of (zote || [])) {
-        if (!inatakiwaLeo(sms, new Date())) continue;
-
-        // Dai safu kwanza. `.is('mwisho_kutumwa', null).or(...)` haiwezi
-        // kutumika kwa usalama hapa, kwa hiyo tunatumia sharti la tarehe:
-        // safu inadaiwa tu kama haijatumwa leo.
-        const { data: dai, error: de } = await supabase
-          .from('sms_otomatiki')
-          .update({ mwisho_kutumwa: new Date().toISOString() })
-          .eq('id', sms.id)
-          .or(`mwisho_kutumwa.is.null,mwisho_kutumwa.lt.${mwanzoWaSiku}`)
-          .select('id');
-        if (de || !dai || !dai.length) continue;   // mwingine ameshaidai
-
-        const walengwa = chaguaWalengwa(sms.walengwa, (biz || []).filter(b => !b.is_suspended), Date.now());
-        let zimetumwa = 0, zimeshindwa = 0;
-        for (const b of walengwa) {
-          const ujumbe = jazaNafasi(sms.ujumbe, b, Date.now());
-          const ok = await tumaSmsMoja(b.simu, ujumbe);
-          if (ok) zimetumwa++; else zimeshindwa++;
-        }
-
-        await supabase.from('sms_otomatiki').update({
-          mara_ngapi: (+sms.mara_ngapi || 0) + 1,
-          jumla_zilizotumwa: (+sms.jumla_zilizotumwa || 0) + zimetumwa,
-          kosa_la_mwisho: zimeshindwa ? `${zimeshindwa} hazikufika` : null,
-          // Ya mara moja inajizima yenyewe baada ya kutumwa, ili
-          // isibaki kwenye orodha ikionekana kama inasubiri.
-          ...(sms.mzunguko === 'mara_moja' ? { hai: false } : {}),
-        }).eq('id', sms.id);
-
-        matokeo.push({ id: sms.id, jina: sms.jina, walengwa: walengwa.length, zimetumwa, zimeshindwa });
-      }
-
-      if (matokeo.length) {
-        const jumla = matokeo.reduce((a, m) => a + m.zimetumwa, 0);
-        await arifaViongozi(supabase,
-          `SMS zinazojituma: kampeni ${matokeo.length}, jumbe ${jumla} zimetumwa. DUKALANGU`);
-      }
-
-      return res.status(200).json({ success: true, leo: k.iso, kampeni: matokeo.length, matokeo });
     }
 
     // ----- SMS YA ASUBUHI KWA MHASIBU -----

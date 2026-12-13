@@ -154,7 +154,7 @@ span[style*="borderRadius"]{transition:all 0.2s ease}
 @media(min-width:769px){.mobile-btn{display:none!important}}
 
 /* ===== SMOOTH PAGE TRANSITIONS ===== */
-.page-enter{animation:fadeIn 0.3s cubic-bezier(.4,0,.2,1)}
+.page-enter{animation:fadeIn 0.3s cubic-bezier(.4,0,.2,1) both}
 
 /* ===== CHART BARS ===== */
 div[style*="background:linear-gradient(90deg,#0A6E47"]{
@@ -204,17 +204,7 @@ button:not(:disabled){cursor:pointer}
 @media(hover:hover){.qbtn:hover{box-shadow:0 8px 20px rgba(10,110,71,.15);transform:translateY(-2px)}}
 
 /* Page transition — ukurasa unaingia laini */
-/* HAKUNA `both` HAPA — ni makusudi.
-   `animation-fill-mode: both` inashikilia hali ya mwisho ya keyframe
-   milele, na keyframe ya mwisho ya pageIn ina `transform:translateY(0)`.
-   Elementi yenye transform yoyote — hata ya sifuri — inakuwa
-   "containing block" ya watoto wenye position:fixed. Matokeo yake
-   modal zenye inset:0 zilikuwa zinapimwa kwa UKURASA MZIMA badala ya
-   skrini, zikikaa katikati ya ukurasa mrefu — mtumiaji ilimbidi
-   ashuke chini sana kuikuta fomu.
-   Bila `both`, elementi inarudi kwenye hali yake ya kawaida
-   (hakuna transform) uhuishaji ukiisha. Muonekano ni uleule. */
-.page-enter{animation:pageIn .4s cubic-bezier(.4,0,.2,1)}
+.page-enter{animation:pageIn .4s cubic-bezier(.4,0,.2,1) both}
 @keyframes pageIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 
 /* Bounce ya mafanikio */
@@ -406,80 +396,3 @@ html[data-theme="dark"] [style*="color: rgb(146, 64, 14)"]{color:#E8C766!importa
 html[data-theme="dark"] [style*="color: rgb(185, 28, 28)"]{color:#FF8A75!important}   /* #B91C1C nyekundu */
 html[data-theme="dark"] [style*="color: rgb(21, 128, 61)"]{color:#19C277!important}   /* #15803D kijani */
 html[data-theme="dark"] [style*="color: rgb(58, 74, 66)"]{color:#B8C7C0!important}    /* #3A4A42 kijivu */
-
-/* ============================================================
-   MWENDO WA KADI YA MALIPO
- 
-   Kanuni mbili zinazoongoza hapa:
- 
-   1. Dashibodi inaonekana siku nzima. Mwendo unaojirudia pale
-      unakuwa kero baada ya saa moja, na unakula betri ya simu
-      ya bei nafuu. Kwa hiyo pete ya siku inachorwa MARA MOJA
-      inapofunguka, kisha inatulia. Mpigo wa kurudia unaruhusiwa
-      pale tu siku zimebaki tatu au chini — hapo ni onyo, si pambo.
- 
-   2. Fomu ya malipo inaonekana mara chache, wakati wa kulipa.
-      Hapo mwendo una kazi halisi: mawimbi yanayotoka kwenye simu
-      yanamwambia mtu "kuna kinachoendelea, subiri" bila maneno.
- 
-   Vyote vinatumia transform na opacity pekee — GPU inavishughulikia
-   bila kugusa mpangilio wa ukurasa, kwa hiyo havisababishi mkwaruzo
-   kwenye simu dhaifu.
-   ============================================================ */
-
-@keyframes dlPanda{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
-@keyframes dlMngao{0%{transform:translateX(-120%) skewX(-18deg)}60%,100%{transform:translateX(320%) skewX(-18deg)}}
-@keyframes dlPigo{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.07);opacity:.82}}
-@keyframes dlWimbi{0%{transform:scale(.6);opacity:.55}100%{transform:scale(2.1);opacity:0}}
-@keyframes dlTiki{to{stroke-dashoffset:0}}
-
-/* Pete ya siku: inachorwa mara moja */
-.dl-pete{transition:stroke-dasharray .9s cubic-bezier(.33,1,.68,1)}
-
-/* Onyo pale siku zimebaki chache */
-.dl-haraka{animation:dlPigo 2.6s ease-in-out infinite}
-
-/* Mng'ao unaopita juu ya kiasi — mara moja fomu inapofunguka */
-.dl-kiasi{position:relative;overflow:hidden}
-.dl-kiasi::after{
-  content:'';position:absolute;top:0;bottom:0;left:0;width:36%;
-  background:linear-gradient(100deg,transparent,rgba(255,255,255,.22),transparent);
-  animation:dlMngao 1.9s cubic-bezier(.4,0,.2,1) .25s 1 both;pointer-events:none;
-}
-
-/* Nembo zinapanda moja baada ya nyingine */
-.dl-nembo{animation:dlPanda .42s cubic-bezier(.4,0,.2,1) both}
-.dl-nembo:nth-child(1){animation-delay:.05s}
-.dl-nembo:nth-child(2){animation-delay:.11s}
-.dl-nembo:nth-child(3){animation-delay:.17s}
-.dl-nembo:nth-child(4){animation-delay:.23s}
-.dl-nembo:nth-child(5){animation-delay:.29s}
-.dl-nembo:nth-child(6){animation-delay:.35s}
-
-/* Mawimbi ya kusubiri — yanamwambia mtu kuna kinachoendelea */
-.dl-mawimbi{position:relative;width:58px;height:58px;margin:0 auto 12px}
-.dl-mawimbi i{
-  position:absolute;inset:0;border-radius:50%;border:2px solid #F2B705;
-  animation:dlWimbi 2.1s cubic-bezier(.2,.6,.4,1) infinite;
-}
-.dl-mawimbi i:nth-child(2){animation-delay:.7s}
-.dl-mawimbi i:nth-child(3){animation-delay:1.4s}
-.dl-mawimbi b{
-  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  font-size:26px;font-style:normal;
-}
-
-/* Alama ya tiki inayojichora */
-.dl-tiki path{stroke-dasharray:40;stroke-dashoffset:40;animation:dlTiki .5s cubic-bezier(.4,0,.2,1) .15s forwards}
-
-/* Kitufe: mbofyo unaonekana */
-.dl-kitufe{transition:transform .12s ease,box-shadow .12s ease}
-.dl-kitufe:active:not(:disabled){transform:scale(.975)}
-
-/* Mtu akiomba utulivu, tunamheshimu kabisa */
-@media(prefers-reduced-motion:reduce){
-  .dl-pete{transition:none}
-  .dl-haraka,.dl-nembo,.dl-kiasi::after,.dl-mawimbi i,.dl-tiki path{animation:none}
-  .dl-tiki path{stroke-dashoffset:0}
-  .dl-nembo{opacity:1}
-}

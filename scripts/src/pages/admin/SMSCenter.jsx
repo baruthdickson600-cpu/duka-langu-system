@@ -3,7 +3,6 @@ import {useApp} from '../../context/AppContext';
 import {supabase} from '../../config/supabase';
 import {Input,Area,Btn,Badge,Empty,IC} from '../../components/UI';
 import {API_BASE} from '../../config/api';
-import SmsZinazojituma from './SmsZinazojituma';
 
 // ============================================================
 // SMS CENTER V2 — Kituo cha Mawasiliano cha Kibiashara
@@ -15,7 +14,7 @@ const SMS_COST=25; // TZS kwa SMS (makadirio)
 const DEFAULT_TEMPLATES=[
   {id:'welcome',name:'Karibu Mteja',body:'Karibu DukaLangu Smart POS!\n\nHabari {{jina}},\n\nTunakukaribisha rasmi kwenye familia ya DukaLangu. Simamia mauzo, bidhaa, madeni na matumizi popote ulipo.\n\nIngia: dukalangu.com\n\nDukaLangu Smart POS'},
   {id:'payment',name:'Malipo ya Usajili',body:'Habari {{jina}},\n\nTumepokea malipo yako ya usajili wa DukaLangu Smart POS.\n\nAkaunti yako imeendelea kuwa hai na utaendelea kutumia huduma zote bila usumbufu.\n\nAsante kwa kuendelea kutuamini.\n\nDukaLangu Smart POS'},
-  {id:'reminder',name:'Ukumbusho wa Usajili',body:'Habari {{jina}},\n\nUsajili wako wa DukaLangu Smart POS unaisha baada ya siku {{siku}}.\n\nTafadhali fanya malipo mapema ili huduma zisikatike.\n\nLipa: Fungua DukaLangu, bonyeza LIPA SASA, weka namba ya simu na uthibitishe kwa PIN.(DUKALANGU)\n\nAsante.'},
+  {id:'reminder',name:'Ukumbusho wa Usajili',body:'Habari {{jina}},\n\nUsajili wako wa DukaLangu Smart POS unaisha baada ya siku {{siku}}.\n\nTafadhali fanya malipo mapema ili huduma zisikatike.\n\nLipa: HALOPESA 25187616 (DUKALANGU)\n\nAsante.'},
   {id:'reactivation',name:'Mfumo Umefunguliwa',body:'Habari {{jina}},\n\nMalipo yako yamepokelewa kikamilifu.\n\nAkaunti yako imefunguliwa na huduma zote zimeanza kufanya kazi tena.\n\nAsante kwa kuendelea kutumia DukaLangu.\n\nDukaLangu Smart POS'},
   {id:'debt',name:'Ukumbusho wa Deni',body:'Habari {{jina}},\n\nHuu ni ukumbusho wa deni lako la TZS {{kiasi}}.\n\nTafadhali lipa kwa wakati.\n\nAsante.'},
   {id:'confirm',name:'Uthibitisho wa Malipo',body:'Habari {{jina}},\n\nTumepokea malipo yako ya TZS {{kiasi}}.\n\nAsante kwa kulipa kwa wakati.\n\nDukaLangu Smart POS'},
@@ -276,7 +275,7 @@ export default function SMSCenterPage(){
     a.href=URL.createObjectURL(b);a.download=`sms-history-${new Date().toISOString().slice(0,10)}.csv`;a.click();
   };
 
-  const TABS=[['dashboard','📊 Dashibodi'],['send','📤 Tuma SMS'],['otomatiki','🤖 Zinazojituma'],['templates','📝 Templates'],['history','📋 Historia'],['uwakala','📲 Uwakala'],['settings','⚙️ Mipangilio']];
+  const TABS=[['dashboard','📊 Dashibodi'],['send','📤 Tuma SMS'],['templates','📝 Templates'],['history','📋 Historia'],['uwakala','📲 Uwakala'],['settings','⚙️ Mipangilio']];
 
   return <div className="page-enter">
     <div style={{marginBottom:16}}>
@@ -291,9 +290,6 @@ export default function SMSCenterPage(){
     </div>
 
     {result&&<div style={{background:result.ok?'#E6F2EC':'#FBECE9',color:result.ok?'#15803D':'#B91C1C',padding:'12px 16px',borderRadius:12,marginBottom:16,fontWeight:600,fontSize:14,borderLeft:`4px solid ${result.ok?'#0A6E47':'#C2412D'}`}}>{result.text}</div>}
-
-    {/* ===== ZINAZOJITUMA ===== */}
-    {tab==='otomatiki'&&<SmsZinazojituma/>}
 
     {/* ===== DASHBOARD ===== */}
     {tab==='dashboard'&&<div>
