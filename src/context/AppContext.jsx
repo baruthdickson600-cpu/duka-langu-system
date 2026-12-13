@@ -181,6 +181,10 @@ export function AppProvider({children}){
   const[loading,setLoading]=useState(false);
   const[restoring,setRestoring]=useState(true); // Wakati wa kurudisha session mwanzoni
   const[needsOnboarding,setNeedsOnboarding]=useState(null); // {email,name} kwa Google user mpya
+  // Msikilizaji wa Google anaanzishwa mara moja; bila marejeleo haya
+  // angekuwa anaona hali ya zamani milele.
+  const userRef=useRef(null);
+  const needsOnboardingRef=useRef(null);
   const[online,setOnline]=useState(navigator.onLine);
   const[stockIssueCount,setStockIssueCount]=useState(0);
   const[failedSyncCount,setFailedSyncCount]=useState(0);
@@ -311,6 +315,9 @@ export function AppProvider({children}){
   // SESSION: Baki umeingia hata ukirefresh; jitoe tu baada ya
   // saa 2 za kutokutumia (si kila unaporefresh).
   // ============================================================
+  useEffect(()=>{userRef.current=user},[user]);
+  useEffect(()=>{needsOnboardingRef.current=needsOnboarding},[needsOnboarding]);
+
   const ACTIVITY_KEY='dl_last_activity';
   const INACTIVITY_MS=2*60*60*1000; // saa 2
   const markActivity=useCallback(()=>{try{localStorage.setItem(ACTIVITY_KEY,String(Date.now()))}catch(_){}},[]);
@@ -350,6 +357,16 @@ export function AppProvider({children}){
         if(session?.user?.email){
           const email=session.user.email;
           const{data:uData}=await supabase.from('users').select('*').eq('email',email).maybeSingle();
+          // Kitambulisho cha safu lazima kilingane na cha akaunti ya
+          // kuingia. Kisipolingana mtu anaingia na kila kitu kinaonekana
+          // sawa, lakini RLS inamkatalia kila kitu kimya kimya. Ni bora
+          // ajue mara moja kuliko agundue wiki ijayo.
+          if(uData&&session.user.id&&uData.id!==session.user.id){
+            console.warn('[session] kitambulisho hakilingani:',uData.id,'vs',session.user.id);
+            if(!cancelled)setPopups(prev=>[{id:genId(),type:'warning',
+              title:'Akaunti yako inahitaji kuunganishwa',
+              message:'Taarifa zako hazitaweza kuhifadhiwa hadi msimamizi aunganishe akaunti yako. Mjulishe.'},...prev]);
+          }
           if(uData&&uData.is_active!==false){
             const role=email===ADMIN_EMAIL?'admin':(uData.role||'office');
             if(!cancelled){
@@ -370,6 +387,48 @@ export function AppProvider({children}){
     })();
     return()=>{cancelled=true;};
   },[]); // eslint-disable-line
+
+  // ============================================================
+  // KURUDI KUTOKA GOOGLE
+  //
+  // Google anamrudisha mtu kwenye ukurasa na tokeni kwenye URL.
+  // Supabase anaichukua na kuihifadhi, lakini hilo linachukua muda
+  // mfupi. Ukurasa unasoma session MARA MOJA tu unapoanza — ukifika
+  // kabla tokeni haijashughulikiwa, unakuta hakuna kitu, na mtu
+  // anabaki akiangalia ukurasa wa kuingia akiwa ameshaidhinisha
+  // Google. Anajaribu tena, na tena.
+  //
+  // Msikilizaji huyu anasubiri tangazo la Supabase badala ya
+  // kukisia muda. Anafanya kazi pale tu bado hakuna mtumiaji —
+  // kwa hiyo haiingiliani na uingiaji wa kawaida.
+  // ============================================================
+  const googleImeshughulikiwa=useRef(false);
+  useEffect(()=>{
+    if(isDemo)return;
+    const{data:sub}=supabase.auth.onAuthStateChange(async(tukio,session)=>{
+      if(tukio!=='SIGNED_IN'&&tukio!=='TOKEN_REFRESHED')return;
+      if(googleImeshughulikiwa.current)return;
+      const email=session?.user?.email;
+      if(!email)return;
+      // Tayari ameingia au tayari tunamuuliza taarifa za duka
+      if(userRef.current||needsOnboardingRef.current)return;
+      googleImeshughulikiwa.current=true;
+      try{
+        const{data:uData}=await supabase.from('users').select('*').eq('email',email).maybeSingle();
+        if(uData&&uData.is_active!==false){
+          const role=email===ADMIN_EMAIL?'admin':(uData.role||'office');
+          setUser({...uData,role});
+          await loadData(uData.id,role,role==='admin'?null:uData.business_id);
+          markActivity();
+        }else if(!uData){
+          const meta=session.user.user_metadata||{};
+          setNeedsOnboarding({email,name:meta.full_name||meta.name||email.split('@')[0]});
+        }
+      }catch(e){console.warn('[google return]',e?.message||e);}
+      finally{setRestoring(false);}
+    });
+    return()=>{try{sub?.subscription?.unsubscribe()}catch(_){}};
+  },[isDemo]); // eslint-disable-line
 
   // Fuatilia shughuli za mtumiaji ili kuweka upya muda wa saa 2
   useEffect(()=>{
@@ -772,7 +831,19 @@ export function AppProvider({children}){
     setLoading(true);
     try{
       const{data:{session}}=await supabase.auth.getSession();
-      const uid=session?.user?.id||genId();
+      // HAPA KULIKUWA NA `|| genId()`.
+      //
+      // Bila session, ilikuwa inabuni kitambulisho cha bahati nasibu
+      // na kuandika safu ya `users` yenye kitambulisho kisicholingana
+      // na akaunti yoyote ya kuingia. Mtu angeingia, aonekane kwenye
+      // orodha, lakini `auth.uid()` isimkute — asiweze kuhifadhi
+      // taarifa zake wala kuona data yake. Ndilo tatizo lililotupata
+      // na LOVENESS, na na akaunti yako ya admin.
+      //
+      // Bila session hakuna usajili. Ni bora kumwambia arudie kuliko
+      // kumtengenezea akaunti iliyovunjika kimya kimya.
+      const uid=session?.user?.id;
+      if(!uid){setLoading(false);return{error:'Muda wa Google umeisha. Rudia kuingia kwa Google.'};}
       const email=needsOnboarding.email;
       const name=needsOnboarding.name||'';
       const trialEnd=new Date(Date.now()+parseInt(settings.trial_days||5)*86400000).toISOString();
@@ -782,7 +853,17 @@ export function AppProvider({children}){
       if(ud&&ud.__error)await safeUpdate('users',uRow,'id',uid).catch(()=>{});
       // business
       const newBiz=await safeInsert('businesses',{name:businessName.trim(),email,phone:phone||'',owner_id:uid,trial_end:trialEnd,business_type:businessType||'retail'});
-      if(!newBiz||newBiz.__error){setLoading(false);return{error:'Imeshindwa kuhifadhi biashara. Jaribu tena.'};}
+      if(!newBiz||newBiz.__error){
+        setLoading(false);
+        // Sababu halisi inatoka kwenye database. Kuificha nyuma ya
+        // "jaribu tena" kunamfanya mtu ajaribu mara kumi bila
+        // kujua kuwa ni sheria ya RLS inayomzuia.
+        const sababu=newBiz?.message||'';
+        console.warn('[google signup]',sababu);
+        return{error:sababu
+          ? 'Imeshindwa kuhifadhi biashara: '+sababu
+          : 'Imeshindwa kuhifadhi biashara. Hakikisha una mtandao kisha jaribu tena.'};
+      }
       await safeUpdate('users',{business_id:newBiz.id},'id',uid);
       await safeInsert('notifications',{target_type:'admin',type:'info',title:`🏪 Duka Jipya (Google): ${businessName}`,message:`${name} (${email}) amesajili kwa Google.`});
       setBiz(prev=>[newBiz,...prev]);
