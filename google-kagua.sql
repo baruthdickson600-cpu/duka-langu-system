@@ -2,7 +2,11 @@
 -- DukaLangu — KWA NINI KUJISAJILI KWA GOOGLE HAKUFANYI KAZI
 --
 -- Faili hili HALIBADILISHI KITU. Linasoma tu.
--- Endesha lote kwa mara moja kwenye Supabase SQL Editor.
+--
+-- Ni swali MOJA. Nakili lote, bandika kwenye Supabase SQL Editor,
+-- bonyeza RUN mara moja. Majibu yote yanakuja kwenye jedwali moja.
+-- (SQL Editor inaonyesha jibu la swali la MWISHO tu, ndiyo maana
+--  nimeyaunganisha yote kuwa swali moja.)
 --
 -- Kujisajili kwa Google kunapita hatua tano. Kila moja inaweza
 -- kuvunjika peke yake:
@@ -15,76 +19,101 @@
 --
 -- Hatua 1 na 2 ni usanidi; haziangaliwi hapa. Hatua 3, 4 na 5 ni
 -- database, na ndizo zinazoangaliwa.
+--
+-- SOMA JIBU HIVI:
+--   Sehemu 4 ndiyo hukumu. Ikisema "Inaonekana sawa" kwa jedwali
+--   zote mbili, tatizo liko kwenye usanidi (Redirect URLs za
+--   Supabase, au Authorized redirect URI ya Google Cloud), si hapa.
 -- ============================================================
 
+WITH
+
 -- ---------- 1. WATUMIAJI WA GOOGLE WALIOKWAMA ----------
---
 -- Hawa wana akaunti ya kuingia lakini hawana safu kwenye
 -- public.users. Wamebonyeza Google, Google amewakubali, kisha
 -- kuandika safu kumeshindikana. Wanaingia na kutupwa nje kila mara.
-SELECT
-  '1. Waliokwama' AS jaribio,
-  a.email,
-  a.created_at::date AS alijisajili,
-  (a.raw_app_meta_data->>'provider') AS njia,
-  'Ana akaunti ya kuingia lakini hana safu kwenye public.users' AS hali
-FROM auth.users a
-LEFT JOIN public.users u ON u.id = a.id OR lower(btrim(u.email)) = lower(btrim(a.email))
-WHERE u.id IS NULL
-ORDER BY a.created_at DESC
-LIMIT 20;
+kwama AS (
+  SELECT
+    a.email::text                                             AS kipengele,
+    (a.created_at::date)::text
+      || ' · ' || COALESCE(a.raw_app_meta_data->>'provider','?') AS maelezo,
+    'Ana akaunti ya kuingia lakini hana safu kwenye public.users' AS hali,
+    a.created_at
+  FROM auth.users a
+  LEFT JOIN public.users u
+    ON u.id = a.id
+    OR lower(btrim(u.email)) = lower(btrim(a.email))
+  WHERE u.id IS NULL
+  ORDER BY a.created_at DESC
+  LIMIT 20
+),
 
-
--- ---------- 2. RLS: JE, MTU ANARUHUSIWA KUJIANDIKA MWENYEWE? ----------
---
+-- ---------- 2 na 3. SHERIA ZA RLS ----------
 -- Hatua ya 3 inahitaji sheria ya INSERT kwenye `users` inayomruhusu
 -- mtu aliyeingia kuandika safu YAKE MWENYEWE (id = auth.uid()).
--- Ikikosekana, usajili wote wa Google unakufa hapa.
-SELECT
-  '2. Sheria za users' AS jaribio,
-  p.policyname AS sheria,
-  p.cmd        AS kitendo,
-  p.roles::text AS kwa_nani,
-  CASE WHEN p.with_check IS NULL THEN '(hakuna)' ELSE left(p.with_check, 90) END AS sharti
-FROM pg_policies p
-WHERE p.schemaname='public' AND p.tablename='users'
-ORDER BY p.cmd, p.policyname;
-
-
--- ---------- 3. RLS: JE, ANARUHUSIWA KUFUNGUA BIASHARA? ----------
-SELECT
-  '3. Sheria za businesses' AS jaribio,
-  p.policyname AS sheria,
-  p.cmd        AS kitendo,
-  p.roles::text AS kwa_nani,
-  CASE WHEN p.with_check IS NULL THEN '(hakuna)' ELSE left(p.with_check, 90) END AS sharti
-FROM pg_policies p
-WHERE p.schemaname='public' AND p.tablename='businesses'
-ORDER BY p.cmd, p.policyname;
-
+-- Ikikosekana, usajili wote wa Google unakufa hapo.
+sheria AS (
+  SELECT
+    p.tablename::text AS jedwali,
+    p.policyname::text AS kipengele,
+    p.cmd::text || ' · ' || p.roles::text AS maelezo,
+    CASE WHEN p.with_check IS NULL
+         THEN '(hakuna sharti la kuandika)'
+         ELSE left(p.with_check, 120) END AS hali,
+    p.cmd::text AS cmd
+  FROM pg_policies p
+  WHERE p.schemaname = 'public'
+    AND p.tablename IN ('users','businesses')
+),
 
 -- ---------- 4. MUHTASARI ----------
---
 -- Sheria za RLS zinaunganishwa kwa OR, lakini kila kitendo kinahitaji
 -- sheria yake. Bila INSERT, hakuna anayeweza kuandika — hata kama
--- SELECT na UPDATE zipo.
-WITH z AS (
-  SELECT tablename, cmd, count(*) AS idadi
+-- SELECT na UPDATE zipo. Na hata sheria zikiwepo, bila GRANT ya
+-- jedwali, RLS haiangaliwi kabisa — inakataliwa mapema zaidi.
+hesabu AS (
+  SELECT tablename::text AS jedwali, cmd::text AS cmd, count(*) AS idadi
   FROM pg_policies
-  WHERE schemaname='public' AND tablename IN ('users','businesses')
-  GROUP BY tablename, cmd
+  WHERE schemaname = 'public' AND tablename IN ('users','businesses')
+  GROUP BY 1, 2
+),
+muhtasari AS (
+  SELECT
+    t.jedwali AS kipengele,
+    'sheria za kuandika: '
+      || COALESCE((SELECT sum(idadi) FROM hesabu h
+                   WHERE h.jedwali = t.jedwali AND h.cmd IN ('INSERT','ALL')), 0)::text
+      || ' · RLS: '
+      || COALESCE((SELECT CASE WHEN relrowsecurity THEN 'imewashwa' ELSE 'imezimwa' END
+                   FROM pg_class WHERE oid = ('public.' || t.jedwali)::regclass), '?')
+      || ' · GRANT ya INSERT: '
+      || CASE WHEN has_table_privilege('authenticated','public.'||t.jedwali,'INSERT')
+              THEN 'ipo' ELSE 'HAIPO' END AS maelezo,
+    CASE
+      WHEN NOT has_table_privilege('authenticated','public.'||t.jedwali,'INSERT')
+        THEN 'TATIZO — authenticated hana GRANT ya INSERT'
+      WHEN COALESCE((SELECT sum(idadi) FROM hesabu h
+                     WHERE h.jedwali = t.jedwali AND h.cmd IN ('INSERT','ALL')), 0) = 0
+        THEN 'TATIZO — hakuna sheria ya INSERT, usajili hauwezi kukamilika'
+      ELSE 'Inaonekana sawa'
+    END AS hali
+  FROM (VALUES ('users'), ('businesses')) AS t(jedwali)
 )
-SELECT
-  '4. Muhtasari' AS jaribio,
-  t.tablename AS jedwali,
-  COALESCE((SELECT idadi FROM z WHERE z.tablename=t.tablename AND z.cmd IN ('INSERT','ALL')),0) AS sheria_za_kuandika,
-  (SELECT relrowsecurity FROM pg_class WHERE oid=('public.'||t.tablename)::regclass) AS rls_imewashwa,
-  has_table_privilege('authenticated','public.'||t.tablename,'INSERT') AS ruhusa_ya_jedwali,
-  CASE
-    WHEN NOT has_table_privilege('authenticated','public.'||t.tablename,'INSERT')
-      THEN 'TATIZO — authenticated hana GRANT ya INSERT'
-    WHEN COALESCE((SELECT idadi FROM z WHERE z.tablename=t.tablename AND z.cmd IN ('INSERT','ALL')),0) = 0
-      THEN 'TATIZO — hakuna sheria ya INSERT, usajili hauwezi kukamilika'
-    ELSE 'Inaonekana sawa'
-  END AS hali
-FROM (VALUES ('users'),('businesses')) AS t(tablename);
+
+SELECT '1. Waliokwama'          AS sehemu, kipengele, maelezo, hali,
+       1 AS n, created_at::text AS mpangilio
+FROM kwama
+
+UNION ALL
+SELECT '2. Sheria za users',     kipengele, maelezo, hali, 2, cmd
+FROM sheria WHERE jedwali = 'users'
+
+UNION ALL
+SELECT '3. Sheria za businesses', kipengele, maelezo, hali, 3, cmd
+FROM sheria WHERE jedwali = 'businesses'
+
+UNION ALL
+SELECT '4. HUKUMU',               kipengele, maelezo, hali, 4, kipengele
+FROM muhtasari
+
+ORDER BY n, mpangilio, kipengele;

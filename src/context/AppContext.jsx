@@ -342,6 +342,17 @@ export function AppProvider({children}){
   useEffect(()=>{
     if(isDemo){setRestoring(false);return;}
     let cancelled=false;
+    // MLINZI WA MUDA
+    // Hata kama Supabase haijibu kabisa — mtandao umekata, kufuli
+    // imekwama, chochote — ukurasa usibaki kwenye nembo milele.
+    // Baada ya sekunde 10 tunaonyesha ukurasa wa kuingia. Ni bora
+    // mtu abonyeze tena kuliko aangalie nembo inayozunguka.
+    const mlinzi=setTimeout(()=>{
+      if(!cancelled){
+        console.warn('[restore session] muda umeisha — tunaonyesha ukurasa wa kuingia');
+        setRestoring(false);
+      }
+    },10000);
     (async()=>{
       try{
         // Angalia kama muda wa kutokutumia umezidi saa 2
@@ -383,9 +394,9 @@ export function AppProvider({children}){
           }
         }
       }catch(e){console.warn('[restore session]',e?.message||e);}
-      finally{if(!cancelled)setRestoring(false);}
+      finally{clearTimeout(mlinzi);if(!cancelled)setRestoring(false);}
     })();
-    return()=>{cancelled=true;};
+    return()=>{cancelled=true;clearTimeout(mlinzi);};
   },[]); // eslint-disable-line
 
   // ============================================================
@@ -405,7 +416,23 @@ export function AppProvider({children}){
   const googleImeshughulikiwa=useRef(false);
   useEffect(()=>{
     if(isDemo)return;
-    const{data:sub}=supabase.auth.onAuthStateChange(async(tukio,session)=>{
+    // ⚠️ MUHIMU — SOMA KABLA YA KUHARIRI HAPA
+    //
+    // Supabase anaita msikilizaji huyu AKIWA AMESHIKILIA kufuli
+    // (navigator.locks). Ndani ya msikilizaji, `supabase.from(...)`
+    // inahitaji tokeni, nayo inaomba kufuli ILE ILE. Kufuli
+    // haitolewi mpaka msikilizaji amalize, na msikilizaji hawezi
+    // kumaliza mpaka apate kufuli. Zinasubiriana milele.
+    //
+    // Matokeo yake: `getSession()` ya kurudisha session haijibu
+    // kabisa, `restoring` haizimwi, na mtu anabaki akiangalia nembo
+    // baada ya kurudi kutoka Google. Akirefresh anaingia, kwa sababu
+    // wakati huo session ipo tayari na SIGNED_IN haitokei.
+    //
+    // Kwa hiyo: msikilizaji ASIWE `async`, na ASISUBIRI chochote.
+    // Kazi yote inafanyika ndani ya `setTimeout(...,0)` — yaani
+    // baada ya msikilizaji kumaliza na kufuli kuachiwa.
+    const{data:sub}=supabase.auth.onAuthStateChange((tukio,session)=>{
       if(tukio!=='SIGNED_IN'&&tukio!=='TOKEN_REFRESHED')return;
       if(googleImeshughulikiwa.current)return;
       const email=session?.user?.email;
@@ -413,19 +440,22 @@ export function AppProvider({children}){
       // Tayari ameingia au tayari tunamuuliza taarifa za duka
       if(userRef.current||needsOnboardingRef.current)return;
       googleImeshughulikiwa.current=true;
-      try{
-        const{data:uData}=await supabase.from('users').select('*').eq('email',email).maybeSingle();
-        if(uData&&uData.is_active!==false){
-          const role=email===ADMIN_EMAIL?'admin':(uData.role||'office');
-          setUser({...uData,role});
-          await loadData(uData.id,role,role==='admin'?null:uData.business_id);
-          markActivity();
-        }else if(!uData){
-          const meta=session.user.user_metadata||{};
-          setNeedsOnboarding({email,name:meta.full_name||meta.name||email.split('@')[0]});
-        }
-      }catch(e){console.warn('[google return]',e?.message||e);}
-      finally{setRestoring(false);}
+
+      setTimeout(async()=>{
+        try{
+          const{data:uData}=await supabase.from('users').select('*').eq('email',email).maybeSingle();
+          if(uData&&uData.is_active!==false){
+            const role=email===ADMIN_EMAIL?'admin':(uData.role||'office');
+            setUser({...uData,role});
+            await loadData(uData.id,role,role==='admin'?null:uData.business_id);
+            markActivity();
+          }else if(!uData){
+            const meta=session.user.user_metadata||{};
+            setNeedsOnboarding({email,name:meta.full_name||meta.name||email.split('@')[0]});
+          }
+        }catch(e){console.warn('[google return]',e?.message||e);}
+        finally{setRestoring(false);}
+      },0);
     });
     return()=>{try{sub?.subscription?.unsubscribe()}catch(_){}};
   },[isDemo]); // eslint-disable-line
@@ -734,7 +764,15 @@ export function AppProvider({children}){
       
       const{data:authData,error:authErr}=await supabase.auth.signUp({email,password});
       if(authErr){setLoading(false);return authErr.message}
-      const uid=authData.user?.id||genId();
+      // HAPA KULIKUWA NA `||genId()`.
+      // Akaunti ya kuingia ikikosekana, tulikuwa tunabuni kitambulisho
+      // cha bahati nasibu na kuandika safu isiyolingana na akaunti
+      // yoyote. Mtu angeonekana kwenye mfumo lakini `auth.uid()`
+      // isimkute — asiweze kuhifadhi chochote, bila kujua kwa nini.
+      // Ni bora kumwambia arudie kuliko kumtengenezea akaunti
+      // iliyovunjika kimya kimya.
+      const uid=authData.user?.id;
+      if(!uid){setLoading(false);return 'Imeshindwa kuanzisha akaunti. Jaribu tena.'}
       const trialEnd=new Date(Date.now()+parseInt(settings.trial_days||5)*86400000).toISOString();
       await safeInsert('users',{id:uid,email,name,phone,role:'office'});
       // Akaunti ya uwakala pekee: huduma inajiwasha, hakuna majaribio ya duka.
@@ -2087,8 +2125,20 @@ export function AppProvider({children}){
   const createAgent=useCallback(async(name,email,password,phone,commission=10)=>{
     try{
       // 1. Create auth account
-      const{data:auth}=await supabase.auth.signUp({email,password:password||'agent123'});
-      const uid=auth?.user?.id||genId();
+      const{data:auth,error:authErr}=await supabase.auth.signUp({email,password:password||'agent123'});
+      // HAPA NDIPO LOVENESS ALIPOPOTEA.
+      // Kosa la signUp lilikuwa linatupwa, na `||genId()` ikabuni
+      // kitambulisho. Safu ya `users` iliandikwa bila akaunti ya
+      // kuingia inayolingana. Wakala alionekana kwenye orodha,
+      // lakini auth.uid() haikumkuta — asiweze kuhifadhi wala
+      // kubadilisha taarifa zake, na hakuna aliyejua kwa nini.
+      const uid=auth?.user?.id;
+      if(!uid){
+        console.warn('[createAgent]',authErr?.message);
+        setPopups(prev=>[{id:genId(),type:'error',title:'Imeshindwa kusajili supevaiza',
+          message:authErr?.message||'Akaunti ya kuingia haikutengenezwa. Huenda barua pepe hii tayari imesajiliwa.'},...prev]);
+        return null;
+      }
       // 2. Create user with role='supervisor'
       await safeInsert('users',{id:uid,email,name,phone,role:'supervisor',is_active:true});
       // 3. Create promo code linked to supervisor email
@@ -2138,8 +2188,9 @@ export function AppProvider({children}){
     if(!user?.promo_code)return{error:'Promo code haijapatikana'};
     try{
       const password='duka'+Math.random().toString(36).substr(2,6);
-      const{data:auth}=await supabase.auth.signUp({email:custEmail,password});
-      const uid=auth?.user?.id||genId();
+      const{data:auth,error:authErr}=await supabase.auth.signUp({email:custEmail,password});
+      const uid=auth?.user?.id;
+      if(!uid)return{error:authErr?.message||'Akaunti ya kuingia haikutengenezwa. Huenda barua pepe hii tayari imesajiliwa.'};
       const trialEnd=new Date(Date.now()+parseInt(settings.trial_days||5)*86400000).toISOString();
       await safeInsert('users',{id:uid,email:custEmail,name:custName||bizName,phone:custPhone,role:'office'});
       const newBiz=await safeInsert('businesses',{name:bizName,email:custEmail,phone:custPhone,owner_id:uid,trial_end:trialEnd,promo_code:user.promo_code});
@@ -2728,8 +2779,14 @@ export function AppProvider({children}){
   // ===== MARKETING PARTNERS =====
   const createPartner=useCallback(async(name,email,password,phone,commission=10)=>{
     try{
-      const{data:auth}=await supabase.auth.signUp({email,password:password||'partner123'});
-      const uid=auth?.user?.id||genId();
+      const{data:auth,error:authErr}=await supabase.auth.signUp({email,password:password||'partner123'});
+      const uid=auth?.user?.id;
+      if(!uid){
+        console.warn('[createPartner]',authErr?.message);
+        setPopups(prev=>[{id:genId(),type:'error',title:'Imeshindwa kusajili mshirika',
+          message:authErr?.message||'Akaunti ya kuingia haikutengenezwa. Huenda barua pepe hii tayari imesajiliwa.'},...prev]);
+        return null;
+      }
       const d=await safeInsert('users',{id:uid,email,name,phone,role:'marketing'});
       const partner=await safeInsert('marketing_partners',{user_id:uid,name,email,phone,commission_rate:commission,status:'active'});
       const final=partner||{id:genId(),user_id:uid,name,email,phone,commission_rate:commission,status:'active',created_at:nowISO()};
