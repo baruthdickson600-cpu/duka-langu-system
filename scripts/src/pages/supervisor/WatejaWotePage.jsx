@@ -167,8 +167,8 @@ function MtejaKamili({b,onClose,wakala,tickets,supabase,user}){
   const simu=String(b.phone||'').replace(/\D/g,'');
 
   const ujumbe=d!=null&&d<0
-    ?`Habari ${b.name}! Muda wa DukaLangu umeisha siku ${Math.abs(d)} zilizopita. Tafadhali lipia ili mfumo ufunguliwe. Lipa: HALOPESA 25187616 (DUKALANGU). Nipo kukusaidia.`
-    :`Habari ${b.name}! Muda wa DukaLangu unaisha baada ya siku ${d}. Lipia mapema ili huduma isikatike. Lipa: HALOPESA 25187616 (DUKALANGU). Nipo kukusaidia.`;
+    ?`Habari ${b.name}! Muda wa DukaLangu umeisha siku ${Math.abs(d)} zilizopita. Tafadhali lipia ili mfumo ufunguliwe. Fungua DukaLangu, bonyeza LIPA SASA, weka namba ya simu na uthibitishe kwa PIN. Nipo kukusaidia.`
+    :`Habari ${b.name}! Muda wa DukaLangu unaisha baada ya siku ${d}. Lipia mapema ili huduma isikatike. Fungua DukaLangu, bonyeza LIPA SASA, weka namba ya simu na uthibitishe kwa PIN. Nipo kukusaidia.`;
 
   return <Modal open onClose={onClose} title={b.name||'Mteja'} wide>
     <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginBottom:14}}>
