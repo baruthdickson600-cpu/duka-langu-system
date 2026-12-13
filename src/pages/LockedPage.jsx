@@ -122,9 +122,18 @@ export default function LockedPage(){
           
           {/* Header */}
           <div style={{textAlign:'center',marginBottom:20,color:'#fff'}}>
+            {/* Mandhari hapa ni nyeusi/kijani iliyokolea, kwa hiyo
+                tunatumia toleo jeupe la nembo. Logo ya rangi ina
+                herufi za kijani iliyokolea — hazingesomeka. */}
+            <img src="/logo-white.png" alt="DukaLangu"
+                 onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src='/logo.png';}}
+                 style={{height:44,width:'auto',objectFit:'contain',display:'inline-block',marginBottom:14,
+                         filter:'drop-shadow(0 3px 12px rgba(0,0,0,.45))'}}/>
+            <div style={{display:'flex',justifyContent:'center'}}>
             <div style={{display:'inline-flex',alignItems:'center',gap:8,background:'rgba(239,68,68,0.95)',padding:'8px 18px',borderRadius:30,boxShadow:'0 8px 30px rgba(239,68,68,0.4)',marginBottom:12,animation:'pulse 2s infinite'}}>
               <span style={{fontSize:18}}>🔒</span>
               <span style={{fontSize:13,fontWeight:800,letterSpacing:1}}>MFUMO UMEFUNGWA</span>
+            </div>
             </div>
             <h1 style={{fontSize:24,fontWeight:900,margin:'4px 0',textShadow:'0 3px 15px rgba(0,0,0,0.5)'}}>{biz?.name||'Biashara'}</h1>
             <p style={{fontSize:13,opacity:0.9,margin:0,textShadow:'0 2px 8px rgba(0,0,0,0.4)'}}>Lipa ili kuendelea kutumia mfumo</p>

@@ -758,8 +758,10 @@ function GoogleOnboarding({info,onComplete,onCancel}){
   return <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',background:'linear-gradient(135deg,#064E2B,#0A6E47)',padding:16}}>
     <div style={{background:'#fff',borderRadius:20,padding:28,maxWidth:440,width:'100%',boxShadow:'0 20px 60px rgba(0,0,0,.3)'}}>
       <div style={{textAlign:'center',marginBottom:20}}>
-        <div style={{fontSize:32,marginBottom:6}}>🎉</div>
-        <h2 style={{fontSize:20,fontWeight:900,color:'#0A6E47',margin:'0 0 4px'}}>Karibu DukaLangu!</h2>
+        <div style={{display:'flex',justifyContent:'center'}}>
+          <img src="/logo.png" alt="DukaLangu" style={{height:52,width:'auto',objectFit:'contain',display:'block'}}/>
+        </div>
+        <h2 style={{fontSize:20,fontWeight:900,color:'#0A6E47',margin:'12px 0 4px'}}>Karibu DukaLangu!</h2>
         <p style={{fontSize:13,color:'#5C6A62',margin:0}}>Umeingia kama <b>{info?.email}</b>. Kamilisha taarifa za biashara yako.</p>
       </div>
       {err&&<div style={{background:'#FEF2F2',color:'#B91C1C',padding:'10px 14px',borderRadius:10,fontSize:13,marginBottom:14,borderLeft:'4px solid #C2412D'}}>⚠️ {err}</div>}

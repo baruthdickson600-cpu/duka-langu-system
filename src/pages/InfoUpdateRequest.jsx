@@ -91,7 +91,8 @@ export default function InfoUpdateRequest({onBack}){
     <div style={{maxWidth:600,margin:'0 auto'}}>
       {/* Header */}
       <div style={{textAlign:'center',marginBottom:24}}>
-        <div style={{width:70,height:70,margin:'0 auto 10px',background:'linear-gradient(140deg,#06502F,#0A6E47)',borderRadius:18,display:'flex',alignItems:'center',justifyContent:'center',fontSize:32,boxShadow:'0 8px 24px rgba(11,122,59,.3)'}}>📝</div>
+        <img src="/logo.png" alt="DukaLangu"
+             style={{height:46,width:'auto',objectFit:'contain',display:'inline-block',marginBottom:10}}/>
         <h1 style={{fontSize:24,fontWeight:900,color:'#0A6E47',margin:'0 0 4px'}}>Ombi la Kubadilisha Taarifa</h1>
         <p style={{fontSize:13,color:'#5C6A62',margin:0}}>Duka Langu — Together for the better</p>
       </div>

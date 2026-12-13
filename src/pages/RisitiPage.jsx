@@ -66,6 +66,14 @@ export default function RisitiPage({ no: noProp }) {
 
   const Shell = ({ children }) => (
     <div style={{ minHeight: '100vh', background: BG, padding: '28px 16px 44px', fontFamily: "'Inter',system-ui,sans-serif" }}>
+      {/* Nembo juu ya risiti ya hadhara. Mteja anayefungua kiungo cha
+          SMS hana akaunti — hii ndiyo ishara ya kwanza kwamba risiti
+          ni halali. `dlr-hide` inaificha wakati wa kuchapisha, ili
+          risiti iliyochapishwa ibaki kama ilivyokuwa. */}
+      <div className="dlr-hide" style={{ textAlign: 'center', marginBottom: 20 }}>
+        <img src="/logo.png" alt="DukaLangu"
+             style={{ height: 40, width: 'auto', objectFit: 'contain', display: 'inline-block' }}/>
+      </div>
       {children}
       <div className="dlr-hide" style={{ textAlign: 'center', marginTop: 26 }}>
         <a href="/" style={{ fontSize: 12.5, color: '#5B6B61', textDecoration: 'none', fontWeight: 600 }}>
