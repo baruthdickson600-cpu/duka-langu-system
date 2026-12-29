@@ -29,6 +29,7 @@ import MadeniYanguPage from './pages/shared/MadeniYanguPage';
 import {MarketingDash,MktAgentsPage,PipelinePage,MktReportsPage,MktBroadcastPage,CampaignPage,FollowupPage,TestimonialsPage,MessagingPage,EmailCampaignPage,DemoPage} from './pages/marketing/MarketingPages';
 import {AgentDashboard,AgentRegisterPage,AgentCustomersPage,AgentTiersPage,SupervisorVisitsPage,AgentToolsPage} from './pages/supervisor/AgentPages';
 import MazungumzoPage from './pages/supervisor/MazungumzoPage';
+import PakuaAppPage from './pages/shared/PakuaAppPage';
 import {AccountantDashboard,AccBudgetPage,AccPayrollPage,AccDebtsPage,AccAuditPage,AccPaymentsPage,AccExpensesPage,AccRevenuePage,AccCustomersPage,AccReportsPage,AccPayoutPage} from './pages/accountant/AccountantPages';
 import MishaharaPage from './pages/accountant/MishaharaPage';
 import FedhaPage from './pages/accountant/FedhaPage';
@@ -149,6 +150,7 @@ const MENUS={
     {id:'customers',icon:IC.people,label:'Wateja'},
     {id:'sms',icon:IC.send,label:'📨 Bando la SMS'},
     {id:'notifications',icon:IC.bell,label:'Arifa'},
+    {id:'pakua',icon:IC.phone||IC.home,label:'📱 Pakua App'},
   ],
   // MUUZAJI — menyu ya kuuza tu. Hakuna faida, stock value wala ripoti
   // za biashara; anaona kazi yake ya siku.
@@ -160,6 +162,7 @@ const MENUS={
     {id:'customers',icon:IC.people,label:'Wateja'},
     {id:'expenses',icon:IC.wallet,label:'Matumizi'},
     {id:'notifications',icon:IC.bell,label:'Arifa'},
+    {id:'pakua',icon:IC.phone||IC.home,label:'📱 Pakua App'},
   ],
   // WAKALA — anafanya kazi kwa promo code yake: analeta wateja,
   // anawafuatilia, analipwa kamisheni.
@@ -468,6 +471,7 @@ export default function App(){
       case'expenses':return <ExpensesPage/>;
       case'employees':return role==='office'?<EmployeesPage/>:null;
       case'customers':return <CustomersPage/>;
+      case'pakua':return <PakuaAppPage/>;
       case'sms':return role==='office'?<SmsBundlePage/>:null;   // kununua bando ni la mwenye duka
       case'analytics':return role==='office'?<ProductAnalyticsPage/>:null;
       case'product_profit':return role==='office'?<ProductProfitPage/>:null;

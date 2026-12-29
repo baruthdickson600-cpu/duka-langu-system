@@ -1,4 +1,5 @@
 import React,{useState,useEffect} from 'react';
+import {inatumikaKamaApp,niIOS,ombiLipo,sikiliza,sakinisha} from '../utils/pwaSakinisha';
 
 // ============================================
 // PWA INSTALL PROMPT + ONLINE STATUS BANNER
@@ -11,44 +12,30 @@ export function PWAInstallPrompt(){
   const[showIOSGuide,setShowIOSGuide]=useState(false);
 
   useEffect(()=>{
-    // Detect iOS
-    const iOS=/iPad|iPhone|iPod/.test(navigator.userAgent)&&!window.MSStream;
-    const isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone;
+    // Tukio la `beforeinstallprompt` hutolewa MARA MOJA. Linakamatwa
+    // na `pwaSakinisha.js`, si hapa — vinginevyo banner na ukurasa
+    // wa "Pakua App" wangegombania tukio moja, na mmoja angekosa.
+    const iOS=niIOS();
     setIsIOS(iOS);
-    
-    // Don't show if already installed
-    if(isStandalone){
-      return;
-    }
-    
-    // Don't show if dismissed in last 7 days
+    if(inatumikaKamaApp())return;
+
+    // Isijitokeze tena ikiwa imefutwa ndani ya siku 7
     const dismissed=localStorage.getItem('pwa-install-dismissed');
     if(dismissed){
-      const days=(Date.now()-parseInt(dismissed))/(86400000);
+      const days=(Date.now()-parseInt(dismissed))/86400000;
       if(days<7)return;
     }
-    
-    // For iOS, show after 30 seconds
-    if(iOS){
-      const timer=setTimeout(()=>setShowBanner(true),30000);
-      return()=>clearTimeout(timer);
-    }
-    
-    // For Android/Desktop - listen for browser prompt
-    const handler=(e)=>{
-      e.preventDefault();
-      setDeferredPrompt(e);
-      // Show after 20 seconds of use
-      setTimeout(()=>setShowBanner(true),20000);
+
+    let timer=null;
+    const angalia=()=>{
+      if(inatumikaKamaApp()){setShowBanner(false);return;}
+      if(iOS||ombiLipo()){
+        if(!timer)timer=setTimeout(()=>setShowBanner(true),iOS?30000:20000);
+      }
     };
-    window.addEventListener('beforeinstallprompt',handler);
-    
-    // Listen for successful install
-    window.addEventListener('appinstalled',()=>{
-      setShowBanner(false);
-    });
-    
-    return()=>window.removeEventListener('beforeinstallprompt',handler);
+    angalia();
+    const acha=sikiliza(angalia);
+    return()=>{if(timer)clearTimeout(timer);acha();};
   },[]);
 
   const handleInstall=async()=>{
@@ -56,12 +43,8 @@ export function PWAInstallPrompt(){
       setShowIOSGuide(true);
       return;
     }
-    if(!deferredPrompt)return;
-    deferredPrompt.prompt();
-    const{outcome}=await deferredPrompt.userChoice;
-    if(outcome==='accepted'){
-      setShowBanner(false);
-    }
+    const jibu=await sakinisha();
+    if(jibu==='imekubaliwa')setShowBanner(false);
     setDeferredPrompt(null);
   };
 
