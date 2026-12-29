@@ -100,6 +100,29 @@ END $$;
 -- Kuharakisha utafutaji huo
 CREATE INDEX IF NOT EXISTS users_email_lower_idx ON public.users (lower(btrim(email)));
 
+-- MUHIMU: ONYESHA KAZI MPYA KWA PostgREST
+--
+-- Supabase hafikii database moja kwa moja — anapita kwa PostgREST,
+-- naye anashikilia orodha ya kazi zilizopo kwenye kumbukumbu yake.
+-- Kazi mpya haionekani mpaka orodha hiyo isomwe upya. Mara nyingi
+-- hufanyika yenyewe, lakini si mara zote.
+--
+-- Ikiwa haijaonekana, `dl_tafuta_kwa_email` inashindikana, mfumo
+-- unarudi kwenye utafutaji wa kawaida, nao unalinganisha email
+-- HASWA — kwa hiyo email yenye nafasi mwishoni au herufi kubwa
+-- haipatikani, na mtu anapelekwa kwenye email bila sababu yoyote
+-- kuonekana.
+NOTIFY pgrst, 'reload schema';
+
+-- Hakikisha seva bado ina ruhusa. Tuliondoa ruhusa za PUBLIC juu,
+-- nayo inajumuisha kila jukumu — hii ni bima.
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON public.otp_codes TO service_role';
+    EXECUTE 'GRANT SELECT ON public.users TO service_role';
+  END IF;
+END $$;
+
 -- ---------- 6. USAFI ----------
 -- Code za zamani hazina matumizi. Seva inafuta za zaidi ya saa 24
 -- kila inapotuma code mpya, lakini tunasafisha mara moja hapa pia.
@@ -144,6 +167,23 @@ kinga AS (
     'b' AS mpangilio
   FROM pg_class WHERE oid='public.otp_codes'::regclass
 ),
+nafasi AS (
+  -- Email zenye nafasi mwanzo au mwisho, au herufi kubwa.
+  -- Hizi hazipatikani kwa utafutaji wa kawaida — ndiyo maana
+  -- `dl_tafuta_kwa_email` ipo, na ndiyo maana `NOTIFY` juu ni muhimu.
+  SELECT
+    'email zinazohitaji kazi ya kutafuta' AS kipengele,
+    count(*) FILTER (WHERE email <> btrim(email))::text || ' zenye nafasi · '
+      || count(*) FILTER (WHERE btrim(email) <> lower(btrim(email)))::text || ' zenye herufi kubwa' AS maelezo,
+    CASE
+      WHEN count(*) FILTER (WHERE email <> btrim(email)
+                               OR btrim(email) <> lower(btrim(email)))=0
+        THEN 'SAWA — zote ni safi'
+      ELSE 'Hizi zinategemea dl_tafuta_kwa_email ifanye kazi'
+    END AS hali,
+    'ba' AS mpangilio
+  FROM public.users
+),
 simu AS (
   SELECT
     'watumiaji wenye namba ya simu' AS kipengele,
@@ -161,5 +201,6 @@ simu AS (
 )
 SELECT kipengele, maelezo, hali FROM safu
 UNION ALL SELECT kipengele, maelezo, hali FROM kinga
+UNION ALL SELECT kipengele, maelezo, hali FROM nafasi
 UNION ALL SELECT kipengele, maelezo, hali FROM simu
 ORDER BY 1;

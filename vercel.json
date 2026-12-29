@@ -11,7 +11,8 @@
   ],
   "functions": {
     "api/send-sms.js": {
-      "maxDuration": 30
+      "maxDuration": 30,
+      "includeFiles": "src/utils/**"
     },
     "api/send-email.js": {
       "maxDuration": 30
@@ -38,7 +39,8 @@
       "maxDuration": 60
     },
     "api/payments.js": {
-      "maxDuration": 300
+      "maxDuration": 300,
+      "includeFiles": "src/utils/**"
     }
   },
   "crons": [

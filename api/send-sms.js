@@ -5,7 +5,7 @@
 // ============================================================
 
 import { createClient } from '@supabase/supabase-js';
-import { otpFlow } from '../src/utils/otpFlow.js';
+import { otpFlow, otpKagua } from '../src/utils/otpFlow.js';
 
 const SB_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
 const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_KEY;
@@ -82,17 +82,37 @@ async function tumaKupitiaBeem(dest, message) {
     const raw = await r.text();
     let data = {}; try { data = JSON.parse(raw); } catch { data = { raw }; }
     if (r.ok && (data?.code === undefined || data.code === 100)) return { ok: true };
-    console.error('[OTP] Beem imekataa:', r.status, JSON.stringify(data).slice(0, 200));
-    return { ok: false, error: 'Imeshindwa kutuma SMS. Jaribu tena.' };
+    const maelezo = `HTTP ${r.status} ${JSON.stringify(data).slice(0, 150)}`;
+    console.error('[OTP] Beem imekataa:', maelezo);
+    return { ok: false, error: 'Imeshindwa kutuma SMS. Jaribu tena.', kosa: maelezo };
   } catch (e) {
-    console.error('[OTP] Beem:', e.name === 'AbortError' ? 'TIMEOUT' : e.message);
-    return { ok: false, error: 'Mtoa huduma wa SMS hajajibu. Jaribu tena.' };
+    const maelezo = e.name === 'AbortError' ? 'TIMEOUT baada ya sekunde 15' : (e.message || String(e));
+    console.error('[OTP] Beem:', maelezo);
+    return { ok: false, error: 'Mtoa huduma wa SMS hajajibu. Jaribu tena.', kosa: maelezo };
   } finally { clearTimeout(t); }
 }
 
 async function shughulikiaOtp(req, res, kitendo) {
+  // OTP INAHITAJI UFUNGUO WA SEVA, si wa kivinjari.
+  //
+  // `SB_KEY` juu inarudi kwenye `VITE_SUPABASE_KEY` (ufunguo wa
+  // `anon`) ufunguo wa seva usipokuwepo. Tangu tulipomfungia `anon`
+  // kila kitu tarehe 13 Desemba, ufunguo huo hauwezi kusoma `users`
+  // wala kuandika `otp_codes` — na kosa lake lilikuwa likifichwa
+  // kama "mtumiaji hana simu".
+  //
+  // Hapa tunakataa mapema na kusema wazi.
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    console.error('[OTP] SUPABASE_SERVICE_ROLE_KEY haipo kwenye deployment hii');
+    return res.status(500).json({
+      ok: false, njia: 'sms', sababu: 'ufunguo',
+      error: 'Mfumo haujawekwa vizuri: ufunguo wa seva haupo. Wasiliana na msimamizi.',
+    });
+  }
+
   const sb = smsDb();
-  if (!sb) return res.status(500).json({ ok: false, error: 'Mfumo haujawekwa vizuri.' });
+  if (!sb) return res.status(500).json({ ok: false, njia: 'sms', sababu: 'usanidi',
+    error: 'Mfumo haujawekwa vizuri.' });
 
   // Safisha code za zaidi ya saa 24. Hazina matumizi, na jedwali
   // lisikue bure. Hatusubiri — isizuie jibu la mtumiaji.
@@ -100,7 +120,7 @@ async function shughulikiaOtp(req, res, kitendo) {
     .lt('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
     .then(() => {}, () => {});
 
-  const { status, payload } = await otpFlow({
+  const { status, payload, siri } = await otpFlow({
     sb,
     tuma: tumaKupitiaBeem,
     kitendo,
@@ -112,6 +132,14 @@ async function shughulikiaOtp(req, res, kitendo) {
   if (payload?.email) {
     console.log('[OTP] nenosiri limebadilishwa:', payload.email);
     delete payload.email;   // Usirudishe kwa kivinjari
+  }
+  // Kila jibu lisilo la kawaida linaandikwa kwenye Vercel Logs,
+  // pamoja na sababu yake. Bila hii, tatizo linaonekana kama
+  // "imekwenda email" na hakuna anayejua kwa nini.
+  if (payload?.sababu || siri) {
+    // `siri` haipelekwi kwa kivinjari — ingefichua ni email zipi
+    // zimesajiliwa. Inaandikwa hapa tu, kwenye Vercel Logs.
+    console.log('[OTP]', kitendo, '->', status, payload?.sababu || '', siri || '', payload?.kosa || '');
   }
   return res.status(status).json(payload);
 }
@@ -128,6 +156,19 @@ export default async function handler(req, res) {
 
   // OTP ya kusahau nenosiri inapita njia yake yenyewe.
   const kitendo = (req.body || {}).action;
+  if (kitendo === 'otp_kagua') {
+    const matokeo = await otpKagua({
+      sb: smsDb(),
+      env: {
+        service: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
+        beemKey: !!process.env.BEEM_API_KEY,
+        beemSecret: !!process.env.BEEM_SECRET_KEY,
+      },
+    });
+    console.log('[OTP kagua]', JSON.stringify(matokeo));
+    return res.status(200).json({ ok: matokeo.every(m => m.sawa), toleo: 'otp-2', matokeo });
+  }
+
   if (kitendo === 'otp_tuma' || kitendo === 'otp_thibitisha' || kitendo === 'otp_weka_nenosiri') {
     try {
       return await shughulikiaOtp(req, res, kitendo);

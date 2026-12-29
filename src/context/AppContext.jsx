@@ -980,6 +980,11 @@ export function AppProvider({children}){
     // Jaribu SMS kwanza
     try{
       const j=await otpSeva('otp_tuma',{email});
+      // Andika jibu la seva kwenye Console kila mara. Bila hii,
+      // jibu la "njia: email" linaonekana sawa kabisa na mtumiaji
+      // asiye na simu — hakuna njia ya kujua kipi ni kipi.
+      console.log('[otp] seva:',j.status,JSON.stringify(
+        {ok:j.ok,njia:j.njia,sababu:j.sababu,kosa:j.kosa,error:j.error}));
       if(j.ok&&j.njia==='sms'){
         tiketiRef.current=null;
         return{ok:true,njia:'sms',simu:j.simu};

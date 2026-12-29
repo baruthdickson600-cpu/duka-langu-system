@@ -7,7 +7,7 @@
 // code au tiketi kutumika mara mbili, kwa hiyo lazima ijaribiwe.
 // ============================================================
 import {describe,it,expect,beforeEach} from 'vitest';
-import {otpFlow} from './otpFlow.js';
+import {otpFlow,otpKagua} from './otpFlow.js';
 import {alamaYaCode,MAJARIBIO_MAX} from './otpSms.js';
 
 const PILIPILI='siri-ya-jaribio';
@@ -131,7 +131,7 @@ describe('kutuma code',()=>{
 
   it('asiye na simu anarudishwa kwenye email',async()=>{
     const r=await piga('otp_tuma',{email:'hana@duka.com'});
-    expect(r.payload).toEqual({ok:true,njia:'email'});
+    expect(r.payload).toEqual({ok:true,njia:'email',sababu:'hana-simu'});
     expect(smsZilizotumwa).toHaveLength(0);
   });
 
@@ -139,6 +139,29 @@ describe('kutuma code',()=>{
     const geni=await piga('otp_tuma',{email:'sijui@popote.com'});
     const hana=await piga('otp_tuma',{email:'hana@duka.com'});
     expect(geni.payload).toEqual(hana.payload);
+    // Sababu kamili ipo, lakini NJE ya jibu linalokwenda kwa kivinjari
+    expect(geni.siri).toBe('hakuna-mtumiaji');
+    expect(hana.siri).toBe('simu-haikubaliki');
+    expect(JSON.stringify(geni.payload)).not.toContain('hakuna-mtumiaji');
+    expect(JSON.stringify(hana.payload)).not.toContain('simu-haikubaliki');
+  });
+
+  it('kosa la database linaonekana, halifichwi kama "hana simu"',async()=>{
+    // Hii ndiyo hitilafu iliyotupotezea muda: ruhusa ikikataliwa,
+    // jibu lilikuwa "njia: email" na hakuna aliyejua kwa nini.
+    const sb=tengenezaSb();
+    delete sb.rpc;
+    const kweli=sb.from;
+    sb.from=(t)=>t==='users'
+      ? {select:()=>({eq:()=>({limit:async()=>({data:null,error:{message:'permission denied for table users'}})})})}
+      : kweli(t);
+    const r=await otpFlow({sb,tuma:tumaMzuri,kitendo:'otp_tuma',
+      body:{email:'ana@duka.com'},sasa:SASA,pilipili:PILIPILI});
+    expect(r.status).toBe(500);
+    expect(r.payload.ok).toBe(false);
+    expect(r.payload.sababu).toBe('database');
+    expect(r.payload.kosa).toContain('permission denied');
+    expect(smsZilizotumwa).toHaveLength(0);
   });
 
   it('email inapatikana hata herufi kubwa zikitofautiana',async()=>{
@@ -315,5 +338,50 @@ describe('kuweka nenosiri',()=>{
 describe('kitendo kisichojulikana',()=>{
   it('kinakataliwa',async()=>{
     expect((await piga('otp_futa_kila_kitu',{email:'ana@duka.com'})).status).toBe(400);
+  });
+});
+
+describe('ukaguzi wa seva (otp_kagua)',()=>{
+  it('unaonyesha ufunguo wa seva ukikosekana',async()=>{
+    const r=await otpKagua({sb:tengenezaSb(),env:{service:false,beemKey:true,beemSecret:true}});
+    const u=r.find(x=>x.jina.includes('ufunguo wa seva'));
+    expect(u.sawa).toBe(false);
+    expect(u.maelezo).toContain('HAIPO');
+  });
+
+  it('unaonyesha Beem ikikosekana',async()=>{
+    const r=await otpKagua({sb:tengenezaSb(),env:{service:true,beemKey:true,beemSecret:false}});
+    const b=r.find(x=>x.jina.includes('Beem'));
+    expect(b.sawa).toBe(false);
+    expect(b.maelezo).toContain('BEEM_SECRET_KEY');
+  });
+
+  it('unaonyesha kazi ya kutafuta isipoonekana kwa PostgREST',async()=>{
+    const sb=tengenezaSb();
+    sb.rpc=async()=>({data:null,error:{message:'Could not find the function in the schema cache'}});
+    const r=await otpKagua({sb,env:{service:true,beemKey:true,beemSecret:true}});
+    const k=r.find(x=>x.jina.includes('dl_tafuta_kwa_email'));
+    expect(k.sawa).toBe(false);
+    expect(k.maelezo).toContain('otp-sms.sql');
+  });
+
+  it('unaonyesha jedwali lisiposomeka',async()=>{
+    const sb=tengenezaSb();
+    sb.from=()=>({select:()=>({limit:async()=>({data:null,error:{message:'permission denied'}})})});
+    const r=await otpKagua({sb,env:{service:true,beemKey:true,beemSecret:true}});
+    expect(r.find(x=>x.jina.includes('users')).sawa).toBe(false);
+    expect(r.find(x=>x.jina.includes('otp_codes')).sawa).toBe(false);
+  });
+
+  it('kila kitu kikiwa sawa, vyote vinapita',async()=>{
+    const r=await otpKagua({sb:tengenezaSb(),env:{service:true,beemKey:true,beemSecret:true}});
+    expect(r.every(x=>x.sawa)).toBe(true);
+  });
+
+  it('haitoi ufunguo wala taarifa za mtu',async()=>{
+    const r=await otpKagua({sb:tengenezaSb(),env:{service:true,beemKey:true,beemSecret:true}});
+    const t=JSON.stringify(r);
+    expect(t).not.toContain('@duka.com');
+    expect(t).not.toContain('0789');
   });
 });
