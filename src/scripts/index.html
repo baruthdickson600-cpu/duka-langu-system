@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0A6E47" />
+  <meta name="description" content="Duka Langu - Mfumo wa kisasa wa Point of Sale kwa wafanyabiashara wa Tanzania" />
+  
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Duka Langu" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152.png" />
+  
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="Duka Langu" />
+  
+  <meta name="msapplication-TileColor" content="#0A6E47" />
+  <meta name="msapplication-TileImage" content="/icons/icon-144.png" />
+  
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/logo.png" />
+  <link rel="preload" as="image" href="/logo-white.png" />
+  <link rel="preload" as="image" href="/logo.png" />
+  
+  <title>Duka Langu - Smart POS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  
+  <style>
+    body { margin: 0; background: #F8FAFC; -webkit-tap-highlight-color: transparent; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+    
+    /* ============================================
+       PREMIUM SPLASH — Using Real Logo
+       ============================================ */
+    #splash {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 40%, #0E8A45 0%, #0A6E47 50%, #0A6E47 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 99999;
+      overflow: hidden;
+    }
+    
+    /* Floating background orbs */
+    #splash::before, #splash::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.06);
+      animation: orbFloat 8s ease-in-out infinite;
+    }
+    #splash::before {
+      width: 400px; height: 400px;
+      top: -150px; left: -150px;
+    }
+    #splash::after {
+      width: 500px; height: 500px;
+      bottom: -200px; right: -200px;
+      animation-delay: 2s;
+    }
+    @keyframes orbFloat {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(30px, 30px); }
+    }
+    
+    .splash-content {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+    }
+    
+    /* Logo wrapper */
+    .logo-ring {
+      position: relative;
+      width: 360px;
+      height: 170px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: breathe 4s ease-in-out infinite;
+    }
+    @keyframes breathe {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+    
+    /* Logo container — no card, logo directly on green */
+    .logo-card {
+      position: relative;
+      width: 340px;
+      height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: cardPop 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      opacity: 0;
+      transform: scale(0.3);
+    }
+    @keyframes cardPop {
+      to { opacity: 1; transform: scale(1); }
+    }
+    
+    /* White logo image — shadow follows logo shape, not container */
+    .logo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      position: relative;
+      z-index: 2;
+      opacity: 0;
+      transform: scale(0.5);
+      animation: logoReveal 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 0.6s forwards;
+      filter: drop-shadow(0 8px 20px rgba(0,0,0,0.35));
+    }
+    @keyframes logoReveal {
+      0% { opacity: 0; transform: scale(0.5); }
+      60% { opacity: 1; transform: scale(1.08); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    
+    /* Soft glow burst behind logo */
+    .logo-burst {
+      position: absolute;
+      inset: -60px;
+      border-radius: 50%;
+      background: radial-gradient(circle at center, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 70%);
+      opacity: 0;
+      animation: burst 1.2s ease-out 0.5s forwards;
+      z-index: 1;
+      pointer-events: none;
+    }
+    @keyframes burst {
+      0% { opacity: 0; transform: scale(0.5); }
+      50% { opacity: 1; transform: scale(1.2); }
+      100% { opacity: 0.6; transform: scale(1); }
+    }
+    
+    /* Tagline */
+    .tagline {
+      color: white;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 5px;
+      margin: 0;
+      text-transform: uppercase;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.25);
+      opacity: 0;
+      animation: taglineFade 0.9s ease-out 1.8s forwards;
+    }
+    @keyframes taglineFade {
+      from { opacity: 0; letter-spacing: 10px; transform: translateY(15px); }
+      to { opacity: 1; letter-spacing: 5px; transform: translateY(0); }
+    }
+    
+    .subtitle {
+      color: rgba(255,255,255,0.8);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 1px;
+      margin: 6px 0 0;
+      opacity: 0;
+      animation: subFade 0.7s ease-out 2.1s forwards;
+    }
+    @keyframes subFade {
+      to { opacity: 1; }
+    }
+    
+    /* Loading dots */
+    .loading-dots {
+      display: flex;
+      gap: 6px;
+      margin-top: 14px;
+      opacity: 0;
+      animation: dotsIn 0.5s ease-out 2.4s forwards;
+    }
+    @keyframes dotsIn {
+      to { opacity: 1; }
+    }
+    .loading-dots span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.9);
+      animation: dotPulse 1.4s ease-in-out infinite;
+    }
+    .loading-dots span:nth-child(1) { animation-delay: 0s; }
+    .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes dotPulse {
+      0%, 60%, 100% { transform: scale(1); opacity: 0.5; }
+      30% { transform: scale(1.3); opacity: 1; }
+    }
+    
+    /* Bottom copyright */
+    .company-tag {
+      position: absolute;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(255,255,255,0.6);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      opacity: 0;
+      animation: bottomFade 0.8s ease-out 2.6s forwards;
+      white-space: nowrap;
+    }
+    @keyframes bottomFade {
+      to { opacity: 1; }
+    }
+    
+    /* Final flash before hide */
+    .splash-flash {
+      position: absolute;
+      inset: 0;
+      background: white;
+      opacity: 0;
+      pointer-events: none;
+      animation: flashOut 0.6s ease-out 3.1s forwards;
+    }
+    @keyframes flashOut {
+      0% { opacity: 0; }
+      40% { opacity: 0.5; }
+      100% { opacity: 0; }
+    }
+    
+    /* ============================================================
+       MAPAMBO YA SIKUKUU — kamba ya taa
+
+       Logo yenyewe HAIGUSWI. Haya ni tabaka la juu linalotokea
+       Desemba pekee, na linajizima lenyewe Januari.
+
+       Balbu ni div, si SVG. SVG yenye preserveAspectRatio="none"
+       inanyoosha duara likawa bapa kwenye skrini pana — kamba
+       inahitaji kunyooka, balbu hazihitaji.
+
+       Hazionekani kabisa mpaka <body> ipewe .sikukuu.
+       ============================================================ */
+
+    /* ============================================================
+       KOFIA YA KRISMASI
+       Inakaa kwenye kona ya juu-kushoto ya logo. Vipimo ni vya
+       asilimia, kwa hiyo inapanda na ukubwa wa logo popote
+       ilipowekwa — splash, kando, au mahali pengine.
+       Inaonekana tu <body> ikiwa na .sikukuu, kama taa. Swichi ni
+       ileile ya Mipangilio: Kwa tarehe / Washa daima / Zima.
+       ============================================================ */
+    .kofia { display: none; }
+    body.sikukuu .kofia {
+      display: block;
+      position: absolute;
+      top: -42%;
+      left: -24%;
+      width: 78%;
+      height: 70%;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 58'%3E%3Cpath d='M7 44C11 24 26 7 45 3c5 10 2 28-3 41z' fill='%23C2412D'/%3E%3Cpath d='M7 44C11 24 26 7 45 3c1 2 1.6 4.6 1.9 7.5C32 16 18 29 12 45z' fill='%23D9573F' opacity='.85'/%3E%3Crect x='2' y='41' width='46' height='13' rx='6.5' fill='%23ffffff'/%3E%3Crect x='2' y='41' width='46' height='5' rx='2.5' fill='%23F1F5F3'/%3E%3Ccircle cx='48' cy='7' r='7' fill='%23ffffff'/%3E%3C/svg%3E") no-repeat center/contain;
+      transform: rotate(-12deg);
+      transform-origin: bottom right;
+      pointer-events: none;
+      z-index: 3;
+    }
+    /* Mzazi lazima awe relative ili kofia ikae kwenye kona yake */
+    .kofia-mzazi { position: relative; display: inline-block; }
+
+    /* Logo ya splash ni pana (340x150) na picha imekaa katikati
+       kwa object-fit. Asilimia hazifai hapo, kwa hiyo kofia ya
+       splash ina vipimo vyake. */
+    body.sikukuu .kofia-splash {
+      width: 70px; height: 64px;
+      top: -28px; left: -4px;
+    }
+
+    .kamba-taa { display: none; }
+    body.sikukuu .kamba-taa { display: block; }
+
+    .kamba-taa .waya {
+      position: absolute; top: 0; left: -6%;
+      width: 112%; height: 120px; z-index: 4; pointer-events: none;
+    }
+    .kamba-taa .balbu {
+      position: absolute; width: 13px; height: 13px; border-radius: 50%;
+      z-index: 5; pointer-events: none;
+      box-shadow: 0 0 10px 2px currentColor;
+      animation: taaWaka 2.6s ease-in-out infinite;
+    }
+    .kamba-taa .balbu::before {
+      content: ''; position: absolute; left: 50%; top: -5px;
+      width: 2px; height: 5px; margin-left: -1px;
+      background: rgba(255,255,255,0.5);
+    }
+    @keyframes taaWaka {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.28; }
+    }
+    /* Anayechukia mwendo asisumbuliwe */
+    @media (prefers-reduced-motion: reduce) {
+      .kamba-taa .balbu { animation: none; opacity: 0.95; }
+    }
+
+    /* Kwenye simu taa tisa zinasongamana. Tunaficha za katikati
+       ili zilizobaki zipumue, na kuingiza kamba ndani kidogo
+       ili balbu ya mwisho isikatwe na ukingo. */
+    @media (max-width: 600px) {
+      .kamba-taa .waya { left: 0; width: 100%; }
+      .kamba-taa .balbu:nth-child(3),
+      .kamba-taa .balbu:nth-child(5),
+      .kamba-taa .balbu:nth-child(7),
+      .kamba-taa .balbu:nth-child(9) { display: none; }
+      .kamba-taa .balbu:nth-child(10) { left: 88% !important; }
+      .kamba-taa .balbu:nth-child(2)  { left: 8%  !important; }
+    }
+
+    /* Hide splash */
+    #splash.hide {
+      opacity: 0;
+      transform: scale(1.15);
+      transition: opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1), transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- ============================================
+       PREMIUM SPLASH WITH REAL LOGO
+       ============================================ -->
+  <div id="splash">
+    <!-- Mapambo ya sikukuu — yanaonekana Desemba pekee -->
+    <div class="kamba-taa" aria-hidden="true">
+      <svg class="waya" viewBox="0 0 400 120" preserveAspectRatio="none">
+        <path d="M0 14 Q 100 72 200 40 T 400 18" stroke="rgba(255,255,255,.45)"
+              stroke-width="1.6" fill="none" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div class="balbu" style="left:5%;top:28px;background:#F2B705;color:#F2B705;animation-delay:0s"></div>
+      <div class="balbu" style="left:16%;top:46px;background:#C2412D;color:#C2412D;animation-delay:.35s"></div>
+      <div class="balbu" style="left:27%;top:60px;background:#FFF3C4;color:#FFF3C4;animation-delay:.7s"></div>
+      <div class="balbu" style="left:38%;top:66px;background:#F2B705;color:#F2B705;animation-delay:1.05s"></div>
+      <div class="balbu" style="left:49%;top:62px;background:#C2412D;color:#C2412D;animation-delay:1.4s"></div>
+      <div class="balbu" style="left:60%;top:52px;background:#FFF3C4;color:#FFF3C4;animation-delay:1.75s"></div>
+      <div class="balbu" style="left:71%;top:40px;background:#F2B705;color:#F2B705;animation-delay:2.1s"></div>
+      <div class="balbu" style="left:82%;top:30px;background:#C2412D;color:#C2412D;animation-delay:2.45s"></div>
+      <div class="balbu" style="left:93%;top:22px;background:#FFF3C4;color:#FFF3C4;animation-delay:2.8s"></div>
+    </div>
+
+    <div class="splash-content">
+      <div class="logo-ring">
+        <div class="logo-card">
+          <div class="logo-burst"></div>
+          <span class="kofia kofia-splash"></span>
+          <img src="/logo-white.png" alt="Duka Langu" class="logo-img" 
+               onerror="this.src='/logo.png'" />
+        </div>
+      </div>
+      
+      <div style="text-align: center;">
+        <p class="tagline">Smart POS Tanzania</p>
+        <p class="subtitle">Endesha Biashara Yako Kidijitali</p>
+      </div>
+      
+      <div class="loading-dots">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+    </div>
+    
+    <div class="company-tag">© 2026 DUKA LANGU TANZANIA</div>
+    <div class="splash-flash"></div>
+  </div>
+  
+  <div id="root"></div>
+
+  <script>
+    // ============================================================
+    // MSIMU WA SIKUKUU
+    //
+    // Inaamuliwa HAPA, kabla React haijaanza, kwa sababu splash
+    // inaonekana kabla ya mtandao kujibu. Kusubiri database
+    // kungefanya taa zijitokeze ghafla baada ya sekunde moja.
+    //
+    // Mpangilio wa msimamizi (sikukuu_mapambo) unahifadhiwa
+    // kwenye localStorage na React. Hapa tunausoma tu.
+    //   'on'  = washa daima
+    //   'off' = zima daima
+    //   (tupu) = kwa tarehe: Desemba 1 hadi Januari 2
+    //
+    // Tarehe ni ya SAA ZA TANZANIA, si za kompyuta. Mtu akiwa
+    // safarini Desemba 31, taa zisizime siku moja kabla.
+    // ============================================================
+    (function () {
+      try {
+        var chaguo = '';
+        try { chaguo = localStorage.getItem('sikukuu_mapambo') || ''; } catch (e) {}
+        var washa;
+        if (chaguo === 'on') washa = true;
+        else if (chaguo === 'off') washa = false;
+        else {
+          var eat = new Date(Date.now() + 3 * 3600000);
+          var mwezi = eat.getUTCMonth();            // 0 = Januari
+          var siku = eat.getUTCDate();
+          washa = (mwezi === 11) || (mwezi === 0 && siku <= 2);
+        }
+        if (washa) document.body.classList.add('sikukuu');
+      } catch (e) { /* mapambo yasivunje mfumo kamwe */ }
+    })();
+  </script>
+
+  <script type="module" src="/src/main.jsx"></script>
+  
+  <script>
+    // ============================================
+    // WELCOME CHIME — "Mlango wa Duka Unafunguka"
+    // C Major Arpeggio + Whoosh + Final Ding
+    // ============================================
+    function playWelcomeSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        
+        const ctx = new AudioCtx();
+        if (ctx.state === 'suspended') ctx.resume();
+        
+        const now = ctx.currentTime;
+        
+        // ===== Door-opening WHOOSH =====
+        const whoosh = ctx.createOscillator();
+        const whooshGain = ctx.createGain();
+        whoosh.type = 'sawtooth';
+        whoosh.frequency.setValueAtTime(80, now);
+        whoosh.frequency.exponentialRampToValueAtTime(40, now + 0.5);
+        whooshGain.gain.setValueAtTime(0, now);
+        whooshGain.gain.linearRampToValueAtTime(0.08, now + 0.1);
+        whooshGain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+        whoosh.connect(whooshGain).connect(ctx.destination);
+        whoosh.start(now);
+        whoosh.stop(now + 0.5);
+        
+        // ===== C MAJOR ARPEGGIO (Welcome chime) =====
+        const notes = [
+          { freq: 523.25, time: 0.2, dur: 0.4 },   // C5
+          { freq: 659.25, time: 0.35, dur: 0.4 },  // E5
+          { freq: 783.99, time: 0.5, dur: 0.4 },   // G5
+          { freq: 1046.50, time: 0.65, dur: 0.8 }, // C6
+        ];
+        
+        notes.forEach(note => {
+          // Main bell tone
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(note.freq, now + note.time);
+          gain.gain.setValueAtTime(0, now + note.time);
+          gain.gain.linearRampToValueAtTime(0.15, now + note.time + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + note.time + note.dur);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(now + note.time);
+          osc.stop(now + note.time + note.dur);
+          
+          // Harmonic (octave) for warmth
+          const osc2 = ctx.createOscillator();
+          const gain2 = ctx.createGain();
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(note.freq * 2, now + note.time);
+          gain2.gain.setValueAtTime(0, now + note.time);
+          gain2.gain.linearRampToValueAtTime(0.04, now + note.time + 0.02);
+          gain2.gain.exponentialRampToValueAtTime(0.001, now + note.time + note.dur);
+          osc2.connect(gain2).connect(ctx.destination);
+          osc2.start(now + note.time);
+          osc2.stop(now + note.time + note.dur);
+        });
+        
+        // ===== Final SUCCESS DING =====
+        const ding = ctx.createOscillator();
+        const dingGain = ctx.createGain();
+        ding.type = 'sine';
+        ding.frequency.setValueAtTime(1567.98, now + 1.6);
+        dingGain.gain.setValueAtTime(0, now + 1.6);
+        dingGain.gain.linearRampToValueAtTime(0.1, now + 1.62);
+        dingGain.gain.exponentialRampToValueAtTime(0.001, now + 2.4);
+        ding.connect(dingGain).connect(ctx.destination);
+        ding.start(now + 1.6);
+        ding.stop(now + 2.4);
+        
+      } catch (e) {
+        console.warn('Sound failed:', e.message);
+      }
+    }
+    
+    let soundPlayed = false;
+    function tryPlaySound() {
+      if (soundPlayed) return;
+      soundPlayed = true;
+      playWelcomeSound();
+    }
+    
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(tryPlaySound, 100);
+    });
+    
+    ['touchstart', 'click', 'keydown'].forEach(event => {
+      document.addEventListener(event, tryPlaySound, { once: true, passive: true });
+    });
+    
+    // Hide splash after 3.2s
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        const splash = document.getElementById('splash');
+        if (splash) {
+          splash.classList.add('hide');
+          setTimeout(() => splash.remove(), 700);
+        }
+      }, 3200);
+    });
+    
+    // ============================================
+    // SERVICE WORKER
+    // ============================================
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then((reg) => {
+            console.log('✅ SW registered');
+            setInterval(() => reg.update(), 60 * 60 * 1000);
+            
+            reg.addEventListener('updatefound', () => {
+              const newSW = reg.installing;
+              if (newSW) {
+                newSW.addEventListener('statechange', () => {
+                  if (newSW.state === 'installed' && navigator.serviceWorker.controller) {
+                    if (confirm('🆕 Toleo jipya la mfumo limepatikana! Fungua tena ili kupata?')) {
+                      newSW.postMessage({ type: 'SKIP_WAITING' });
+                      window.location.reload();
+                    }
+                  }
+                });
+              }
+            });
+          })
+          .catch((err) => console.warn('SW registration failed:', err));
+        
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!refreshing) { refreshing = true; window.location.reload(); }
+        });
+      });
+    }
+    
+    window.addEventListener('online', () => window.dispatchEvent(new CustomEvent('app-online')));
+    window.addEventListener('offline', () => window.dispatchEvent(new CustomEvent('app-offline')));
+    
+    let lastTouchEnd = 0;
+    document.addEventListener('touchend', (e) => {
+      const now = Date.now();
+      if (now - lastTouchEnd <= 300) e.preventDefault();
+      lastTouchEnd = now;
+    }, false);
+  </script>
+</body>
+</html>

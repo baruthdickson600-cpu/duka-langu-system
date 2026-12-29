@@ -1,0 +1,165 @@
+import React,{useState,useEffect,useMemo,useRef,useCallback} from 'react';
+import {useApp} from '../context/AppContext';
+import {MICHORO,orodhaYa,ifuatayo,MUDA_WA_KUBADILI,MAELEZO_BILA_KITUFE} from '../utils/matangazo';
+import {TiketiFomu} from './Tiketi';
+
+// ============================================================
+// BANANA LA MATANGAZO
+//
+// Linakaa juu ya dashibodi na linajibadilisha lenyewe kila sekunde 5.
+// Mpangilio wa matangazo uko src/utils/matangazo.js (una majaribio);
+// hapa ni muonekano na mzunguko pekee.
+//
+// KUSIMAMA: kwenye kompyuta linasimama kipanya kikiwa juu yake. Kwenye
+// simu HALISIMAMI kabisa. Mwanzoni nilikuwa nimeweka onTouchStart
+// isimamishe — lakini kwenye simu hakuna onMouseLeave wa kuliamsha,
+// kwa hiyo mtu akiteleza kidole juu ya banana akishuka chini ya
+// dashibodi, banana lilisimama milele. Ndiyo sababu kadi
+// hazikuwa zinabadilika.
+//
+// Mtu akiteleza mwenyewe au akibofya nukta, saa inaanza upya kutoka
+// pale alipofikia — hatumpigani naye.
+// ============================================================
+
+// Ombi la kuwashiwa uwakala. Huduma hii inawashwa na ofisi
+// (businesses.wakala_enabled), si na mwenye duka mwenyewe — kwa hiyo
+// kitufe kinafungua ombi lililojazwa, si swichi isiyokuwepo.
+const OMBI_LA_WAKALA={
+  kitengo:'ombi',
+  kichwa:'Naomba kuwashiwa huduma ya uwakala',
+  ujumbe:'Nina kibanda cha uwakala na ningependa kukisimamia ndani ya DukaLangu: float ya kila laini, taslimu, kamisheni na kufunga siku.\n\nTafadhali niwashie huduma hii kwenye akaunti yangu na mniambie gharama yake.',
+};
+
+const Kadi=({t,onBonyeza})=>(
+  <div
+    role="group"
+    aria-label={t.kuu}
+    style={{
+      flex:'0 0 100%',width:'100%',minWidth:0,maxWidth:'100%',
+      scrollSnapAlign:'center',paddingRight:10,boxSizing:'border-box',
+    }}>
+    <div style={{
+      borderRadius:16,padding:'13px 14px',
+      background:`linear-gradient(118deg,${t.a},${t.b})`,
+      display:'flex',alignItems:'center',gap:11,minHeight:104,minWidth:0,
+    }}>
+      <div style={{flex:1,minWidth:0}}>
+        {t.mpya&&<span style={{
+          display:'inline-block',background:'#fff',color:'#06502F',
+          fontSize:8.5,fontWeight:900,letterSpacing:.6,
+          padding:'2px 7px',borderRadius:20,marginBottom:5,
+        }}>MPYA</span>}
+        <div style={{fontSize:15,fontWeight:800,color:'#fff',lineHeight:1.2}}>{t.kuu}</div>
+        <div style={{fontSize:11,color:'#ffffffd9',lineHeight:1.35,marginTop:3}}>{t.ndogo}</div>
+
+        {t.naKitufe
+          ?<button
+            onClick={()=>onBonyeza(t)}
+            style={{
+              marginTop:8,background:'#F2B705',color:'#17231D',border:'none',
+              borderRadius:20,padding:'6px 14px',fontSize:11.5,fontWeight:800,
+              cursor:'pointer',fontFamily:'inherit',maxWidth:'100%',
+            }}>{t.kitufe}</button>
+          :<div style={{
+              marginTop:8,fontSize:10,fontWeight:700,color:'#ffffffb0',
+              letterSpacing:.2,
+            }}>{MAELEZO_BILA_KITUFE}</div>}
+      </div>
+
+      <svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"
+        style={{flex:'0 0 auto'}}
+        dangerouslySetInnerHTML={{__html:MICHORO[t.m]||''}}/>
+    </div>
+  </div>
+);
+
+export default function Matangazo({onNav}){
+  const{user}=useApp();
+  const[idx,setIdx]=useState(0);
+  const[simama,setSimama]=useState(false);
+  const[ombi,setOmbi]=useState(false);
+  const njia=useRef(null);
+  const naSogeza=useRef(false);     // tunasogeza wenyewe sasa hivi?
+  const kengele=useRef(null);
+
+  const orodha=useMemo(()=>orodhaYa(user?.role),[user?.role]);
+  const n=orodha.length;
+
+  // Sogeza hadi kadi fulani. Tunaweka alama ili onScroll isipoteze
+  // nafasi wakati uhuishaji wa smooth bado unaendelea.
+  const sogeza=useCallback(i=>{
+    const el=njia.current; if(!el||!el.clientWidth)return;
+    naSogeza.current=true;
+    clearTimeout(kengele.current);
+    kengele.current=setTimeout(()=>{naSogeza.current=false},700);
+    el.scrollTo({left:i*el.clientWidth,behavior:'smooth'});
+  },[]);
+
+  useEffect(()=>()=>clearTimeout(kengele.current),[]);
+
+  const taratibu=typeof window!=='undefined'
+    &&!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+
+  useEffect(()=>{
+    if(taratibu||simama||n<2)return;
+    const t=setTimeout(()=>{const j=ifuatayo(idx,n);setIdx(j);sogeza(j)},MUDA_WA_KUBADILI);
+    return()=>clearTimeout(t);
+  },[idx,n,simama,taratibu,sogeza]);
+
+  // Skrini ikibadilika (kugeuza simu), kadi ikae pale pale
+  useEffect(()=>{
+    const f=()=>sogeza(idx);
+    window.addEventListener('resize',f);
+    return()=>window.removeEventListener('resize',f);
+  },[idx,sogeza]);
+
+  // Mtu akiteleza kwa kidole, nukta ifuate
+  const onScroll=()=>{
+    if(naSogeza.current)return;
+    const el=njia.current; if(!el||!el.clientWidth)return;
+    const i=Math.round(el.scrollLeft/el.clientWidth);
+    if(i!==idx&&i>=0&&i<n)setIdx(i);
+  };
+
+  const bonyeza=t=>{
+    if(t.kitendo==='omba_wakala'){setSimama(true);return setOmbi(true)}
+    if(t.nenda)onNav?.(t.nenda);
+  };
+
+  if(n===0)return null;
+
+  return <div
+    style={{marginBottom:12,minWidth:0,maxWidth:'100%'}}
+    onMouseEnter={()=>setSimama(true)}
+    onMouseLeave={()=>setSimama(false)}>
+
+    <div ref={njia} onScroll={onScroll} className="banana-matangazo" style={{
+      display:'flex',overflowX:'auto',overflowY:'hidden',
+      scrollSnapType:'x mandatory',WebkitOverflowScrolling:'touch',
+      scrollbarWidth:'none',msOverflowStyle:'none',minWidth:0,
+    }}>
+      {orodha.map(t=><Kadi key={t.id} t={t} onBonyeza={bonyeza}/>)}
+    </div>
+
+    {n>1&&<div style={{
+      display:'flex',justifyContent:'center',gap:4,marginTop:7,
+      flexWrap:'wrap',maxWidth:'100%',paddingRight:10,
+    }}>
+      {orodha.map((t,i)=><button
+        key={t.id}
+        onClick={()=>{setIdx(i);sogeza(i)}}
+        aria-label={`Tangazo ${i+1} kati ya ${n}: ${t.kuu}`}
+        aria-current={i===idx}
+        style={{
+          width:i===idx?16:6,height:6,borderRadius:3,border:'none',padding:0,
+          background:i===idx?'#0A6E47':'#C9D6CE',cursor:'pointer',
+          transition:'width .25s',flex:'0 0 auto',
+        }}/>)}
+    </div>}
+
+    <TiketiFomu
+      open={ombi} awali={OMBI_LA_WAKALA}
+      onClose={()=>{setOmbi(false);setSimama(false)}}
+      onTuma={()=>{setOmbi(false);setSimama(false)}}/>
+  </div>;
+}

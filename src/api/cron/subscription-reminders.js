@@ -213,9 +213,29 @@ export default async function handler(req, res) {
   const baseUrl = `https://${req.headers.host}`;
   const today = new Date().toISOString().slice(0, 10);
 
-  const results = { sent: 0, skipped: 0, failed: 0, disabled: 0, details: [] };
+  const results = { sent: 0, skipped: 0, failed: 0, disabled: 0, details: [], malipo: null };
 
   try {
+    // ---- KABLA YA KUKUMBUSHA: HAKIKISHA HAJALIPA TAYARI ----
+    //
+    // Malipo yanaweza kukwama yakiwa 'pending': mteja anaweka PIN,
+    // anafunga app, na webhook ikikosa kufika hakuna anayejua. Pesa
+    // imechukuliwa, mfumo umefungwa.
+    //
+    // Tunapitia yaliyokwama kwanza. Hii inafanya mambo mawili kwa
+    // wakati mmoja: inafungua mifumo iliyolipiwa, na inazuia ujumbe
+    // wa "lipa sasa" kwenda kwa mtu ambaye tayari amelipa — ujumbe
+    // ambao unamkasirisha na kumfanya apoteze imani na mfumo.
+    try {
+      const siri = process.env.CRON_SECRET;
+      if (siri) {
+        const rk = await fetch(`${baseUrl}/api/payments?action=malipo_kagua`, {
+          headers: { Authorization: `Bearer ${siri}` },
+        });
+        results.malipo = await rk.json().catch(() => null);
+      }
+    } catch (_) { /* ukaguzi ukishindikana, ukumbusho uendelee */ }
+
     // Soma settings - heshimu ON/OFF toggles kutoka SMS Center
     const cfg = {};
     try {
