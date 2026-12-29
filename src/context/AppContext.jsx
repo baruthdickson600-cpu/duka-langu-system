@@ -1994,25 +1994,34 @@ export function AppProvider({children}){
   // ===== LIVE CHAT (Need help, ask me) =====
   const[chatMessages,setChatMessages]=useState([]);
   const[loadingChat,setLoadingChat]=useState(false);
+  const[simuKumbukumbu,setSimuKumbukumbu]=useState([]);
+
+  // Soga ina pande MBILI: mteja na DukaLangu.
+  // Awali upande wa DukaLangu ulikuwa `admin` pekee. Wakala
+  // akijibu, ujumbe wake ulihesabiwa kama wa mteja — ukaenda
+  // kwa admin badala ya kwa mteja, na hesabu ya ambavyo
+  // havijasomwa ikaharibika.
+  const NI_WA_DUKALANGU=['admin','marketing','accountant','supervisor','agent'];
+  const niWafanyakazi=NI_WA_DUKALANGU.includes(user?.role);
   
   // Load chat messages for a business (or all if admin)
   const loadChatMessages=useCallback(async(forBusinessId=null)=>{
     setLoadingChat(true);
     try{
       let q=supabase.from('chat_messages').select('*').order('created_at',{ascending:true});
-      const targetBizId=forBusinessId||(user?.role==='admin'?null:bizId);
+      const targetBizId=forBusinessId||(niWafanyakazi?null:bizId);
       if(targetBizId)q=q.eq('business_id',targetBizId);
       const{data,error}=await q.limit(500);
       if(!error)setChatMessages(data||[]);
     }catch(e){console.warn('Load chat:',e)}
     setLoadingChat(false);
-  },[user?.role,bizId]);
+  },[user?.role,bizId,niWafanyakazi]);
   
   // Send a chat message
   const sendChatMessage=useCallback(async(message,targetBusinessId=null)=>{
     if(!message?.trim())return null;
     const bid=targetBusinessId||bizId;
-    const isAdmin=user?.role==='admin';
+    const isAdmin=niWafanyakazi;
     const msg={
       business_id:bid,
       sender_id:user?.id,
@@ -2033,8 +2042,8 @@ export function AppProvider({children}){
         target_type:'business',
         target_id:bid,
         type:'info',
-        title:'💬 Ujumbe Mpya kutoka Admin',
-        message:`${user?.name||'Admin'}: ${message.slice(0,80)}`,
+        title:'💬 Ujumbe Mpya kutoka DukaLangu',
+        message:`${user?.name||'DukaLangu'}: ${message.slice(0,80)}`,
       });
     }else{
       // Customer sent to admin
@@ -2046,19 +2055,49 @@ export function AppProvider({children}){
       });
     }
     return final;
-  },[bizId,user,businesses,biz]);
+  },[bizId,user,businesses,biz,niWafanyakazi]);
   
+  // ---------- KUMBUKUMBU YA SIMU ----------
+  // Wakala akipiga simu, tunaweka alama kwenye muda ule ule wa
+  // mazungumzo. Si kwa ajili ya ufuatiliaji wa mtu — ni ili
+  // mteja akirudi, anayemhudumia ajue tayari walizungumza.
+  const pakuaSimu=useCallback(async(businessId)=>{
+    if(!businessId){setSimuKumbukumbu([]);return;}
+    try{
+      const{data}=await supabase.from('simu_kumbukumbu')
+        .select('*').eq('business_id',businessId)
+        .order('created_at',{ascending:true}).limit(200);
+      setSimuKumbukumbu(data||[]);
+    }catch(e){console.warn('[simu]',e?.message||e);setSimuKumbukumbu([]);}
+  },[]);
+
+  const kumbukaSimu=useCallback(async(businessId,phone,note=null)=>{
+    if(!businessId)return null;
+    const safu={
+      business_id:businessId,
+      user_id:user?.id||null,
+      user_name:user?.name||user?.email||null,
+      user_role:user?.role||null,
+      phone:phone||null,
+      note:note||null,
+      created_at:nowISO(),
+    };
+    const saved=await safeInsert('simu_kumbukumbu',safu);
+    const final=saved||{...safu,id:genId()};
+    setSimuKumbukumbu(prev=>[...prev,final]);
+    return final;
+  },[user]);
+
   // Mark messages as read
   const markChatRead=useCallback(async(forBusinessId=null)=>{
     const bid=forBusinessId||bizId;
     if(!bid)return;
-    const isAdmin=user?.role==='admin';
-    const field=isAdmin?'read_by_admin':'read_by_customer';
+    const field=niWafanyakazi?'read_by_admin':'read_by_customer';
     try{
       await supabase.from('chat_messages').update({[field]:true}).eq('business_id',bid).eq(field,false);
       setChatMessages(prev=>prev.map(m=>m.business_id===bid?{...m,[field]:true}:m));
     }catch(e){console.warn('Mark read:',e)}
-  },[user?.role,bizId]);
+  },[user?.role,bizId,niWafanyakazi]);
   
   // Realtime subscribe to chat
   useEffect(()=>{
@@ -2070,7 +2109,7 @@ export function AppProvider({children}){
         (payload)=>{
           const newMsg=payload.new;
           // Only add if relevant to this user
-          if(user?.role==='admin'||newMsg.business_id===bizId){
+          if(niWafanyakazi||newMsg.business_id===bizId){
             setChatMessages(prev=>{
               if(prev.find(m=>m.id===newMsg.id))return prev;
               return [...prev,newMsg];
@@ -3601,6 +3640,7 @@ export function AppProvider({children}){
     isExpired,daysLeft,loadData,lowStockProducts,
     autoReorderList:_visibleReorder,lowMarginProducts:_visibleLowMargin,
     promoPending,verifyPromoLogin,cancelPromoLogin,pendingSyncCount,triggerSync,
+    simuKumbukumbu,pakuaSimu,kumbukaSimu,
     failedSyncCount,getFailedSales,getStuckSales,stockIssueCount,clearStockIssues:()=>setStockIssueCount(0),
     returnableUnits:sale=>returnableUnits(sale,returns),
     fullyReturned:sale=>fullyReturned(sale,returns),

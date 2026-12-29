@@ -28,6 +28,7 @@ import WasifuPage from './pages/shared/WasifuPage';
 import MadeniYanguPage from './pages/shared/MadeniYanguPage';
 import {MarketingDash,MktAgentsPage,PipelinePage,MktReportsPage,MktBroadcastPage,CampaignPage,FollowupPage,TestimonialsPage,MessagingPage,EmailCampaignPage,DemoPage} from './pages/marketing/MarketingPages';
 import {AgentDashboard,AgentRegisterPage,AgentCustomersPage,AgentTiersPage,SupervisorVisitsPage,AgentToolsPage} from './pages/supervisor/AgentPages';
+import MazungumzoPage from './pages/supervisor/MazungumzoPage';
 import {AccountantDashboard,AccBudgetPage,AccPayrollPage,AccDebtsPage,AccAuditPage,AccPaymentsPage,AccExpensesPage,AccRevenuePage,AccCustomersPage,AccReportsPage,AccPayoutPage} from './pages/accountant/AccountantPages';
 import MishaharaPage from './pages/accountant/MishaharaPage';
 import FedhaPage from './pages/accountant/FedhaPage';
@@ -166,6 +167,8 @@ const MENUS={
     {id:'dashboard',icon:IC.home,label:'Dashboard'},
     {id:'register',icon:IC.plus,label:'Sajili Mteja'},
     {id:'mycustomers',icon:IC.store,label:'Wateja Wangu'},
+    {id:'mazungumzo',icon:IC.chat||IC.bell,label:'💬 Mazungumzo'},
+    {id:'tickets',icon:IC.file,label:'🎫 Tiketi'},
     {id:'visits',icon:IC.file,label:'📋 Ufuatiliaji'},
     {id:'tools',icon:IC.file,label:'🧰 Zana & Ripoti'},
     {id:'tiers',icon:IC.chart,label:'Madaraja'},
@@ -420,6 +423,7 @@ export default function App(){
     if(role==='agent'){
       switch(page){
         case'tickets':return <TiketiPage/>;
+        case'mazungumzo':return <MazungumzoPage onNav={setPage}/>;
         case'register':return <AgentRegisterPage/>;
         case'mycustomers':return <AgentCustomersPage/>;
         case'visits':return <SupervisorVisitsPage/>;
