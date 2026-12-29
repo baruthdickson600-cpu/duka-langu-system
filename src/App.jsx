@@ -4,6 +4,7 @@ import {useNameLookup,NameHint} from './components/PhoneNameInput';
 import React,{useState,useEffect} from 'react';
 import {useApp} from './context/AppContext';
 import {IC,Modal,NotifPopup,Btn,Badge,OnlineStatus} from './components/UI';
+import {KitufeChaKutoka,ThibitishaKutoka} from './components/KutokaKioo';
 import {PWAInstallPrompt,OnlineStatusBar} from './components/PWA';
 import {exportReceiptPDF,shareWhatsApp,fmtDate,fmtMoney} from './utils/helpers';
 import ThermalReceipt from './components/ThermalReceipt';
@@ -215,7 +216,7 @@ function ReceiptModal({sale,bizName,footer,onClose}){
 }
 
 export default function App(){
-  const{user,restoring,needsOnboarding,completeGoogleSignup,cancelOnboarding,login,signup,forgotPassword,biz,isExpired,daysLeft,logout,notifications,popups,setPopups,online,currency,setCurrency,settings,getBranches,activeBranch,setActiveBranch,canUseBranches,isEmployeeLocked,pendingPayments,unreadMsgs,stockIssueCount,clearStockIssues,products,supabase,updateUserProfile,currentPlan,isPremium,isEnterprise,canUseFeature,PLANS}=useApp();
+  const{user,restoring,needsOnboarding,completeGoogleSignup,cancelOnboarding,login,signup,forgotPassword,biz,isExpired,daysLeft,logout,notifications,popups,setPopups,online,currency,setCurrency,settings,getBranches,activeBranch,setActiveBranch,canUseBranches,isEmployeeLocked,pendingPayments,unreadMsgs,stockIssueCount,clearStockIssues,products,supabase,updateUserProfile,pendingSyncCount,currentPlan,isPremium,isEnterprise,canUseFeature,PLANS}=useApp();
   React.useEffect(()=>{
     if(products?.length)saveStockSnapshot(products).catch(()=>{});
   },[products]);
@@ -242,6 +243,7 @@ export default function App(){
     };
   },[]);
   const[profileOpen,setProfileOpen]=useState(false);
+  const[tokaOpen,setTokaOpen]=useState(false);
   // ===== DARK / LIGHT MODE =====
   const[theme,setTheme]=useState(()=>{try{return localStorage.getItem('dl-theme')||'light'}catch{return'light'}});
   useEffect(()=>{
@@ -581,11 +583,18 @@ export default function App(){
         <div style={{display:'flex',gap:4,marginBottom:8}}>
           <button onClick={()=>setCurrency(currency==='TZS'?'USD':'TZS')} style={{flex:1,padding:'4px 6px',borderRadius:6,border:'none',background:'rgba(255,255,255,.1)',color:'#fff',fontSize:10,fontWeight:600,cursor:'pointer'}}>{currency==='TZS'?'USD':'TZS'}</button>
         </div>
-        <button onClick={()=>{logout();setPage('dashboard');setSidebar(false)}} style={{display:'flex',alignItems:'center',justifyContent:'center',gap:6,width:'100%',padding:'8px 12px',background:'rgba(239,68,68,.2)',border:'1px solid rgba(239,68,68,.3)',borderRadius:8,color:'#FCA5A5',fontSize:12,fontWeight:600,cursor:'pointer'}}>{IC.out} Toka</button>
+        <KitufeChaKutoka onClick={()=>setTokaOpen(true)}/>
       </div>
     </div>
 
     {/* ===== PROFILE SETTINGS MODAL ===== */}
+    <ThibitishaKutoka
+      open={tokaOpen}
+      user={user}
+      pendingSyncCount={pendingSyncCount}
+      onGhairi={()=>setTokaOpen(false)}
+      onToka={()=>{setTokaOpen(false);logout();setPage('dashboard');setSidebar(false)}}
+    />
     {profileOpen&&<ProfileModal user={user} supabase={supabase} updateUserProfile={updateUserProfile} onClose={()=>setProfileOpen(false)}/>}
     {/* Main */}
     <div className="main-content" style={{flex:1,minWidth:0,maxWidth:'100%',marginLeft:240,minHeight:'100vh'}}>
