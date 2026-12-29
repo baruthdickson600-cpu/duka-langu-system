@@ -50,6 +50,10 @@ export default function AuthPage({onLogin,onSignup,onForgotPassword}){
   const[showOtp,setShowOtp]=useState(false);
   const[showInfoRequest,setShowInfoRequest]=useState(false);
   const[forgotEmail,setForgotEmail]=useState('');
+  // Njia code ilipotumwa: 'sms' au 'email'. Seva ndiyo inaamua,
+  // kutegemea kama mtu ana namba ya simu kwenye mfumo.
+  const[otpNjia,setOtpNjia]=useState('email');
+  const[otpSimu,setOtpSimu]=useState('');
   const[bgA,setBgA]=useState(Math.floor(Math.random()*BG_COUNT)+1);
   const[bgB,setBgB]=useState(null);
   const[showB,setShowB]=useState(false);
@@ -118,6 +122,8 @@ export default function AuthPage({onLogin,onSignup,onForgotPassword}){
     const res=await sendResetOtp(forgotEmail);
     setBusy(false);
     if(res.ok){
+      setOtpNjia(res.njia||'email');
+      setOtpSimu(res.simu||'');
       setShowForgot(false);
       setShowOtp(true);
     }else{
@@ -168,6 +174,8 @@ export default function AuthPage({onLogin,onSignup,onForgotPassword}){
             {showOtp?(
               <OtpReset
                 email={forgotEmail}
+                njia={otpNjia}
+                simu={otpSimu}
                 onBack={()=>{setShowOtp(false);setShowForgot(false);setErr('');setMsg('');}}
                 onDone={()=>{
                   setShowOtp(false);setShowForgot(false);
@@ -180,11 +188,11 @@ export default function AuthPage({onLogin,onSignup,onForgotPassword}){
             showForgot?(
               <>
                 <h3 style={{fontSize:20,fontWeight:800,color:'#17231D',margin:'0 0 8px'}}>Umesahau Password?</h3>
-                <p style={{fontSize:13,color:'#5C6A62',marginBottom:16}}>Weka email yako na tutakutumia code ya tarakimu 6.</p>
+                <p style={{fontSize:13,color:'#5C6A62',marginBottom:16,lineHeight:1.6}}>Weka email yako. Tutakutumia code kwa <b style={{color:'#0A6E47'}}>SMS</b> kwenye namba uliyosajili.</p>
                 {err&&<ErrBox msg={err}/>}
                 {msg&&<div style={{background:'#E6F2EC',color:'#15803D',padding:'10px 14px',borderRadius:10,fontSize:13,marginBottom:12,borderLeft:'4px solid #0A6E47'}}>{msg}</div>}
                 <Input label="Email" type="email" placeholder="email@mfano.com" value={forgotEmail} onChange={e=>setForgotEmail(e.target.value)} onKeyDown={e=>e.key==='Enter'&&handleForgot()}/>
-                <Btn label={busy?'Inatuma...':'Tuma Code'} onClick={handleForgot} disabled={busy}/>
+                <Btn label={busy?'Inatuma...':'Tuma Code kwa SMS'} onClick={handleForgot} disabled={busy}/>
                 <p onClick={()=>{setShowForgot(false);setErr('');setMsg('');}} style={{textAlign:'center',marginTop:14,color:'#0A6E47',cursor:'pointer',fontWeight:700,fontSize:13}}>← Rudi kwenye Login</p>
               </>
             ):(

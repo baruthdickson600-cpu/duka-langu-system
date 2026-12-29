@@ -9,7 +9,11 @@ import {useApp} from '../context/AppContext';
 
 const GREEN='#0A6E47';
 const GREEN_LIGHT='#16A34A';
-const OTP_LEN=8; // Supabase email OTP = tarakimu 8
+// Urefu wa code unategemea njia:
+//   SMS   — tarakimu 6 (code yetu wenyewe, ni fupi na rahisi kusoma
+//           kwenye ujumbe wa simu)
+//   email — tarakimu 8 (Supabase ndiye anayetengeneza, hatubadilishi)
+const UREFU={sms:6,email:8};
 
 // Heshimu prefers-reduced-motion
 const prefersReduced=()=>{
@@ -22,8 +26,9 @@ const haptic=(pattern)=>{
   try{if(navigator.vibrate)navigator.vibrate(pattern);}catch(e){}
 };
 
-export default function OtpReset({email,onDone,onBack}){
+export default function OtpReset({email,njia='email',simu,onDone,onBack}){
   const{sendResetOtp,verifyResetOtp,setNewPassword}=useApp();
+  const OTP_LEN=UREFU[njia]||UREFU.email;
   const[phase,setPhase]=useState('otp'); // otp | verifying | success | password
   const[digits,setDigits]=useState(Array(OTP_LEN).fill(''));
   const[err,setErr]=useState('');
@@ -100,7 +105,7 @@ export default function OtpReset({email,onDone,onBack}){
     setErr('');
     haptic(20);
 
-    const res=await verifyResetOtp(email,code);
+    const res=await verifyResetOtp(email,code,njia);
 
     if(res.ok){
       // Backend imethibitisha -> ANZA success animation
@@ -123,7 +128,7 @@ export default function OtpReset({email,onDone,onBack}){
       setDigits(Array(OTP_LEN).fill(''));
       setTimeout(()=>focusIndex(0),reduced?0:520);
     }
-  },[email,phase,reduced,verifyResetOtp]);
+  },[email,njia,phase,reduced,verifyResetOtp,OTP_LEN]);
 
   const resend=async()=>{
     if(cooldown>0||resending)return;
@@ -142,7 +147,9 @@ export default function OtpReset({email,onDone,onBack}){
     {phase!=='password'&&<>
       <h3 style={{fontSize:20,fontWeight:800,color:'#17231D',margin:'0 0 6px'}}>Thibitisha Code</h3>
       <p style={{fontSize:13,color:'#5C6A62',marginBottom:20,lineHeight:1.5}}>
-        Tumetuma code ya tarakimu 8 kwa<br/><b style={{color:GREEN}}>{email}</b>
+        {njia==='sms'
+          ? <>Tumetuma code ya tarakimu {OTP_LEN} kwa SMS<br/><b style={{color:GREEN}}>{simu||'namba yako'}</b></>
+          : <>Tumetuma code ya tarakimu {OTP_LEN} kwa<br/><b style={{color:GREEN}}>{email}</b></>}
       </p>
 
       {/* ===== OTP STAGE ===== */}

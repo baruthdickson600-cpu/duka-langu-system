@@ -929,9 +929,32 @@ export function AppProvider({children}){
     }catch(e){return'Hakuna mtandao.'}
   },[]);
 
-  // ===== OTP PASSWORD RESET (Njia A - Supabase email OTP) =====
-  // 1. Tuma OTP ya tarakimu 6 kwa email
-  const sendResetOtp=useCallback(async(email)=>{
+  // ===== OTP YA KUSAHAU NENOSIRI =====
+  //
+  // Njia kuu ni SMS: seva inatengeneza code ya tarakimu 6, inaituma
+  // kwa namba aliyosajili, kisha inabadilisha nenosiri yenyewe.
+  //
+  // Asiye na namba ya simu kwenye mfumo anarudishwa kwenye njia ya
+  // zamani ya Supabase (code ya tarakimu 8 kwa email). Sehemu ya
+  // simu si lazima wakati wa usajili, kwa hiyo wapo wasio nayo.
+  //
+  // `tiketiRef` inashikilia tiketi ya muda mfupi anayopewa mtu
+  // baada ya code kukubaliwa. Ndiyo inayomruhusu kuweka nenosiri.
+  // Ipo hapa ili `setNewPassword(pw)` ibaki na sura ile ile —
+  // ukurasa wa OtpReset hauhitaji kujua chochote kuhusu tiketi.
+  const tiketiRef=useRef(null);
+
+  const otpSeva=useCallback(async(action,data)=>{
+    const r=await fetch(API_BASE+'/api/send-sms',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action,...data}),
+    });
+    const j=await r.json().catch(()=>({}));
+    return{status:r.status,...j};
+  },[]);
+
+  // 1b. Njia ya zamani ya Supabase (email)
+  const sendResetOtpEmail=useCallback(async(email)=>{
     try{
       // signInWithOtp inatuma OTP kupitia template ya MAGIC LINK ({{ .Token }})
       // shouldCreateUser:false => haitengenezi akaunti mpya (mtumiaji lazima awepo)
@@ -952,8 +975,43 @@ export function AppProvider({children}){
     }catch(e){return{ok:false,error:'Hakuna mtandao. Angalia intaneti yako.'}}
   },[]);
 
+  // 1. Tuma code
+  const sendResetOtp=useCallback(async(email)=>{
+    // Jaribu SMS kwanza
+    try{
+      const j=await otpSeva('otp_tuma',{email});
+      if(j.ok&&j.njia==='sms'){
+        tiketiRef.current=null;
+        return{ok:true,njia:'sms',simu:j.simu};
+      }
+      if(j.ok===false&&j.njia==='sms'){
+        // Kikomo cha kutuma, au SMS imeshindikana. Tusijaribu email
+        // kwa siri — mtu anatakiwa ajue kwa nini.
+        return{ok:false,error:j.error||'Imeshindwa kutuma code.'};
+      }
+      // j.njia==='email' -> hana simu, endelea chini
+    }catch(e){
+      // Seva haijafikika. Tunaendelea na email badala ya kumzuia.
+      console.warn('[otp] seva haijafikika:',e?.message||e);
+    }
+
+    tiketiRef.current=null;
+    const r=await sendResetOtpEmail(email);
+    return r.ok?{...r,njia:'email'}:r;
+  },[otpSeva]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // 2. Thibitisha OTP (backend inathibitisha KABLA ya animation)
-  const verifyResetOtp=useCallback(async(email,token)=>{
+  const verifyResetOtp=useCallback(async(email,token,njia)=>{
+    // Njia ya SMS: seva ndiyo inayopima code. Ikikubali, inatupa
+    // tiketi ya muda mfupi ya kuweka nenosiri.
+    if(njia==='sms'){
+      try{
+        const j=await otpSeva('otp_thibitisha',{email,code:token});
+        if(j.ok&&j.tiketi){tiketiRef.current={tiketi:j.tiketi,email};return{ok:true};}
+        if(j.error==='expired')return{ok:false,error:'expired'};
+        return{ok:false,error:j.error||'invalid'};
+      }catch(e){return{ok:false,error:'network'}}
+    }
     try{
       // signInWithOtp hutumia type 'email'. Jaribu email kwanza, kisha recovery (usalama).
       let{data,error}=await supabase.auth.verifyOtp({email,token,type:'email'});
@@ -977,12 +1035,22 @@ export function AppProvider({children}){
 
   // 3. Weka password mpya (baada ya OTP kuthibitishwa - kuna session)
   const setNewPassword=useCallback(async(newPassword)=>{
+    // Njia ya SMS: hakuna session, kwa hiyo seva ndiyo inayobadilisha
+    // nenosiri kwa niaba yetu, kwa kutumia tiketi tuliyopewa.
+    if(tiketiRef.current){
+      try{
+        const{tiketi,email}=tiketiRef.current;
+        const j=await otpSeva('otp_weka_nenosiri',{email,tiketi,password:newPassword});
+        if(j.ok){tiketiRef.current=null;return{ok:true};}
+        return{ok:false,error:j.error||'Imeshindwa kubadilisha nenosiri.'};
+      }catch(e){return{ok:false,error:'Hakuna mtandao.'}}
+    }
     try{
       const{error}=await supabase.auth.updateUser({password:newPassword});
       if(error)return{ok:false,error:error.message};
       return{ok:true};
     }catch(e){return{ok:false,error:'Hakuna mtandao.'}}
-  },[]);
+  },[otpSeva]);
 
   const logout=useCallback(async()=>{
     if(user)try{await supabase.from('login_logs').insert({user_id:user.id,email:user.email,action:'logout'})}catch(_){}
