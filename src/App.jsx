@@ -5,6 +5,7 @@ import React,{useState,useEffect} from 'react';
 import {useApp} from './context/AppContext';
 import {IC,Modal,NotifPopup,Btn,Badge,OnlineStatus} from './components/UI';
 import {KitufeChaKutoka,ThibitishaKutoka} from './components/KutokaKioo';
+import KaribuMwaka from './components/KaribuMwaka';
 import {PWAInstallPrompt,OnlineStatusBar} from './components/PWA';
 import {exportReceiptPDF,shareWhatsApp,fmtDate,fmtMoney} from './utils/helpers';
 import ThermalReceipt from './components/ThermalReceipt';
@@ -305,11 +306,18 @@ export default function App(){
   }
 
   if(showLanding&&!user){
-    return <LandingPage
-      onLogin={()=>setShowLanding(false)}
-      onSignup={()=>{setShowLanding(false);window.history.pushState({},'','/?signup=1')}}
-      onDemo={()=>{setShowLanding(false);window.history.pushState({},'','/?demo=1')}}
-    />;
+    // Skrini ya Karibu 2027 inakaa juu ya landing page. Inajiamulia
+    // yenyewe kama itokee (tarehe + kifaa) — ona utils/karibuMwaka.js.
+    const ingia=()=>setShowLanding(false);
+    const jisajili=()=>{setShowLanding(false);window.history.pushState({},'','/?signup=1')};
+    return <>
+      <KaribuMwaka ameingia={!!user} onIngia={ingia} onJisajili={jisajili}/>
+      <LandingPage
+        onLogin={ingia}
+        onSignup={jisajili}
+        onDemo={()=>{setShowLanding(false);window.history.pushState({},'','/?demo=1')}}
+      />
+    </>;
   }
 
   if(!user) return <AuthPage onLogin={login} onSignup={signup} onForgotPassword={forgotPassword}/>;

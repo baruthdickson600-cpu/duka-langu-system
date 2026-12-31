@@ -1,473 +1,665 @@
-import React,{useState,useEffect} from 'react';
+// ============================================================
+// LandingPage.jsx — muonekano wa 2027
+//
+// KILICHOBADILIKA NA KWA NINI:
+//   Ukurasa wa zamani ulianza kwa picha 13 za mandhari
+//   zinazobadilika. Zilikuwa nzuri lakini hazikusema DukaLangu
+//   inafanya nini. Sasa unaanza kwa kauli moja: duka lako
+//   linaendelea kuuza hata mtandao ukikatika. Hiyo ndiyo sababu
+//   halisi ya mteja wa Tanzania kuchagua mfumo huu.
+//
+//   Mnato: vitu vinaingia unaposogea chini, si vyote mara moja.
+//   Mtu aliyezima mnato anaona kila kitu kimesimama tayari.
+//
+//   Sauti: inalia tu akigusa kitufe. Kivinjari kinazuia sauti
+//   ya kujianzisha — si uchaguzi wetu.
+// ============================================================
+import React, { useState, useEffect, useRef } from 'react';
+import { mlioWaDhahabu, niKimya, badilishaKimya } from '../utils/sauti';
+import IkoniSauti from '../components/IkoniSauti';
 
-export default function LandingPage({onLogin,onSignup,onDemo}){
-  const[activeVideo,setActiveVideo]=React.useState(0);
-  const[bgIdx,setBgIdx]=useState(1);
-  const[showB,setShowB]=useState(false);
-  const[bgB,setBgB]=useState(null);
-  
-  useEffect(()=>{
-    const t=setInterval(()=>{
-      const next=(showB?bgIdx:bgB||bgIdx)%13+1;
-      if(showB){setBgIdx(next);setTimeout(()=>setShowB(false),50)}
-      else{setBgB(next);setTimeout(()=>setShowB(true),50)}
-    },10000);
-    return()=>clearInterval(t);
-  },[bgIdx,bgB,showB]);
+const K = {
+  kijani: '#0A6E47', kijaniIvu: '#06502F', dhahabu: '#F2B705',
+  nyeusi: '#17231D', kijivu: '#5C6A62', laini: '#F6F8F7',
+  mstari: '#D6E2DB', kijaniLaini: '#E6F2EC',
+};
 
-  const bgStyle=(i,visible)=>({
-    position:'absolute',inset:0,zIndex:0,
-    backgroundImage:`url(/bg/bg${i}.jpg)`,backgroundSize:'cover',backgroundPosition:'center',
-    opacity:visible?1:0,transition:'opacity 1.5s ease-in-out',
-  });
-
-  const Section=({children,bg='#fff',py=80})=>(
-    <div style={{background:bg,padding:`${py}px 16px`}}>
-      <div style={{maxWidth:1100,margin:'0 auto'}}>{children}</div>
-    </div>
-  );
-
-  return <div style={{minHeight:'100vh',background:'#fff',fontFamily:'Inter,sans-serif'}}>
-    {/* GLOBAL ANIMATIONS */}
-    <style>{`
-      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
-      @keyframes fadeInUp {from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
-      @keyframes fadeInLeft {from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:translateX(0)}}
-      @keyframes fadeInRight {from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
-      @keyframes slideDown {from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
-      @keyframes float {0%,100%{transform:translateY(0)}50%{transform:translateY(-15px)}}
-      @keyframes pulse {0%,100%{opacity:0.4;transform:scale(1)}50%{opacity:0.7;transform:scale(1.05)}}
-      @keyframes scaleIn {from{opacity:0;transform:scale(0.9)}to{opacity:1;transform:scale(1)}}
-      @keyframes shimmer {0%{background-position:-200% 0}100%{background-position:200% 0}}
-      .anim-card{animation:fadeInUp 0.7s ease both;transition:all 0.35s cubic-bezier(.4,0,.2,1)}
-      .anim-card:hover{transform:translateY(-8px)}
-    `}</style>
-    {/* NAV */}
-    <nav style={{position:'sticky',top:0,zIndex:100,background:'rgba(255,255,255,0.95)',backdropFilter:'blur(12px)',borderBottom:'1px solid #D6E2DB',padding:'12px 16px',animation:'slideDown 0.6s ease both'}}>
-      <div style={{maxWidth:1100,margin:'0 auto',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-        <div style={{display:'flex',alignItems:'center',gap:10,animation:'fadeInLeft 0.8s ease both'}}>
-          <img src="/logo.png" alt="Duka Langu" style={{height:48,width:'auto'}}/>
-        </div>
-        <div style={{display:'flex',gap:8,animation:'fadeInRight 0.8s ease both'}}>
-          <button onClick={onLogin} style={{padding:'9px 18px',borderRadius:10,border:'1.5px solid #0A6E47',background:'#fff',color:'#0A6E47',fontWeight:700,fontSize:13,cursor:'pointer',transition:'all 0.25s'}} onMouseOver={e=>{e.currentTarget.style.background='#E6F2EC';e.currentTarget.style.transform='translateY(-2px)'}} onMouseOut={e=>{e.currentTarget.style.background='#fff';e.currentTarget.style.transform='translateY(0)'}}>Login</button>
-          <button onClick={onSignup} style={{padding:'9px 18px',borderRadius:10,border:'none',background:'linear-gradient(140deg,#06502F,#0A6E47)',color:'#fff',fontWeight:700,fontSize:13,cursor:'pointer',boxShadow:'0 4px 12px rgba(11,122,59,0.25)',transition:'all 0.25s'}} onMouseOver={e=>{e.currentTarget.style.transform='translateY(-2px)';e.currentTarget.style.boxShadow='0 8px 20px rgba(11,122,59,0.4)'}} onMouseOut={e=>{e.currentTarget.style.transform='translateY(0)';e.currentTarget.style.boxShadow='0 4px 12px rgba(11,122,59,0.25)'}}>Anza Bure →</button>
-        </div>
-      </div>
-    </nav>
-
-    <style>{`
-      /* ===== RESPONSIVE ===== */
-      @media (max-width: 1024px) {
-        .hero-img { flex: 1 1 100% !important; margin-top: 28px; }
-      }
-      @media (max-width: 768px) {
-        .hero-stats { grid-template-columns: repeat(2, auto) !important; gap: 16px 22px !important; }
-        .hero-btns { width: 100%; }
-        .hero-btns button { flex: 1; min-width: 140px; }
-      }
-      @media (max-width: 480px) {
-        .hero-stats { grid-template-columns: repeat(2, auto) !important; }
-      }
-    `}</style>
-
-    {/* HERO */}
-    <div style={{position:'relative',minHeight:'85vh',display:'flex',alignItems:'center',overflow:'hidden'}}>
-      <div style={bgStyle(bgIdx,!showB)}/>
-      {bgB&&<div style={bgStyle(bgB,showB)}/>}
-      <div style={{position:'absolute',inset:0,zIndex:1,background:'linear-gradient(130deg,rgba(6,80,47,0.94) 0%,rgba(10,110,71,0.85) 45%,rgba(6,80,47,0.80) 100%)'}}/>
-      {/* Mesh-glow ya kisasa — kijani + dhahabu ya NAYA */}
-      <div style={{position:'absolute',top:'-10%',left:'-5%',width:420,height:420,zIndex:1,background:'radial-gradient(circle,rgba(18,160,100,0.38),transparent 70%)',filter:'blur(60px)',pointerEvents:'none'}}/>
-      <div style={{position:'absolute',bottom:'-15%',right:'-5%',width:480,height:480,zIndex:1,background:'radial-gradient(circle,rgba(242,183,5,0.20),transparent 70%)',filter:'blur(75px)',pointerEvents:'none'}}/>
-      <div style={{position:'relative',zIndex:2,maxWidth:1240,margin:'0 auto',padding:'48px 24px',color:'#fff',width:'100%'}}>
-        <div style={{display:'flex',alignItems:'center',gap:48,flexWrap:'wrap'}}>
-          <div style={{flex:'1 1 440px',minWidth:300}}>
-            <div style={{display:'inline-flex',alignItems:'center',gap:8,padding:'7px 16px',background:'rgba(242,183,5,0.18)',border:'1px solid rgba(242,183,5,0.4)',borderRadius:30,fontSize:12.5,fontWeight:700,marginBottom:20,backdropFilter:'blur(10px)',animation:'fadeInUp 0.6s ease both',color:'#FDF0CC'}}>
-              <span style={{width:7,height:7,borderRadius:'50%',background:'#F2B705',boxShadow:'0 0 8px #F2B705'}}/> 🇹🇿 Mfumo Namba 1 wa Biashara Tanzania
-            </div>
-            <h1 style={{fontSize:'clamp(34px,4.6vw,56px)',fontWeight:900,lineHeight:1.08,margin:'0 0 20px',letterSpacing:-1.5,textShadow:'0 4px 24px rgba(0,0,0,0.35)',animation:'fadeInUp 0.7s ease 0.1s both'}}>
-              Endesha Biashara Yako<br/><span style={{background:'linear-gradient(90deg,#fff,#C2DED1)',WebkitBackgroundClip:'text',backgroundClip:'text',color:'transparent'}}>Kidijitali & Kirahisi</span>
-            </h1>
-            <p style={{fontSize:'clamp(15px,1.15vw,18px)',opacity:0.95,lineHeight:1.7,marginBottom:30,maxWidth:500,textShadow:'0 2px 8px rgba(0,0,0,0.25)',animation:'fadeInUp 0.8s ease 0.2s both'}}>
-              Uza kwa kasi, fuatilia stock, pata ripoti za faida halisi, na simamia wafanyakazi — yote kwenye simu yako. Bila ujuzi wa kompyuta.
-            </p>
-            <div className="hero-btns" style={{display:'flex',gap:12,flexWrap:'wrap',animation:'fadeInUp 0.9s ease 0.3s both'}}>
-              <button onClick={onSignup} style={{padding:'15px 28px',whiteSpace:'nowrap',borderRadius:14,border:'none',background:'#fff',color:'#0A6E47',fontWeight:800,fontSize:15,cursor:'pointer',boxShadow:'0 10px 30px rgba(0,0,0,0.22)',transition:'all 0.3s'}} onMouseOver={e=>{e.currentTarget.style.transform='translateY(-3px) scale(1.02)';e.currentTarget.style.boxShadow='0 16px 40px rgba(0,0,0,0.3)'}} onMouseOut={e=>{e.currentTarget.style.transform='translateY(0) scale(1)';e.currentTarget.style.boxShadow='0 10px 30px rgba(0,0,0,0.22)'}}>🚀 Anza Bure — Siku 7</button>
-              <button onClick={onDemo} style={{padding:'15px 28px',whiteSpace:'nowrap',borderRadius:14,border:'1.5px solid rgba(255,255,255,0.5)',background:'rgba(255,255,255,0.08)',color:'#fff',fontWeight:700,fontSize:15,cursor:'pointer',backdropFilter:'blur(10px)',transition:'all 0.3s'}} onMouseOver={e=>{e.currentTarget.style.background='rgba(255,255,255,0.18)';e.currentTarget.style.transform='translateY(-3px)'}} onMouseOut={e=>{e.currentTarget.style.background='rgba(255,255,255,0.08)';e.currentTarget.style.transform='translateY(0)'}}>▶ Tazama Demo</button>
-            </div>
-            {/* Trust row */}
-            <div style={{display:'flex',alignItems:'center',gap:12,marginTop:20,animation:'fadeInUp 0.95s ease 0.35s both'}}>
-              <div style={{display:'flex'}}>
-                {['A','H','C','M','+'].map((a,i)=><div key={i} style={{width:32,height:32,borderRadius:'50%',background:['#0A6E47','#8B5CF6','#F2B705','#EC4899','rgba(255,255,255,0.25)'][i],border:'2px solid rgba(255,255,255,0.9)',marginLeft:i?-10:0,display:'flex',alignItems:'center',justifyContent:'center',color:'#fff',fontSize:12,fontWeight:800}}>{a}</div>)}
-              </div>
-              <div style={{fontSize:12.5,opacity:0.92}}><b>500+</b> wajasiriamali · <b>4.9★</b> maoni</div>
-            </div>
-            <div className="hero-stats" style={{display:'grid',gridTemplateColumns:'repeat(4,auto)',gap:'20px 26px',marginTop:34,justifyContent:'start',animation:'fadeInUp 1s ease 0.4s both'}}>
-              {[
-                {n:'500+',l:'Wateja Tanzania'},
-                {n:'TZS 15K',l:'Bei kwa Mwezi'},
-                {n:'24/7',l:'Msaada'},
-                {n:'4.9★',l:'Maoni ya Wateja'},
-              ].map((s,i)=><div key={i} style={{animation:`fadeInUp 1.1s ease ${0.5+i*0.1}s both`}}>
-                <div style={{fontSize:'clamp(19px,1.6vw,24px)',fontWeight:900,lineHeight:1.15,whiteSpace:'nowrap'}}>{s.n}</div>
-                <div style={{fontSize:11.5,opacity:0.8,fontWeight:600,whiteSpace:'nowrap'}}>{s.l}</div>
-              </div>)}
-            </div>
-          </div>
-          {/* PICHA YA MFUMO (Laptop + Simu) — PNG transparent safi */}
-          <div className="hero-img" style={{flex:'1 1 520px',minWidth:280,display:'flex',justifyContent:'center',animation:'fadeInRight 1s ease 0.3s both'}}>
-            <div style={{position:'relative',width:'100%',maxWidth:760,animation:'float 6s ease-in-out infinite'}}>
-              {/* Mwanga wa nyuma */}
-              <div style={{position:'absolute',inset:'-6% -4%',background:'radial-gradient(ellipse at center, rgba(255,255,255,0.20) 0%, rgba(74,222,128,0.10) 48%, transparent 72%)',filter:'blur(55px)',animation:'pulse 4s ease-in-out infinite'}}/>
-              <img
-                src="/dukalangu-preview.png"
-                alt="DukaLangu — Dashboard kwenye Laptop na Simu"
-                style={{position:'relative',width:'100%',height:'auto',display:'block',filter:'drop-shadow(0 28px 55px rgba(0,0,0,0.40))'}}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    {/* FEATURES */}
-    <Section bg="#fff">
-      <div style={{textAlign:'center',marginBottom:48}}>
-        <div style={{display:'inline-block',background:'#E6F2EC',border:'1px solid #C2DED1',borderRadius:20,padding:'5px 16px',fontSize:11,fontWeight:700,color:'#0A6E47',letterSpacing:2,marginBottom:14}}>✨ FAIDA ZA DUKA LANGU</div>
-        <h2 style={{fontSize:'clamp(28px,3.4vw,40px)',fontWeight:900,color:'#17231D',margin:'0 0 12px',letterSpacing:-0.8}}>Kila Kitu Unachohitaji</h2>
-        <p style={{fontSize:16,color:'#5C6A62',maxWidth:600,margin:'0 auto'}}>Mfumo kamili wa kuendesha biashara yako bila kuwa na ujuzi wa kompyuta</p>
-      </div>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(280px,100%),1fr))',gap:20}}>
-        {[
-          {i:'🛒',t:'Mauzo ya Kasi',d:'Uza kwa sekunde 5! Bonyeza bidhaa, ingiza kiasi, kamilisha mauzo. Risiti automatic.'},
-          {i:'📦',t:'Stock Automatic',d:'Mfumo unahesabu stock peke yake. Bidhaa ikipungua, unapata arifa kabla ya kuisha kabisa.'},
-          {i:'💰',t:'Ripoti za Faida',d:'Jua faida halisi ya kila siku, wiki, mwezi. Bidhaa ipi inaleta faida zaidi? Unajua moja kwa moja.'},
-          {i:'👥',t:'Wafanyakazi',d:'Sajili wauzaji wako. Ujue mauzo ya kila mfanyakazi, masaa ya kazi, na ufanisi wao.'},
-          {i:'💳',t:'Madeni',d:'Wateja wakichukua kwa mkopo, mfumo unawakumbuka. SMS automatic za kukumbusha kulipa.'},
-          {i:'📊',t:'Multi-Branch',d:'Una maduka mengi? Simamia yote mahali pamoja. Linganisha mauzo, profits, na stock.'},
-          {i:'🔒',t:'Salama 100%',d:'Data yako imefungwa kwa encryption. Hata internet ikienda, mfumo unaendelea kufanya kazi.'},
-          {i:'📱',t:'Inafanya Mahali Popote',d:'Tumia kwenye simu, tablet, au kompyuta. Hakuna kufunga programu — fungua na browser tu.'},
-          {i:'🆘',t:'Msaada 24/7',d:'Tatizo lolote? Tupigie simu au WhatsApp masaa yote. Tunazungumza Kiswahili.'},
-        ].map((f,i)=><div key={i} className="anim-card" style={{background:'#fff',padding:26,borderRadius:20,border:'1px solid #EEF2F6',boxShadow:'0 1px 3px rgba(16,24,40,0.04)',animationDelay:`${i*0.08}s`}} onMouseOver={e=>{e.currentTarget.style.boxShadow='0 16px 40px rgba(11,122,59,0.14)';e.currentTarget.style.borderColor='#C2DED1'}} onMouseOut={e=>{e.currentTarget.style.boxShadow='0 1px 3px rgba(16,24,40,0.04)';e.currentTarget.style.borderColor='#EEF2F6'}}>
-          <div style={{width:56,height:56,background:'linear-gradient(135deg,#E6F2EC,#D6EADF)',border:'1px solid #C2DED1',borderRadius:16,display:'flex',alignItems:'center',justifyContent:'center',fontSize:28,marginBottom:16}}>{f.i}</div>
-          <h3 style={{fontSize:17,fontWeight:800,color:'#17231D',margin:'0 0 8px'}}>{f.t}</h3>
-          <p style={{fontSize:13.5,color:'#667085',lineHeight:1.65,margin:0}}>{f.d}</p>
-        </div>)}
-      </div>
-    </Section>
-
-    {/* HOW IT WORKS */}
-    <Section bg="#F6F8F7" py={70}>
-      <div style={{textAlign:'center',marginBottom:48}}>
-        <div style={{display:'inline-block',background:'#E6F2EC',border:'1px solid #C2DED1',borderRadius:20,padding:'5px 16px',fontSize:11,fontWeight:700,color:'#0A6E47',letterSpacing:2,marginBottom:14}}>⚡ JINSI INAVYOFANYA KAZI</div>
-        <h2 style={{fontSize:'clamp(28px,3.4vw,40px)',fontWeight:900,color:'#17231D',margin:'0 0 12px',letterSpacing:-0.8}}>Anza Kwa Hatua 4 Tu</h2>
-        <p style={{fontSize:16,color:'#5C6A62'}}>Ndani ya dakika 10 unaweza kuanza kuuza</p>
-      </div>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(220px,100%),1fr))',gap:18}}>
-        {[
-          {n:'1',t:'Jisajili',d:'Toa email na password. Sekunde 30 tu.'},
-          {n:'2',t:'Ingiza Bidhaa',d:'Weka bei, stock, na picha. Au upload Excel.'},
-          {n:'3',t:'Anza Kuuza',d:'Bonyeza bidhaa → Kamilisha mauzo → Risiti.'},
-          {n:'4',t:'Pata Ripoti',d:'Mauzo, faida, na stock kwenye dashboard.'},
-        ].map((s,i)=><div key={i} style={{position:'relative',background:'#fff',padding:24,borderRadius:14,border:'1px solid #D6E2DB'}}>
-          <div style={{position:'absolute',top:-15,left:20,width:36,height:36,background:'linear-gradient(140deg,#06502F,#0A6E47)',borderRadius:10,display:'flex',alignItems:'center',justifyContent:'center',color:'#fff',fontWeight:900,fontSize:16,boxShadow:'0 4px 12px rgba(11,122,59,0.3)'}}>{s.n}</div>
-          <h3 style={{fontSize:16,fontWeight:800,color:'#17231D',margin:'14px 0 8px'}}>{s.t}</h3>
-          <p style={{fontSize:13,color:'#5C6A62',lineHeight:1.5,margin:0}}>{s.d}</p>
-        </div>)}
-      </div>
-    </Section>
-
-    {/* TESTIMONIALS */}
-    <Section bg="#fff">
-      <div style={{textAlign:'center',marginBottom:48}}>
-        <div style={{display:'inline-block',background:'#E6F2EC',border:'1px solid #C2DED1',borderRadius:20,padding:'4px 16px',fontSize:11,fontWeight:700,color:'#0A6E47',letterSpacing:2,marginBottom:16}}>💬 WATEJA WANASEMA</div>
-        <h2 style={{fontSize:38,fontWeight:900,color:'#17231D',margin:'0 0 12px'}}>Wajasiriamali Tanzania Wanaamini</h2>
-        <p style={{fontSize:16,color:'#5C6A62',margin:0}}>Zaidi ya wajasiriamali 500+ wanategemea Duka Langu kila siku</p>
-      </div>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(300px,100%),1fr))',gap:20}}>
-        {[
-          {q:'Duka Langu imenisaidia kujua faida yangu halisi kila siku. Nilikuwa nadhani ninafanya vizuri, lakini baada ya kutumia mfumo nilifahamu wapi pesa zilikuwa zinaendelea kupotea. Sasa biashara yangu iko imara.',n:'Asha Mwakihaba',b:'Duka la Vipodozi, Mbeya',r:5,color:'#0A6E47'},
-          {q:'Nimepunguza wizi wa wafanyakazi kwa 90%. Kila mauzo yanarekodiwa automatically — sasa najua kila kitu kinachoendelea kwenye duka langu saa yoyote hata nikiwa mbali.',n:'Hassan Juma',b:'Duka la Madawa, Dar es Salaam',r:5,color:'#8B5CF6'},
-          {q:'Bidhaa zangu za pembejeo zilikuwa zinakwisha bila kujua. Sasa mfumo unaniambia mapema niagize nini. Wateja wangu hawapotei tena kwa sababu ya kukosa bidhaa.',n:'Christina Mbwambo',b:'Duka la Pembejeo, Urambo',r:5,color:'#F2B705'},
-          {q:'Mfumo umenisaidia kuuza bidhaa zaidi. Wateja wanapenda risiti za professional — wanahisi wanapata huduma ya hadhi ya kweli. Mapato yamepanda kwa 30%.',n:'Mariam Said',b:'Boutique ya Mavazi, Arusha',r:5,color:'#EC4899'},
-        ].map((t,i)=><div key={i} style={{padding:28,borderRadius:20,background:'#fff',border:'1px solid #D6E2DB',boxShadow:'0 4px 24px rgba(0,0,0,.06)',display:'flex',flexDirection:'column',gap:0,position:'relative',overflow:'hidden'}}>
-          <div style={{position:'absolute',top:0,left:0,right:0,height:4,background:`linear-gradient(90deg,${t.color},${t.color}88)`}}/>
-          <div style={{fontSize:28,marginBottom:12,marginTop:8}}>❝</div>
-          <p style={{fontSize:14,color:'#374151',lineHeight:1.75,margin:'0 0 20px',flex:1}}>{t.q}</p>
-          <div style={{display:'flex',alignItems:'center',gap:12,paddingTop:16,borderTop:'1px solid #F6F8F7'}}>
-            <div style={{width:46,height:46,borderRadius:'50%',background:`linear-gradient(135deg,${t.color},${t.color}88)`,color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:900,fontSize:18,flexShrink:0}}>{t.n[0]}</div>
-            <div style={{flex:1}}>
-              <div style={{fontWeight:800,fontSize:13,color:'#17231D'}}>{t.n}</div>
-              <div style={{fontSize:11,color:'#5C6A62',marginTop:2}}>{t.b}</div>
-            </div>
-            <div style={{fontSize:13,letterSpacing:1}}>{'⭐'.repeat(t.r)}</div>
-          </div>
-        </div>)}
-      </div>
-    </Section>
-
-
-    {/* ===== VIDEO ZA DEMO ===== */}
-    <Section bg="#fff" py={80}>
-      <div style={{textAlign:'center',marginBottom:40}}>
-        <div style={{display:'inline-block',background:'#E6F2EC',border:'1px solid #C2DED1',borderRadius:20,padding:'5px 16px',fontSize:11,fontWeight:700,color:'#0A6E47',letterSpacing:2,marginBottom:14}}>🎬 VIDEO ZA DEMO</div>
-        <h2 style={{fontSize:'clamp(28px,3.4vw,40px)',fontWeight:900,color:'#17231D',margin:'0 0 12px',letterSpacing:-0.8}}>Jifunze Kutumia Duka Langu</h2>
-        <p style={{fontSize:16,color:'#667085',margin:0}}>Tazama jinsi ya kujisajili, kuingiza bidhaa, kuuza, na kuona ripoti</p>
-      </div>
-
-      {/* Tabs za kuchagua video */}
-      <div style={{display:'flex',flexWrap:'wrap',gap:8,justifyContent:'center',marginBottom:28}}>
-        {[
-          {icon:'📝',label:'Kujisajili'},
-          {icon:'📦',label:'Kuingiza Bidhaa'},
-          {icon:'🛒',label:'Kuuza'},
-          {icon:'📊',label:'Ripoti'},
-        ].map((t,i)=>(
-          <button key={i} onClick={()=>setActiveVideo(i)} style={{padding:'9px 20px',borderRadius:30,border:activeVideo===i?'2px solid #0A6E47':'2px solid #D6E2DB',background:activeVideo===i?'#0A6E47':'#fff',color:activeVideo===i?'#fff':'#5C6A62',fontWeight:700,fontSize:13.5,cursor:'pointer',transition:'all 0.2s',display:'flex',alignItems:'center',gap:7}}>
-            {t.icon} {t.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Video Player */}
-      <div style={{maxWidth:820,margin:'0 auto'}}>
-        {[
-          {src:'/videos/demo1.mp4',icon:'📝',title:'1. Jinsi ya Kujisajili',desc:'Jaza taarifa za biashara, chagua aina, na anza — trial ya siku 7 bure.'},
-          {src:'/videos/demo2.mp4',icon:'📦',title:'2. Kuingiza Bidhaa',desc:'Ongeza bidhaa mpya — jina, bei ya kuuza, stock, na bei ya kununua.'},
-          {src:'/videos/demo3.mp4',icon:'🛒',title:'3. Kuuza Bidhaa',desc:'Chagua bidhaa, njia ya malipo, ona chenji, na toa risiti ya kitaalamu.'},
-          {src:'/videos/demo4.mp4',icon:'📊',title:'4. Ripoti & Dashboard',desc:'Ona mauzo, faida, na afya ya biashara kwa siku, wiki au mwezi.'},
-        ].map((v,i)=>i===activeVideo&&(
-          <div key={i} style={{borderRadius:20,overflow:'hidden',boxShadow:'0 16px 50px rgba(0,0,0,.14)',border:'1px solid #EEF2F6',animation:'scaleIn 0.4s ease both'}}>
-            <video key={v.src} src={v.src} controls autoPlay muted loop playsInline style={{width:'100%',display:'block',background:'#0A6E47',aspectRatio:'16/9'}}/>
-            <div style={{background:'#fff',padding:'18px 22px',display:'flex',alignItems:'flex-start',gap:14}}>
-              <div style={{width:46,height:46,borderRadius:12,background:'#E6F2EC',border:'1px solid #C2DED1',display:'flex',alignItems:'center',justifyContent:'center',fontSize:22,flexShrink:0}}>{v.icon}</div>
-              <div style={{flex:1}}>
-                <div style={{fontWeight:800,fontSize:16,color:'#17231D',marginBottom:3}}>{v.title}</div>
-                <div style={{fontSize:13,color:'#667085',lineHeight:1.6}}>{v.desc}</div>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* CTA chini ya video */}
-      <div style={{textAlign:'center',marginTop:34}}>
-        <button onClick={onSignup} style={{padding:'14px 32px',background:'linear-gradient(140deg,#06502F,#0A6E47)',color:'#fff',border:'none',borderRadius:14,fontWeight:800,fontSize:15,cursor:'pointer',boxShadow:'0 8px 24px rgba(11,122,59,.3)'}}>
-          🚀 Anza Bure Sasa — Siku 7
-        </button>
-      </div>
-    </Section>
-    {/* PRICING */}
-    <Section bg="#F6F8F7" py={70}>
-      <div style={{textAlign:'center',marginBottom:48}}>
-        <div style={{fontSize:11,fontWeight:700,color:'#0A6E47',letterSpacing:2,marginBottom:8}}>BEI YA WAZI</div>
-        <h2 style={{fontSize:'clamp(26px,3.2vw,38px)',fontWeight:900,color:'#17231D',margin:'0 0 12px',letterSpacing:-0.5}}>Bei Bila Kuficha</h2>
-        <p style={{fontSize:16,color:'#5C6A62'}}>Lipa unayoona — hakuna ada za ziada</p>
-      </div>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(300px,100%),1fr))',gap:22,maxWidth:720,margin:'0 auto'}}>
-        {[
-          {n:'BASIC',p:'15,000',sub:'Kifurushi cha Kuanza',f:['✅ Mauzo ya POS','✅ Usimamizi wa Stock','✅ Wateja & Madeni','✅ Matumizi','✅ Wafanyakazi 3','✅ Tawi 1','✅ Ripoti za Msingi','✅ Supervisors','✅ Arifa & Notification'],c:'#3B82F6',pop:false},
-          {n:'PREMIUM',p:'25,000',sub:'Biashara Inayokua',f:['🔵 Yote ya Basic','⭐ Matawi Mengi (hadi 10)','⭐ Wafanyakazi Wasio na Kikomo','⭐ Ripoti za Kina','⭐ AI Uchambuzi wa Biashara','⭐ SMS Center (Auto)','⭐ Export CSV & PDF','⭐ Priority Support'],c:'#8B5CF6',pop:true},
-        ].map((p,i)=><div key={i} style={{position:'relative',padding:28,borderRadius:18,background:'#fff',border:p.pop?`2px solid ${p.c}`:'1px solid #D6E2DB',boxShadow:p.pop?'0 12px 40px rgba(11,122,59,0.15)':'none',transform:p.pop?'scale(1.03)':'none'}}>
-          {p.pop&&<div style={{position:'absolute',top:-12,left:'50%',transform:'translateX(-50%)',padding:'4px 16px',background:p.c,color:'#fff',borderRadius:20,fontSize:11,fontWeight:800,letterSpacing:1}}>POPULAR</div>}
-          <div style={{fontSize:13,fontWeight:800,color:p.c,letterSpacing:2}}>{p.n}</div>
-          <div style={{margin:'12px 0',display:'flex',alignItems:'baseline',gap:4}}>
-            <span style={{fontSize:14,color:'#5C6A62'}}>TZS</span>
-            <span style={{fontSize:42,fontWeight:900,color:'#17231D'}}>{p.p}</span>
-            <span style={{fontSize:13,color:'#5C6A62'}}>/mwezi</span>
-          </div>
-          <div style={{borderTop:'1px solid #D6E2DB',paddingTop:16,marginTop:8}}>
-            {p.f.map((ft,j)=><div key={j} style={{display:'flex',alignItems:'center',gap:8,padding:'5px 0',fontSize:13,color:'#475569'}}>
-              <span style={{color:'#0A6E47',fontWeight:800}}>✓</span>{ft}
-            </div>)}
-          </div>
-          <button onClick={onSignup} style={{width:'100%',padding:13,marginTop:18,borderRadius:12,border:'none',background:p.pop?`linear-gradient(135deg,${p.c},${p.c})`:'#F6F8F7',color:p.pop?'#fff':'#17231D',fontWeight:800,fontSize:14,cursor:'pointer'}}>Anza Sasa →</button>
-        </div>)}
-      </div>
-    </Section>
-
-    {/* ===== MAONI YA WATEJA ===== */}
-    <Section bg="#F6F8F7" py={60}>
-      <div style={{textAlign:'center',marginBottom:40}}>
-        <div style={{display:'inline-block',padding:'6px 16px',borderRadius:20,background:'#E6F2EC',color:'#0A6E47',fontSize:12,fontWeight:800,letterSpacing:1,marginBottom:14}}>MAONI YA WATEJA</div>
-        <h2 style={{fontSize:'clamp(26px,3.2vw,38px)',fontWeight:900,color:'#17231D',margin:'0 0 12px',letterSpacing:-0.5}}>Wanachosema Wafanyabiashara</h2>
-        <p style={{fontSize:15,color:'#5C6A62',maxWidth:520,margin:'0 auto'}}>Wajasiriamali halisi wa Tanzania wanaotumia Duka Langu kila siku</p>
-      </div>
-
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(300px,100%),1fr))',gap:20,maxWidth:1000,margin:'0 auto'}}>
-        {[
-          {n:'Mwajuma S.',b:'Duka la Vyakula, Urambo',t:'Zamani nilikuwa naandika mauzo kwenye daftari. Sasa kila kitu kiko kwenye simu. Naona faida yangu ya kila siku bila kuhesabu.',r:5,i:'👩🏾'},
-          {n:'Emmanuel K.',b:'Agrovet, Urambo',t:'Ripoti za kila siku zinanifikia kwa email saa mbili asubuhi. Najua stock inayoisha kabla haijaisha kabisa. Hii imeniokoa hasara kubwa.',r:5,i:'👨🏿'},
-          {n:'Halima J.',b:'Duka la Jumla, Tabora Mjini',t:'Nina matawi mawili — Tabora na Urambo. Naona mauzo ya yote kutoka nyumbani. Sihitaji kwenda kila duka kila siku.',r:5,i:'👩🏾'},
-          {n:'Ramadhani M.',b:'Duka la Pembejeo, Urambo',t:'Wakulima wananunua kwa mkopo. Mfumo unanikumbusha nani anadaiwa na nani amechelewa. Madeni yamepungua sana.',r:5,i:'👨🏾'},
-          {n:'Zainabu H.',b:'Baa na Mgahawa, Tabora',t:'Wafanyakazi wangu wanatumia mfumo kwa urahisi. Naona nani ameuza nini. Wizi umepungua kabisa tangu nianze.',r:5,i:'👩🏿'},
-          {n:'Salum A.',b:'Duka la Vipuri, Tabora',t:'Mfumo unafanya kazi hata mtandao ukiwa mbovu. Hapa Tabora mtandao si mzuri kila wakati, lakini biashara inaendelea.',r:5,i:'👨🏾'},
-          {n:'Neema P.',b:'Duka la Nguo, Urambo',t:'Bei ni nafuu — elfu kumi na tano tu kwa mwezi. Mifumo mingine walitaka laki. Hii inatosha kabisa kwa duka langu.',r:5,i:'👩🏾'},
-          {n:'Juma B.',b:'Duka la Vinywaji, Tabora',t:'Ripoti zinaonyesha bidhaa gani inauzwa zaidi. Sasa naagiza kwa akili — sinunui bidhaa zisizouzwa.',r:5,i:'👨🏿'},
-          {n:'Asha M.',b:'Duka la Dawa, Urambo',t:'Kila kitu kiko Kiswahili. Sikuwa na uzoefu wa kompyuta, lakini nilijifunza kwa siku moja tu.',r:5,i:'👩🏾'},
-          {n:'John M.',b:'Wholesale, Mbeya',t:'SMS za ukumbusho zinawafikia wateja wangu moja kwa moja. Sihitaji kupiga simu kila mmoja. Muda umeokolewa.',r:5,i:'👨🏾'},
-          {n:'Grace N.',b:'Duka la Vifaa, Mwanza',t:'Msaada wao ni mzuri. Nilipopata tatizo, walinipigia simu na kunisaidia ndani ya dakika kumi. Wanajali wateja.',r:5,i:'👩🏿'},
-        ].map((t,i)=>(
-          <div key={i} style={{padding:24,borderRadius:18,background:'#fff',border:'1px solid #EEF2F6',boxShadow:'0 2px 8px rgba(16,24,40,0.04)'}}>
-            <div style={{display:'flex',gap:3,marginBottom:12}}>
-              {[...Array(t.r)].map((_,j)=><span key={j} style={{color:'#F2B705',fontSize:15}}>★</span>)}
-            </div>
-            <p style={{fontSize:14,color:'#475569',lineHeight:1.7,margin:'0 0 18px',fontStyle:'italic'}}>"{t.t}"</p>
-            <div style={{display:'flex',alignItems:'center',gap:11,paddingTop:14,borderTop:'1px solid #F2F4F7'}}>
-              <div style={{width:42,height:42,borderRadius:'50%',background:'#E6F2EC',display:'flex',alignItems:'center',justifyContent:'center',fontSize:20,flexShrink:0}}>{t.i}</div>
-              <div>
-                <div style={{fontSize:13.5,fontWeight:800,color:'#17231D'}}>{t.n}</div>
-                <div style={{fontSize:12,color:'#98A2B3'}}>{t.b}</div>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </Section>
-
-    {/* ===== FAQ ===== */}
-    <Section bg="#fff" py={60}>
-      <div style={{textAlign:'center',marginBottom:40}}>
-        <div style={{display:'inline-block',padding:'6px 16px',borderRadius:20,background:'#EFF6FF',color:'#3B82F6',fontSize:12,fontWeight:800,letterSpacing:1,marginBottom:14}}>MASWALI YANAYOULIZWA</div>
-        <h2 style={{fontSize:'clamp(26px,3.2vw,38px)',fontWeight:900,color:'#17231D',margin:'0 0 12px',letterSpacing:-0.5}}>Una Swali? Tuna Jibu</h2>
-        <p style={{fontSize:15,color:'#5C6A62',maxWidth:520,margin:'0 auto'}}>Kila unachohitaji kujua kuhusu Duka Langu</p>
-      </div>
-
-      <div style={{maxWidth:760,margin:'0 auto',display:'flex',flexDirection:'column',gap:10}}>
-        {[
-          {q:'Duka Langu ni nini hasa?',a:'Duka Langu ni mfumo wa kusimamia biashara (POS) uliotengenezwa mahsusi kwa wafanyabiashara wa Tanzania. Unakusaidia kurekodi mauzo, kufuatilia bidhaa, kusimamia madeni, kudhibiti matumizi, na kupata ripoti za biashara yako — yote kutoka kwenye simu au kompyuta yako.'},
-          {q:'Je ninahitaji internet kutumia mfumo?',a:'Mfumo unafanya kazi hata bila internet. Unaweza kuuza, kuongeza bidhaa, na kurekodi madeni ukiwa offline. Data inahifadhiwa kwenye kifaa chako, na inapanda kwenye mtandao mara internet inaporudi. Hii inafaa sana kwa maeneo yenye mtandao dhaifu.'},
-          {q:'Naanza vipi? Ni ngumu?',a:'Ni rahisi sana. Jisajili kwa dakika 2 (jina la biashara, simu, email). Utapata majaribio ya bure. Kisha ongeza bidhaa zako — unaweza kuandika moja moja au kupakia Excel. Ukiwa tayari, anza kuuza. Tuna video za mafunzo pia.'},
-          {q:'Bei ni ngapi na nalipaje?',a:'BASIC ni TZS 15,000 kwa mwezi (duka moja) na PREMIUM ni TZS 25,000 (matawi mengi + vipengele vya ziada). Hakuna gharama ya kujiunga wala gharama za siri. Unalipa ndani ya mfumo wenyewe: bonyeza LIPA SASA, weka namba yako ya simu, kisha thibitisha kwa PIN. Mfumo unajifungua papo hapo bila kusubiri mtu.'},
-          {q:'Je nikitaka kuacha? Data yangu itakuwaje?',a:'Data yako ni yako. Unaweza kupakua ripoti zako (Excel/PDF) wakati wowote. Hakuna mkataba wa kukufunga — ukiacha kulipa, mfumo unafunga lakini data yako inabaki. Ukirudi, unaendelea ulipoishia.'},
-          {q:'Wafanyakazi na matawi mengi?',a:'Ndio. Unaweza kuongeza wafanyakazi na kuwapa ruhusa tofauti — mfanyakazi anauza lakini haoni faida yako. Unaona nani ameuza nini na lini, hii inadhibiti wizi. Kwa PREMIUM, unaweza pia kusimamia matawi mengi na kuona mauzo ya kila tawi kwa pekee.'},
-          {q:'Naweza kufuatilia madeni?',a:'Ndio. Unarekodi mteja anayedaiwa, kiasi, na tarehe ya kulipa. Mfumo unakukumbusha nani anadaiwa na nani amechelewa. Unaweza pia kutuma SMS ya ukumbusho kwa mteja moja kwa moja.'},
-          {q:'Ripoti zinapatikanaje?',a:'Unapata ripoti za mauzo, faida, bidhaa zinazouzwa zaidi, matumizi, na madeni. Unaweza kuziona mfumoni, kupakua Excel/PDF, au kupokea kwa email kila siku saa mbili asubuhi. Ripoti za wiki na mwezi pia zinapatikana.'},
-          {q:'Ni salama? Data yangu inalindwa?',a:'Ndio. Data yako inahifadhiwa kwenye seva salama (Supabase) yenye ulinzi wa kimataifa. Kila biashara ina data yake pekee — hakuna mtu mwingine anayeweza kuona mauzo yako. Tunahifadhi nakala (backup) kila siku.'},
-          {q:'Nikipata tatizo, nitasaidiwaje?',a:'Tuna msaada kwa simu na WhatsApp: +255 617 288 752. Pia kuna sehemu ya Tickets ndani ya mfumo — andika tatizo lako, tutakujibu. Wateja wa PREMIUM wanapata msaada wa haraka zaidi.'},
-        ].map((f,i)=><FAQItem key={i} q={f.q} a={f.a}/>)}
-      </div>
-
-      <div style={{textAlign:'center',marginTop:36,padding:'20px 24px',background:'#F6F8F7',borderRadius:16,maxWidth:560,margin:'36px auto 0'}}>
-        <div style={{fontSize:14.5,fontWeight:700,color:'#17231D',marginBottom:6}}>Bado una swali?</div>
-        <div style={{fontSize:13.5,color:'#5C6A62',marginBottom:14}}>Tupigie simu au tuandikie WhatsApp — tuko tayari kukusaidia</div>
-        <a href="tel:+255617288752" style={{display:'inline-block',padding:'11px 24px',background:'#0A6E47',color:'#fff',textDecoration:'none',borderRadius:10,fontWeight:700,fontSize:13.5}}>📞 +255 617 288 752</a>
-      </div>
-    </Section>
-
-    {/* CTA */}
-    <Section bg="linear-gradient(140deg,#06502F,#0A6E47)" py={60}>
-      <div style={{textAlign:'center',color:'#fff',position:'relative'}}>
-        <div style={{
-          display:'inline-block',padding:'6px 16px',borderRadius:20,
-          background:'rgba(255,255,255,0.15)',border:'1px solid rgba(255,255,255,0.25)',
-          fontSize:12,fontWeight:800,letterSpacing:1,marginBottom:18,
-          backdropFilter:'blur(8px)',
-        }}>
-          🎁 MAJARIBIO YA BURE — HAKUNA KADI YA BENKI
-        </div>
-
-        <h2 style={{fontSize:'clamp(27px,3.4vw,40px)',fontWeight:900,margin:'0 0 14px',letterSpacing:-1,lineHeight:1.18}}>
-          Anza Kusimamia Biashara<br/>Yako Kidijitali Leo
-        </h2>
-
-        <p style={{fontSize:'clamp(14.5px,1.2vw,16.5px)',opacity:0.9,maxWidth:520,margin:'0 auto 28px',lineHeight:1.65}}>
-          Jiunge na wafanyabiashara wa Tanzania wanaotumia Duka Langu kuongeza faida, kupunguza wizi, na kukuza biashara zao.
-        </p>
-
-        <div style={{display:'flex',gap:12,justifyContent:'center',flexWrap:'wrap',marginBottom:26}}>
-          <button onClick={onSignup} style={{
-            padding:'16px 36px',borderRadius:13,border:'none',background:'#fff',
-            color:'#0A6E47',fontWeight:800,fontSize:15.5,cursor:'pointer',
-            boxShadow:'0 10px 30px rgba(0,0,0,0.25)',transition:'transform 0.2s',
-          }}
-          onMouseEnter={e=>e.currentTarget.style.transform='translateY(-2px)'}
-          onMouseLeave={e=>e.currentTarget.style.transform='none'}>
-            🚀 Jisajili Bure Sasa
-          </button>
-          <button onClick={onDemo} style={{
-            padding:'16px 32px',borderRadius:13,
-            border:'2px solid rgba(255,255,255,0.4)',background:'rgba(255,255,255,0.1)',
-            color:'#fff',fontWeight:700,fontSize:15,cursor:'pointer',
-            backdropFilter:'blur(8px)',
-          }}>
-            👁️ Tazama Demo
-          </button>
-        </div>
-
-        {/* Uhakikisho */}
-        <div style={{
-          display:'flex',gap:22,justifyContent:'center',flexWrap:'wrap',
-          fontSize:13,opacity:0.85,fontWeight:600,
-        }}>
-          {['✓ Hakuna gharama ya kujiunga','✓ Ghairi wakati wowote','✓ Msaada wa Kiswahili'].map((x,i)=>(
-            <span key={i}>{x}</span>
-          ))}
-        </div>
-      </div>
-    </Section>
-
-    {/* FOOTER */}
-    <div style={{background:'#17231D',color:'#9AA5A0',padding:'40px 16px 20px'}}>
-      <div style={{maxWidth:1100,margin:'0 auto'}}>
-        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(200px,100%),1fr))',gap:24,marginBottom:30}}>
-          <div>
-            <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:14}}>
-              <img src="/logo.png" alt="Duka Langu" style={{height:50,width:'auto',filter:'brightness(1.2)'}}/>
-            </div>
-            <p style={{fontSize:12,lineHeight:1.6}}>Mfumo wa kisasa wa POS unaowasaidia wajasiriamali Tanzania kuendesha biashara kwa ufanisi.</p>
-          </div>
-          <div>
-            <div style={{fontSize:12,fontWeight:800,color:'#fff',marginBottom:14,letterSpacing:1}}>📬 WASILIANA NASI</div>
-            <div style={{fontSize:12,lineHeight:2}}>
-              <a href="https://wa.me/255628986770" target="_blank" rel="noreferrer" style={{color:'#C2DED1',textDecoration:'none',display:'flex',alignItems:'center',gap:6}}>💬 +255 628 986 770 <span style={{background:'#25D366',color:'#fff',fontSize:9,padding:'1px 5px',borderRadius:4,fontWeight:700}}>WhatsApp</span></a>
-              <a href="tel:+255628319789" style={{color:'#C2DED1',textDecoration:'none'}}>📞 +255 628 319 789</a><br/>
-              <a href="mailto:dukalangusalesmanagement@gmail.com" style={{color:'#C2DED1',textDecoration:'none'}}>📧 dukalangusalesmanagement@gmail.com</a><br/>
-              <a href="mailto:dukalangusupport@gmail.com" style={{color:'#C2DED1',textDecoration:'none'}}>🆘 dukalangusupport@gmail.com</a>
-            </div>
-          </div>
-          <div>
-            <div style={{fontSize:12,fontWeight:800,color:'#fff',marginBottom:14,letterSpacing:1}}>JIUNGE NASI</div>
-            <div style={{fontSize:12,lineHeight:1.8}}>
-              <span style={{cursor:'pointer'}} onClick={onLogin}>🔐 Login</span><br/>
-              <span style={{cursor:'pointer'}} onClick={onSignup}>🚀 Jisajili</span><br/>
-              <span style={{cursor:'pointer'}} onClick={onDemo}>👁️ Demo</span>
-            </div>
-          </div>
-        </div>
-        <div style={{borderTop:'1px solid #3A4A42',paddingTop:20,textAlign:'center',fontSize:11}}>
-          © 2026 Duka Langu — Tanzania 🇹🇿 — Made with ❤️ for Tanzanian Entrepreneurs
-        </div>
-      </div>
-    </div>
-  </div>;
+// ---------- kuonekana unaposogea ----------
+function useOnekana() {
+  const ref = useRef(null);
+  const [ndani, setNdani] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let zima = false;
+    try { zima = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch {}
+    if (zima || typeof IntersectionObserver === 'undefined') { setNdani(true); return; }
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { setNdani(true); io.disconnect(); }
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return [ref, ndani];
 }
 
-// ===== FAQ Item (inayofunguka/kufunga) =====
-function FAQItem({q,a}){
-  const[open,setOpen]=React.useState(false);
-  return <div style={{
-    border:'1px solid #EEF2F6',borderRadius:14,overflow:'hidden',
-    background:open?'#F6F8F7':'#fff',transition:'all 0.2s',
-  }}>
-    <button onClick={()=>setOpen(!open)} style={{
-      width:'100%',padding:'17px 20px',background:'none',border:'none',
-      display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,
-      cursor:'pointer',textAlign:'left',
+function Ingia({ children, kuchelewa = 0, style }) {
+  const [ref, ndani] = useOnekana();
+  return (
+    <div ref={ref} style={{
+      opacity: ndani ? 1 : 0,
+      transform: ndani ? 'translateY(0)' : 'translateY(24px)',
+      transition: `opacity .7s ease ${kuchelewa}s, transform .7s cubic-bezier(.22,1,.36,1) ${kuchelewa}s`,
+      ...style,
+    }}>{children}</div>
+  );
+}
+
+// ---------- namba inayohesabu ----------
+function Hesabu({ hadi, muda = 1200, kiambishi = '' }) {
+  const [ref, ndani] = useOnekana();
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!ndani) return;
+    let zima = false;
+    try { zima = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch {}
+    if (zima) { setN(hadi); return; }
+    const t0 = performance.now();
+    let f;
+    const hatua = t => {
+      const p = Math.min(1, (t - t0) / muda);
+      setN(Math.round(hadi * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) f = requestAnimationFrame(hatua);
+    };
+    f = requestAnimationFrame(hatua);
+    return () => cancelAnimationFrame(f);
+  }, [ndani, hadi, muda]);
+  return <span ref={ref}>{n.toLocaleString('en-US')}{kiambishi}</span>;
+}
+
+const Sehemu = ({ children, bg = '#fff', py = 76, id }) => (
+  <section id={id} style={{ background: bg, padding: `${py}px 16px` }}>
+    <div style={{ maxWidth: 1100, margin: '0 auto' }}>{children}</div>
+  </section>
+);
+
+const Kichwa = ({ juu, kuu, chini, mweupe }) => (
+  <Ingia style={{ marginBottom: 44 }}>
+    <div style={{
+      fontSize: 11.5, fontWeight: 900, letterSpacing: 2.4, marginBottom: 12,
+      color: mweupe ? K.dhahabu : K.kijani,
+    }}>{juu}</div>
+    <h2 style={{
+      fontSize: 'clamp(26px,3.6vw,40px)', fontWeight: 900, letterSpacing: -1,
+      margin: '0 0 12px', color: mweupe ? '#fff' : K.nyeusi, lineHeight: 1.12,
+    }}>{kuu}</h2>
+    {chini && <p style={{
+      fontSize: 'clamp(14px,1.2vw,16px)', lineHeight: 1.65, margin: 0, maxWidth: 560,
+      color: mweupe ? 'rgba(255,255,255,.72)' : K.kijivu,
+    }}>{chini}</p>}
+  </Ingia>
+);
+
+export default function LandingPage({ onLogin, onSignup, onDemo }) {
+  const [activeVideo, setActiveVideo] = useState(0);
+  const [kimya, setKimya] = useState(() => niKimya());
+
+  const bonyeza = fn => () => { mlioWaDhahabu(); if (fn) fn(); };
+  const nenda = id => () => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  return (
+    <div style={{ background: '#fff', fontFamily: 'Inter,system-ui,sans-serif', overflowX: 'hidden' }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
+        @keyframes dlElea{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+        @keyframes dlMwanga{0%,100%{opacity:.45}50%{opacity:.75}}
+        @keyframes dlMstari{to{stroke-dashoffset:0}}
+        .dl-kadi{transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s,border-color .35s}
+        .dl-kadi:hover{transform:translateY(-6px);box-shadow:0 18px 44px rgba(10,110,71,.14);border-color:#C2DED1}
+        .dl-btn{transition:transform .25s,box-shadow .25s,background .25s}
+        .dl-btn:hover{transform:translateY(-2px)}
+        .dl-nav a{color:${K.nyeusi};text-decoration:none;font-size:13.5px;font-weight:700;opacity:.78;cursor:pointer}
+        .dl-nav a:hover{opacity:1;color:${K.kijani}}
+        .dl-simu{animation:dlElea 6s ease-in-out infinite}
+        @media(prefers-reduced-motion:reduce){
+          .dl-simu,.dl-kadi,.dl-btn{animation:none!important;transition:none!important}
+        }
+        @media(max-width:900px){
+          .dl-nav{display:none!important}
+          .dl-hero-grid{grid-template-columns:1fr!important;gap:34px!important}
+          .dl-h1{font-size:34px!important;letter-spacing:-1px!important}
+          .dl-cta button{flex:1;min-width:150px}
+          .dl-grid3,.dl-grid2{grid-template-columns:1fr!important}
+          .dl-off{grid-template-columns:1fr!important}
+          .dl-badge{right:4px!important;left:auto!important;transform:none!important;top:-15px!important}
+        }
+      `}</style>
+
+      {/* ================= NAV ================= */}
+      <nav style={{
+        position: 'sticky', top: 0, zIndex: 100, background: 'rgba(255,255,255,.92)',
+        backdropFilter: 'blur(14px)', borderBottom: `1px solid ${K.mstari}`, padding: '11px 16px',
+      }}>
+        <div style={{
+          maxWidth: 1100, margin: '0 auto', display: 'flex',
+          alignItems: 'center', justifyContent: 'space-between', gap: 16,
+        }}>
+          <img src="/logo.png" alt="Duka Langu" style={{ height: 42, width: 'auto' }} />
+          <div className="dl-nav" style={{ display: 'flex', gap: 26 }}>
+            <a onClick={nenda('huduma')}>Huduma</a>
+            <a onClick={nenda('hatua')}>Jinsi inavyofanya kazi</a>
+            <a onClick={nenda('bei')}>Bei</a>
+            <a onClick={nenda('maswali')}>Maswali</a>
+          </div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <button
+              onClick={() => setKimya(badilishaKimya())}
+              aria-label={kimya ? 'Washa sauti' : 'Zima sauti'}
+              title={kimya ? 'Washa sauti' : 'Zima sauti'}
+              style={{
+                width: 34, height: 34, borderRadius: 10, cursor: 'pointer',
+                background: '#fff', border: `1px solid ${K.mstari}`, color: K.kijivu,
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+              }}
+            ><IkoniSauti kimya={kimya} /></button>
+            <button className="dl-btn" onClick={bonyeza(onLogin)} style={{
+              padding: '9px 18px', borderRadius: 11, border: `1.5px solid ${K.kijani}`,
+              background: '#fff', color: K.kijani, fontWeight: 800, fontSize: 13, cursor: 'pointer',
+            }}>Ingia</button>
+            <button className="dl-btn" onClick={bonyeza(onSignup)} style={{
+              padding: '9px 18px', borderRadius: 11, border: 'none',
+              background: `linear-gradient(140deg,${K.kijaniIvu},${K.kijani})`,
+              color: '#fff', fontWeight: 800, fontSize: 13, cursor: 'pointer',
+              boxShadow: '0 6px 18px rgba(10,110,71,.26)',
+            }}>Anza bure</button>
+          </div>
+        </div>
+      </nav>
+
+      {/* ================= HERO ================= */}
+      <div style={{
+        position: 'relative', overflow: 'hidden', padding: '64px 16px 78px',
+        background: `linear-gradient(135deg,${K.kijaniIvu} 0%,#064a2c 45%,#05351F 100%)`,
+      }}>
+        <div style={{
+          position: 'absolute', inset: 0, opacity: 0.35, pointerEvents: 'none',
+          backgroundImage: 'linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px)',
+          backgroundSize: '58px 58px',
+        }} />
+        <div style={{
+          position: 'absolute', top: '-18%', left: '-8%', width: 460, height: 460,
+          background: 'radial-gradient(circle,rgba(18,160,100,.42),transparent 70%)',
+          filter: 'blur(70px)', animation: 'dlMwanga 7s ease-in-out infinite', pointerEvents: 'none',
+        }} />
+        <div style={{
+          position: 'absolute', bottom: '-25%', right: '-8%', width: 520, height: 520,
+          background: 'radial-gradient(circle,rgba(242,183,5,.2),transparent 70%)',
+          filter: 'blur(80px)', animation: 'dlMwanga 9s ease-in-out infinite', pointerEvents: 'none',
+        }} />
+
+        <div className="dl-hero-grid" style={{
+          position: 'relative', zIndex: 2, maxWidth: 1100, margin: '0 auto',
+          display: 'grid', gridTemplateColumns: '1.08fr .92fr', gap: 46, alignItems: 'center',
+        }}>
+          <Ingia>
+            <div style={{
+              display: 'inline-flex', alignItems: 'center', gap: 8, padding: '7px 16px',
+              background: 'rgba(242,183,5,.16)', border: '1px solid rgba(242,183,5,.42)',
+              borderRadius: 30, fontSize: 11.5, fontWeight: 900, letterSpacing: 1.4,
+              color: '#FDF0CC', marginBottom: 22,
+            }}>✦ MPYA 2027 · MWAKA MPYA, MFUMO MPYA</div>
+
+            <h1 className="dl-h1" style={{
+              fontSize: 'clamp(32px,4.6vw,54px)', fontWeight: 900, lineHeight: 1.06,
+              letterSpacing: -1.8, color: '#fff', margin: '0 0 20px',
+            }}>
+              Duka lako mfukoni mwako.<br />
+              <span style={{ color: K.dhahabu }}>Hata bila intaneti.</span>
+            </h1>
+
+            <p style={{
+              fontSize: 'clamp(14.5px,1.3vw,17px)', lineHeight: 1.7,
+              color: 'rgba(255,255,255,.82)', maxWidth: 480, margin: '0 0 28px',
+            }}>
+              Uza, fuatilia stock, kumbuka madeni na jua faida yako halisi — kwa simu
+              uliyonayo. Mtandao ukikatika, mauzo yanaendelea.
+            </p>
+
+            <div className="dl-cta" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 22 }}>
+              <button className="dl-btn" onClick={bonyeza(onSignup)} style={{
+                padding: '15px 28px', borderRadius: 14, border: 'none',
+                background: K.dhahabu, color: K.nyeusi, fontWeight: 900, fontSize: 15,
+                cursor: 'pointer', boxShadow: '0 12px 32px rgba(242,183,5,.38)',
+              }}>Anza bure siku 14 →</button>
+              <button className="dl-btn" onClick={bonyeza(onDemo)} style={{
+                padding: '15px 26px', borderRadius: 14, color: '#fff',
+                background: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.26)',
+                fontWeight: 800, fontSize: 15, cursor: 'pointer', backdropFilter: 'blur(8px)',
+              }}>▶ Tazama inavyofanya kazi</button>
+            </div>
+
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 10,
+              fontSize: 12.5, color: 'rgba(255,255,255,.66)',
+            }}>
+              <span style={{
+                width: 7, height: 7, borderRadius: '50%', background: K.dhahabu,
+                boxShadow: '0 0 0 4px rgba(242,183,5,.18)', flexShrink: 0,
+              }} />
+              Hakuna kadi ya benki · Hakuna mkataba · Futa wakati wowote
+            </div>
+          </Ingia>
+
+          {/* SIMU */}
+          <Ingia kuchelewa={0.15} style={{ position: 'relative' }}>
+            <div className="dl-badge" style={{
+              position: 'absolute', top: 18, right: 6, zIndex: 4,
+              background: K.dhahabu, color: K.nyeusi, fontSize: 10.5, fontWeight: 900,
+              letterSpacing: 0.6, padding: '7px 12px', borderRadius: 9,
+              boxShadow: '0 8px 22px rgba(242,183,5,.4)',
+            }}>📴 HAKUNA MTANDAO</div>
+
+            <div className="dl-simu" style={{
+              width: 268, margin: '0 auto', background: '#0F1A14', borderRadius: 30,
+              padding: 10, boxShadow: '0 30px 70px rgba(0,0,0,.45)',
+              border: '1px solid rgba(255,255,255,.12)',
+            }}>
+              <div style={{ background: '#fff', borderRadius: 22, overflow: 'hidden' }}>
+                <div style={{ background: `linear-gradient(140deg,${K.kijani},${K.kijaniIvu})`, color: '#fff', padding: '14px 14px 16px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, opacity: 0.85, marginBottom: 6 }}>
+                    <span>Duka la Rehema</span><span>Leo</span>
+                  </div>
+                  <div style={{ fontSize: 25, fontWeight: 900, letterSpacing: -0.8 }}>TZS 48,500</div>
+                </div>
+                <div style={{ padding: '11px 11px 13px', color: K.nyeusi }}>
+                  {[['Sukari 1kg × 2', '7,000'], ['Mafuta 1L', '9,500'], ['Unga 5kg', '32,000']].map(([a, b], i) => (
+                    <div key={i} style={{
+                      display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                      border: `1px solid ${K.mstari}`, borderRadius: 10,
+                      padding: '9px 11px', marginBottom: 7, fontSize: 12.5,
+                    }}><span>{a}</span><b>{b}</b></div>
+                  ))}
+                  <div style={{
+                    background: K.kijani, color: '#fff', textAlign: 'center',
+                    padding: '11px 0', borderRadius: 11, fontWeight: 900, fontSize: 12.5, marginTop: 3,
+                  }}>✔ Mauzo yamehifadhiwa</div>
+                </div>
+              </div>
+            </div>
+          </Ingia>
+        </div>
+      </div>
+
+      {/* ================= BILA INTANETI ================= */}
+      <Sehemu bg={K.laini} py={72}>
+        <div className="dl-off" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 46, alignItems: 'center' }}>
+          <div>
+            <Kichwa
+              juu="MTANDAO UKIKATIKA"
+              kuu="Biashara haisimami"
+              chini="Hapa Tanzania mtandao si wa uhakika kila mahali. Mifumo mingi inakufa ukikatika. DukaLangu inaendelea."
+            />
+            <Ingia kuchelewa={0.1}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+                {[
+                  ['Mtandao unakatika', 'Hakuna kinachosimama. Unaendelea kuuza kama kawaida.'],
+                  ['Mauzo yanahifadhiwa kwenye simu', 'Kila mauzo yanakaa salama ndani ya kifaa chako.'],
+                  ['Mtandao unarudi', 'Yote yanapanda yenyewe. Hauhitaji kukumbuka kitu.'],
+                ].map(([t, d], i) => (
+                  <div key={i} style={{ display: 'flex', gap: 16, position: 'relative', paddingBottom: i < 2 ? 26 : 0 }}>
+                    <div style={{ position: 'relative', flexShrink: 0 }}>
+                      <div style={{
+                        width: 34, height: 34, borderRadius: '50%', background: K.kijani, color: '#fff',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontWeight: 900, fontSize: 13.5,
+                      }}>{i + 1}</div>
+                      {i < 2 && <div style={{
+                        position: 'absolute', left: 16.5, top: 34, bottom: -26,
+                        width: 1.5, background: K.mstari,
+                      }} />}
+                    </div>
+                    <div style={{ paddingTop: 4 }}>
+                      <div style={{ fontWeight: 800, fontSize: 15, color: K.nyeusi, marginBottom: 4 }}>{t}</div>
+                      <div style={{ fontSize: 13.5, color: K.kijivu, lineHeight: 1.6 }}>{d}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Ingia>
+          </div>
+
+          <Ingia kuchelewa={0.15}>
+            <div style={{
+              background: '#fff', border: `1px solid ${K.mstari}`, borderRadius: 20,
+              padding: 26, boxShadow: '0 12px 40px rgba(16,24,40,.07)',
+            }}>
+              <div style={{ fontSize: 12, fontWeight: 900, letterSpacing: 1.6, color: K.kijivu, marginBottom: 18 }}>
+                YANAYOSUBIRI KUPANDA
+              </div>
+              {[['Mauzo', 7], ['Bidhaa mpya', 2], ['Madeni', 1]].map(([t, n], i) => (
+                <div key={i} style={{
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                  padding: '13px 0', borderBottom: i < 2 ? `1px solid ${K.laini}` : 'none',
+                }}>
+                  <span style={{ fontSize: 14, color: K.nyeusi, fontWeight: 600 }}>{t}</span>
+                  <span style={{
+                    background: K.kijaniLaini, color: K.kijani, fontWeight: 900,
+                    fontSize: 13, padding: '5px 13px', borderRadius: 20, minWidth: 40, textAlign: 'center',
+                  }}><Hesabu hadi={n} muda={900} /></span>
+                </div>
+              ))}
+              <div style={{
+                marginTop: 18, background: K.kijaniLaini, border: `1px solid #C2DED1`,
+                borderRadius: 12, padding: '12px 14px', fontSize: 12.5,
+                color: K.kijaniIvu, fontWeight: 700, lineHeight: 1.5,
+              }}>
+                ✔ Mtandao ukirudi, yote yanapanda yenyewe — hauhitaji kubonyeza kitu.
+              </div>
+            </div>
+          </Ingia>
+        </div>
+      </Sehemu>
+
+      {/* ================= HUDUMA ================= */}
+      <Sehemu id="huduma" bg="#fff">
+        <Kichwa
+          juu="HUDUMA"
+          kuu="Kila kitu duka lako linahitaji"
+          chini="Si mfumo wa kuuza tu. Ni mahali unapojua biashara yako inasimama wapi."
+        />
+        <div className="dl-grid3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 18 }}>
+          {[
+            ['🛒', 'Kuuza kwa haraka', 'Tafuta bidhaa, piga barcode, maliza mauzo kwa sekunde. Risiti inakwenda kwa mteja kwa SMS.'],
+            ['📦', 'Stock inayojijua', 'Bidhaa zikipungua unaambiwa kabla hazijaisha. Hakuna tena kugundua ukiwa na mteja mbele yako.'],
+            ['💳', 'Madeni yanayokumbukwa', 'Nani anadaiwa, kiasi gani, tangu lini. Ukumbusho unakwenda kwa SMS bila wewe kupiga simu.'],
+            ['📈', 'Faida halisi', 'Si mapato — faida. Kwa bidhaa, kwa siku, kwa muuzaji. Unajua kipi kinakulipa.'],
+            ['👥', 'Wafanyakazi', 'Kila muuzaji na akaunti yake. Unaona aliyeuza nini, lini, na kwa bei gani.'],
+            ['🏪', 'Matawi', 'Maduka mawili au matano — yote kwenye skrini moja, kila moja na hesabu zake.'],
+          ].map(([i, t, d], n) => (
+            <Ingia key={n} kuchelewa={(n % 3) * 0.08}>
+              <div className="dl-kadi" style={{
+                background: '#fff', border: `1px solid ${K.mstari}`, borderRadius: 18,
+                padding: 24, height: '100%', boxSizing: 'border-box',
+              }}>
+                <div style={{
+                  width: 46, height: 46, borderRadius: 13, background: K.kijaniLaini,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: 22, marginBottom: 15,
+                }}>{i}</div>
+                <h3 style={{ fontSize: 16, fontWeight: 900, color: K.nyeusi, margin: '0 0 7px' }}>{t}</h3>
+                <p style={{ fontSize: 13.5, color: K.kijivu, lineHeight: 1.65, margin: 0 }}>{d}</p>
+              </div>
+            </Ingia>
+          ))}
+        </div>
+      </Sehemu>
+
+      {/* ================= HATUA ================= */}
+      <Sehemu id="hatua" bg={K.kijaniIvu} py={72}>
+        <Kichwa mweupe juu="JINSI INAVYOFANYA KAZI" kuu="Dakika tano, si wiki" />
+        <div className="dl-grid3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 16 }}>
+          {[
+            ['Jisajili bure', 'Jina la duka na namba ya simu. Hakuna kadi ya benki, hakuna mkataba.'],
+            ['Ingiza bidhaa zako', 'Moja moja, au kwa faili la Excel ulilonalo tayari. Tunakusaidia.'],
+            ['Anza kuuza', 'Siku 14 bure. Ikikufaa unaendelea, isipokufaa unaacha — data yako inabaki yako.'],
+          ].map(([t, d], i) => (
+            <Ingia key={i} kuchelewa={i * 0.1}>
+              <div style={{
+                background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.12)',
+                borderRadius: 18, padding: 24, height: '100%', boxSizing: 'border-box',
+              }}>
+                <div style={{
+                  width: 34, height: 34, borderRadius: 10, background: K.dhahabu, color: K.nyeusi,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontWeight: 900, fontSize: 15, marginBottom: 15,
+                }}>{i + 1}</div>
+                <h3 style={{ fontSize: 16, fontWeight: 900, color: '#fff', margin: '0 0 7px' }}>{t}</h3>
+                <p style={{ fontSize: 13.5, color: 'rgba(255,255,255,.66)', lineHeight: 1.65, margin: 0 }}>{d}</p>
+              </div>
+            </Ingia>
+          ))}
+        </div>
+      </Sehemu>
+
+      {/* ================= VIDEO ================= */}
+      <Sehemu bg="#fff" py={72}>
+        <Kichwa
+          juu="VIDEO ZA MAFUNZO"
+          kuu="Tazama kabla hujaanza"
+          chini="Kujisajili, kuingiza bidhaa, kuuza, na kuona ripoti — kila moja kwa video fupi."
+        />
+        <Ingia>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
+            {['📝 Kujisajili', '📦 Kuingiza bidhaa', '🛒 Kuuza', '📊 Ripoti'].map((t, i) => (
+              <button key={i} onClick={() => setActiveVideo(i)} style={{
+                padding: '9px 18px', borderRadius: 30, cursor: 'pointer', fontWeight: 800, fontSize: 13,
+                border: `1.5px solid ${activeVideo === i ? K.kijani : K.mstari}`,
+                background: activeVideo === i ? K.kijani : '#fff',
+                color: activeVideo === i ? '#fff' : K.kijivu, transition: 'all .2s',
+              }}>{t}</button>
+            ))}
+          </div>
+          <div style={{ maxWidth: 820 }}>
+            {[
+              { src: '/videos/demo1.mp4', t: 'Jinsi ya kujisajili', d: 'Jaza taarifa za biashara, chagua aina, na anza — majaribio ya bure.' },
+              { src: '/videos/demo2.mp4', t: 'Kuingiza bidhaa', d: 'Ongeza bidhaa mpya — jina, bei ya kuuza, stock, na bei ya kununua.' },
+              { src: '/videos/demo3.mp4', t: 'Kuuza bidhaa', d: 'Chagua bidhaa, njia ya malipo, ona chenji, na toa risiti ya kitaalamu.' },
+              { src: '/videos/demo4.mp4', t: 'Ripoti na dashibodi', d: 'Ona mauzo, faida, na afya ya biashara kwa siku, wiki au mwezi.' },
+            ].map((v, i) => i === activeVideo && (
+              <div key={v.src} style={{
+                borderRadius: 18, overflow: 'hidden', border: `1px solid ${K.mstari}`,
+                boxShadow: '0 16px 46px rgba(16,24,40,.1)',
+              }}>
+                <video key={v.src} src={v.src} controls autoPlay muted loop playsInline
+                  style={{ width: '100%', display: 'block', background: K.kijani, aspectRatio: '16/9' }} />
+                <div style={{ padding: '16px 20px' }}>
+                  <div style={{ fontWeight: 900, fontSize: 15.5, color: K.nyeusi, marginBottom: 4 }}>{v.t}</div>
+                  <div style={{ fontSize: 13, color: K.kijivu, lineHeight: 1.6 }}>{v.d}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Ingia>
+      </Sehemu>
+
+      {/* ================= BEI ================= */}
+      <Sehemu id="bei" bg={K.laini} py={72}>
+        <Kichwa juu="BEI" kuu="Bei moja, wazi" chini="Hakuna gharama za kujificha. Unalipa unapotumia." />
+        <div className="dl-grid2" style={{
+          display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 16, alignItems: 'stretch',
+        }}>
+          {[
+            { n: 'Majaribio', bei: 'Bure', kiambishi: '· siku 14', d: 'Kila kitu, bila kikomo. Hakuna kadi ya benki.', f: ['Mauzo ya POS', 'Stock na bidhaa', 'Wateja na madeni', 'Ripoti za msingi'], kuu: false },
+            { n: 'Basic', bei: '15,000', kiambishi: 'TZS/mwezi', d: 'Duka moja. Ndiyo inayotosha maduka mengi.', f: ['Yote ya majaribio', 'Wafanyakazi 3', 'Tawi 1', 'Supervisors', 'Arifa na SMS za risiti'], kuu: true },
+            { n: 'Premium', bei: '25,000', kiambishi: 'TZS/mwezi', d: 'Biashara inayokua na matawi mengi.', f: ['Yote ya Basic', 'Matawi hadi 10', 'Wafanyakazi bila kikomo', 'Ripoti za kina', 'SMS Center otomatiki', 'Export CSV na PDF'], kuu: false },
+          ].map((p, i) => (
+            <Ingia key={i} kuchelewa={i * 0.08} style={{ height: '100%' }}>
+              <div style={{
+                position: 'relative', background: '#fff', borderRadius: 20, padding: 26,
+                height: '100%', boxSizing: 'border-box',
+                border: p.kuu ? `2px solid ${K.kijani}` : `1px solid ${K.mstari}`,
+                boxShadow: p.kuu ? '0 16px 46px rgba(10,110,71,.16)' : '0 2px 10px rgba(16,24,40,.04)',
+              }}>
+                {p.kuu && <div style={{
+                  position: 'absolute', top: -12, left: 22, background: K.kijani, color: '#fff',
+                  fontSize: 10.5, fontWeight: 900, letterSpacing: 1.2,
+                  padding: '5px 13px', borderRadius: 20,
+                }}>MAARUFU</div>}
+                <div style={{ fontSize: 13.5, fontWeight: 900, color: K.nyeusi }}>{p.n}</div>
+                <div style={{ margin: '10px 0 8px', display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                  <span style={{ fontSize: 34, fontWeight: 900, color: K.nyeusi, letterSpacing: -1.4 }}>{p.bei}</span>
+                  <span style={{ fontSize: 12.5, color: K.kijivu, fontWeight: 700 }}>{p.kiambishi}</span>
+                </div>
+                <p style={{ fontSize: 12.5, color: K.kijivu, lineHeight: 1.6, margin: '0 0 16px' }}>{p.d}</p>
+                <div style={{ borderTop: `1px solid ${K.laini}`, paddingTop: 14, marginBottom: 18 }}>
+                  {p.f.map((f, j) => (
+                    <div key={j} style={{ display: 'flex', gap: 9, padding: '5px 0', fontSize: 13, color: '#475569' }}>
+                      <span style={{ color: K.kijani, fontWeight: 900 }}>✓</span>{f}
+                    </div>
+                  ))}
+                </div>
+                <button className="dl-btn" onClick={bonyeza(onSignup)} style={{
+                  width: '100%', padding: 13, borderRadius: 12, border: 'none', cursor: 'pointer',
+                  fontWeight: 900, fontSize: 14,
+                  background: p.kuu ? `linear-gradient(140deg,${K.kijaniIvu},${K.kijani})` : K.laini,
+                  color: p.kuu ? '#fff' : K.nyeusi,
+                }}>Anza sasa →</button>
+              </div>
+            </Ingia>
+          ))}
+        </div>
+      </Sehemu>
+
+      {/* ================= MAONI ================= */}
+      <Sehemu bg="#fff" py={72}>
+        <Kichwa
+          juu="MAONI YA WATEJA"
+          kuu="Wanachosema wafanyabiashara"
+          chini="Wajasiriamali wa Tanzania wanaotumia DukaLangu kila siku."
+        />
+        <div className="dl-grid3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 18 }}>
+          {[
+            { n: 'Mwajuma S.', b: 'Duka la Vyakula, Urambo', t: 'Zamani nilikuwa naandika mauzo kwenye daftari. Sasa kila kitu kiko kwenye simu. Naona faida yangu ya kila siku bila kuhesabu.' },
+            { n: 'Emmanuel K.', b: 'Agrovet, Urambo', t: 'Ripoti za kila siku zinanifikia asubuhi. Najua stock inayoisha kabla haijaisha kabisa. Hii imeniokoa hasara kubwa.' },
+            { n: 'Halima J.', b: 'Duka la Jumla, Tabora Mjini', t: 'Nina matawi mawili — Tabora na Urambo. Naona mauzo ya yote kutoka nyumbani. Sihitaji kwenda kila duka kila siku.' },
+            { n: 'Ramadhani M.', b: 'Duka la Pembejeo, Urambo', t: 'Wakulima wananunua kwa mkopo. Mfumo unanikumbusha nani anadaiwa na nani amechelewa. Madeni yamepungua sana.' },
+            { n: 'Salum A.', b: 'Duka la Vipuri, Tabora', t: 'Mfumo unafanya kazi hata mtandao ukiwa mbovu. Hapa Tabora mtandao si mzuri kila wakati, lakini biashara inaendelea.' },
+            { n: 'Asha M.', b: 'Duka la Dawa, Urambo', t: 'Kila kitu kiko Kiswahili. Sikuwa na uzoefu wa kompyuta, lakini nilijifunza kwa siku moja tu.' },
+          ].map((t, i) => (
+            <Ingia key={i} kuchelewa={(i % 3) * 0.08}>
+              <div className="dl-kadi" style={{
+                background: '#fff', border: `1px solid ${K.mstari}`, borderRadius: 18,
+                padding: 24, height: '100%', boxSizing: 'border-box',
+                display: 'flex', flexDirection: 'column',
+              }}>
+                <div style={{ color: K.dhahabu, fontSize: 14, letterSpacing: 2, marginBottom: 12 }}>★★★★★</div>
+                <p style={{ fontSize: 13.5, color: '#475569', lineHeight: 1.7, margin: '0 0 18px', flex: 1 }}>{t.t}</p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 11, paddingTop: 14, borderTop: `1px solid ${K.laini}` }}>
+                  <div style={{
+                    width: 40, height: 40, borderRadius: '50%', background: K.kijaniLaini,
+                    color: K.kijani, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontWeight: 900, fontSize: 15, flexShrink: 0,
+                  }}>{t.n[0]}</div>
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 900, color: K.nyeusi }}>{t.n}</div>
+                    <div style={{ fontSize: 11.5, color: '#98A2B3' }}>{t.b}</div>
+                  </div>
+                </div>
+              </div>
+            </Ingia>
+          ))}
+        </div>
+      </Sehemu>
+
+      {/* ================= MASWALI ================= */}
+      <Sehemu id="maswali" bg={K.laini} py={72}>
+        <Kichwa juu="MASWALI" kuu="Una swali? Tuna jibu" />
+        <Ingia>
+          <div style={{ maxWidth: 780, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {[
+              ['DukaLangu ni nini hasa?', 'Ni mfumo wa kusimamia biashara (POS) uliotengenezwa mahsusi kwa wafanyabiashara wa Tanzania. Unakusaidia kurekodi mauzo, kufuatilia bidhaa, kusimamia madeni, kudhibiti matumizi, na kupata ripoti za biashara yako — yote kutoka kwenye simu au kompyuta yako.'],
+              ['Je ninahitaji intaneti?', 'Mfumo unafanya kazi hata bila intaneti. Unaweza kuuza, kuongeza bidhaa, na kurekodi madeni ukiwa offline. Data inahifadhiwa kwenye kifaa chako, na inapanda kwenye mtandao mara intaneti inaporudi. Hii inafaa sana kwa maeneo yenye mtandao dhaifu.'],
+              ['Naanza vipi? Ni ngumu?', 'Ni rahisi sana. Jisajili kwa dakika mbili (jina la biashara, simu, email). Utapata majaribio ya bure. Kisha ongeza bidhaa zako — unaweza kuandika moja moja au kupakia Excel. Ukiwa tayari, anza kuuza. Tuna video za mafunzo pia.'],
+              ['Bei ni ngapi na nalipaje?', 'Basic ni TZS 15,000 kwa mwezi (duka moja) na Premium ni TZS 25,000 (matawi mengi pamoja na vipengele vya ziada). Hakuna gharama ya kujiunga wala gharama za siri. Unalipa ndani ya mfumo wenyewe: bonyeza LIPA SASA, weka namba yako ya simu, kisha thibitisha kwa PIN. Mfumo unajifungua papo hapo bila kusubiri mtu.'],
+              ['Nikitaka kuacha, data yangu itakuwaje?', 'Data yako ni yako. Unaweza kupakua ripoti zako (Excel au PDF) wakati wowote. Hakuna mkataba wa kukufunga — ukiacha kulipa, mfumo unafunga lakini data yako inabaki. Ukirudi, unaendelea ulipoishia.'],
+              ['Wafanyakazi na matawi mengi?', 'Ndio. Unaweza kuongeza wafanyakazi na kuwapa ruhusa tofauti — mfanyakazi anauza lakini haoni faida yako. Unaona nani ameuza nini na lini, hii inadhibiti wizi. Kwa Premium, unaweza pia kusimamia matawi mengi na kuona mauzo ya kila tawi kwa pekee.'],
+              ['Naweza kufuatilia madeni?', 'Ndio. Unarekodi mteja anayedaiwa, kiasi, na tarehe ya kulipa. Mfumo unakukumbusha nani anadaiwa na nani amechelewa. Unaweza pia kutuma SMS ya ukumbusho kwa mteja moja kwa moja.'],
+              ['Ni salama? Data yangu inalindwa?', 'Ndio. Data yako inahifadhiwa kwenye seva salama yenye ulinzi wa kimataifa. Kila biashara ina data yake pekee — hakuna mtu mwingine anayeweza kuona mauzo yako. Tunahifadhi nakala kila siku.'],
+              ['Nikipata tatizo, nitasaidiwaje?', 'Tuna msaada kwa simu na WhatsApp: +255 617 288 752. Pia kuna sehemu ya Tiketi ndani ya mfumo — andika tatizo lako, tutakujibu.'],
+            ].map(([q, a], i) => <Swali key={i} q={q} a={a} />)}
+          </div>
+        </Ingia>
+      </Sehemu>
+
+      {/* ================= WITO ================= */}
+      <div style={{
+        background: `linear-gradient(135deg,${K.kijaniIvu},${K.kijani})`,
+        padding: '68px 16px', textAlign: 'center', color: '#fff',
+      }}>
+        <Ingia>
+          <h2 style={{
+            fontSize: 'clamp(26px,3.6vw,40px)', fontWeight: 900,
+            letterSpacing: -1.2, margin: '0 0 14px', lineHeight: 1.14,
+          }}>Anza mwaka 2027 ukijua<br />biashara yako inasimama wapi</h2>
+          <p style={{
+            fontSize: 'clamp(14px,1.2vw,16.5px)', opacity: 0.86,
+            maxWidth: 520, margin: '0 auto 28px', lineHeight: 1.65,
+          }}>Siku 14 bure. Hakuna kadi ya benki. Ukiacha, data yako inabaki yako.</p>
+          <button className="dl-btn" onClick={bonyeza(onSignup)} style={{
+            padding: '16px 36px', borderRadius: 14, border: 'none',
+            background: K.dhahabu, color: K.nyeusi, fontWeight: 900, fontSize: 15.5,
+            cursor: 'pointer', boxShadow: '0 14px 36px rgba(242,183,5,.4)',
+          }}>Anza bure sasa →</button>
+        </Ingia>
+      </div>
+
+      {/* ================= CHINI ================= */}
+      <footer style={{ background: K.nyeusi, color: '#9AA5A0', padding: '44px 16px 22px' }}>
+        <div style={{ maxWidth: 1100, margin: '0 auto' }}>
+          <div style={{
+            display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(220px,100%),1fr))',
+            gap: 26, marginBottom: 30,
+          }}>
+            <div>
+              <img src="/logo.png" alt="Duka Langu" style={{ height: 46, width: 'auto', marginBottom: 14 }} />
+              <p style={{ fontSize: 12.5, lineHeight: 1.7, margin: 0 }}>
+                Mfumo wa kisasa wa POS unaowasaidia wajasiriamali Tanzania kuendesha biashara kwa ufanisi.
+              </p>
+            </div>
+            <div>
+              <div style={{ fontSize: 11.5, fontWeight: 900, color: '#fff', letterSpacing: 1.4, marginBottom: 13 }}>WASILIANA NASI</div>
+              <div style={{ fontSize: 12.5, lineHeight: 2 }}>
+                <a href="https://wa.me/255628986770" target="_blank" rel="noreferrer" style={{ color: '#C2DED1', textDecoration: 'none' }}>💬 +255 628 986 770 (WhatsApp)</a><br />
+                <a href="tel:+255628319789" style={{ color: '#C2DED1', textDecoration: 'none' }}>📞 +255 628 319 789</a><br />
+                <a href="mailto:dukalangusupport@gmail.com" style={{ color: '#C2DED1', textDecoration: 'none' }}>📧 dukalangusupport@gmail.com</a>
+              </div>
+            </div>
+            <div>
+              <div style={{ fontSize: 11.5, fontWeight: 900, color: '#fff', letterSpacing: 1.4, marginBottom: 13 }}>JIUNGE NASI</div>
+              <div style={{ fontSize: 12.5, lineHeight: 2 }}>
+                <span style={{ cursor: 'pointer' }} onClick={onLogin}>🔐 Ingia</span><br />
+                <span style={{ cursor: 'pointer' }} onClick={onSignup}>🚀 Jisajili</span><br />
+                <span style={{ cursor: 'pointer' }} onClick={onDemo}>👁️ Demo</span>
+              </div>
+            </div>
+          </div>
+          <div style={{ borderTop: '1px solid #3A4A42', paddingTop: 20, textAlign: 'center', fontSize: 11.5 }}>
+            © 2027 Duka Langu — Tanzania 🇹🇿
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+// ---------- swali linalofunguka ----------
+function Swali({ q, a }) {
+  const [wazi, setWazi] = useState(false);
+  return (
+    <div style={{
+      border: `1px solid ${K.mstari}`, borderRadius: 14, overflow: 'hidden',
+      background: '#fff', transition: 'all .2s',
     }}>
-      <span style={{fontSize:14.5,fontWeight:700,color:'#17231D',flex:1}}>{q}</span>
-      <span style={{
-        width:24,height:24,borderRadius:'50%',flexShrink:0,
-        background:open?'#0A6E47':'#F6F8F7',color:open?'#fff':'#98A2B3',
-        display:'flex',alignItems:'center',justifyContent:'center',
-        fontSize:14,fontWeight:800,transition:'all 0.2s',
-        transform:open?'rotate(45deg)':'none',
-      }}>+</span>
-    </button>
-    {open&&<div style={{
-      padding:'0 20px 18px',fontSize:14,color:'#475569',lineHeight:1.75,
-      animation:'fadeInUp 0.25s ease',
-    }}>
-      {a}
-    </div>}
-  </div>;
+      <button onClick={() => setWazi(!wazi)} style={{
+        width: '100%', padding: '16px 19px', background: 'none', border: 'none',
+        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+        gap: 12, cursor: 'pointer', textAlign: 'left',
+      }}>
+        <span style={{ fontSize: 14.5, fontWeight: 800, color: K.nyeusi, flex: 1 }}>{q}</span>
+        <span style={{
+          width: 24, height: 24, borderRadius: '50%', flexShrink: 0,
+          background: wazi ? K.kijani : K.laini, color: wazi ? '#fff' : '#98A2B3',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontSize: 14, fontWeight: 900,
+          transform: wazi ? 'rotate(45deg)' : 'none', transition: 'all .2s',
+        }}>+</span>
+      </button>
+      {wazi && <div style={{
+        padding: '0 19px 17px', fontSize: 13.5, color: '#475569', lineHeight: 1.75,
+      }}>{a}</div>}
+    </div>
+  );
 }

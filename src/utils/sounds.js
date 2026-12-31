@@ -3,10 +3,15 @@
 // Inazalisha toni za kisasa zinazovutia
 // ============================================================
 
+// Kitufe cha kuzima ni kimoja kwa mfumo mzima — kipo sauti.js.
+// Mtumiaji akizima kwenye landing page, milio ya mauzo nayo inazimika.
+import { niKimya } from './sauti';
+
 let audioCtx = null;
 
 // Pata au unda AudioContext (mara moja tu)
 function getCtx() {
+  if (niKimya()) return null;
   if (!audioCtx) {
     try {
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
