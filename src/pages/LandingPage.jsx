@@ -15,8 +15,7 @@
 //   ya kujianzisha — si uchaguzi wetu.
 // ============================================================
 import React, { useState, useEffect, useRef } from 'react';
-import { mlioWaDhahabu, niKimya, badilishaKimya } from '../utils/sauti';
-import IkoniSauti from '../components/IkoniSauti';
+import { mlioWaDhahabu } from '../utils/sauti';
 
 const K = {
   kijani: '#0A6E47', kijaniIvu: '#06502F', dhahabu: '#F2B705',
@@ -89,7 +88,7 @@ const Kichwa = ({ juu, kuu, chini, mweupe }) => (
       fontSize: 11.5, fontWeight: 900, letterSpacing: 2.4, marginBottom: 12,
       color: mweupe ? K.dhahabu : K.kijani,
     }}>{juu}</div>
-    <h2 style={{
+    <h2 className="dl-kichwa" style={{
       fontSize: 'clamp(26px,3.6vw,40px)', fontWeight: 900, letterSpacing: -1,
       margin: '0 0 12px', color: mweupe ? '#fff' : K.nyeusi, lineHeight: 1.12,
     }}>{kuu}</h2>
@@ -102,7 +101,6 @@ const Kichwa = ({ juu, kuu, chini, mweupe }) => (
 
 export default function LandingPage({ onLogin, onSignup, onDemo }) {
   const [activeVideo, setActiveVideo] = useState(0);
-  const [kimya, setKimya] = useState(() => niKimya());
 
   const bonyeza = fn => () => { mlioWaDhahabu(); if (fn) fn(); };
   const nenda = id => () => {
@@ -113,10 +111,11 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
   return (
     <div style={{ background: '#fff', fontFamily: 'Inter,system-ui,sans-serif', overflowX: 'hidden' }}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Outfit:wght@500;700;800;900&display=swap');
         @keyframes dlElea{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
         @keyframes dlMwanga{0%,100%{opacity:.45}50%{opacity:.75}}
         @keyframes dlMstari{to{stroke-dashoffset:0}}
+        .dl-kichwa{font-family:Outfit,Inter,system-ui,sans-serif}
         .dl-kadi{transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s,border-color .35s}
         .dl-kadi:hover{transform:translateY(-6px);box-shadow:0 18px 44px rgba(10,110,71,.14);border-color:#C2DED1}
         .dl-btn{transition:transform .25s,box-shadow .25s,background .25s}
@@ -155,16 +154,6 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
             <a onClick={nenda('maswali')}>Maswali</a>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <button
-              onClick={() => setKimya(badilishaKimya())}
-              aria-label={kimya ? 'Washa sauti' : 'Zima sauti'}
-              title={kimya ? 'Washa sauti' : 'Zima sauti'}
-              style={{
-                width: 34, height: 34, borderRadius: 10, cursor: 'pointer',
-                background: '#fff', border: `1px solid ${K.mstari}`, color: K.kijivu,
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              }}
-            ><IkoniSauti kimya={kimya} /></button>
             <button className="dl-btn" onClick={bonyeza(onLogin)} style={{
               padding: '9px 18px', borderRadius: 11, border: `1.5px solid ${K.kijani}`,
               background: '#fff', color: K.kijani, fontWeight: 800, fontSize: 13, cursor: 'pointer',
@@ -212,7 +201,7 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
               color: '#FDF0CC', marginBottom: 22,
             }}>✦ MPYA 2027 · MWAKA MPYA, MFUMO MPYA</div>
 
-            <h1 className="dl-h1" style={{
+            <h1 className="dl-h1 dl-kichwa" style={{
               fontSize: 'clamp(32px,4.6vw,54px)', fontWeight: 900, lineHeight: 1.06,
               letterSpacing: -1.8, color: '#fff', margin: '0 0 20px',
             }}>
@@ -233,8 +222,8 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
                 padding: '15px 28px', borderRadius: 14, border: 'none',
                 background: K.dhahabu, color: K.nyeusi, fontWeight: 900, fontSize: 15,
                 cursor: 'pointer', boxShadow: '0 12px 32px rgba(242,183,5,.38)',
-              }}>Anza bure siku 14 →</button>
-              <button className="dl-btn" onClick={bonyeza(onDemo)} style={{
+              }}>Anza bure siku 5 →</button>
+              <button className="dl-btn" onClick={() => { mlioWaDhahabu(); nenda('video')(); }} style={{
                 padding: '15px 26px', borderRadius: 14, color: '#fff',
                 background: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.26)',
                 fontWeight: 800, fontSize: 15, cursor: 'pointer', backdropFilter: 'blur(8px)',
@@ -253,39 +242,75 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
             </div>
           </Ingia>
 
-          {/* SIMU */}
+          {/* SIMU KAMILI — picha halisi ya mfumo, si ya kubuni.
+              Ni skrini ya Mauzo ikiwa na kikapu chenye bidhaa tatu. */}
           <Ingia kuchelewa={0.15} style={{ position: 'relative' }}>
             <div className="dl-badge" style={{
-              position: 'absolute', top: 18, right: 6, zIndex: 4,
+              position: 'absolute', top: 26, right: 0, zIndex: 5,
               background: K.dhahabu, color: K.nyeusi, fontSize: 10.5, fontWeight: 900,
               letterSpacing: 0.6, padding: '7px 12px', borderRadius: 9,
               boxShadow: '0 8px 22px rgba(242,183,5,.4)',
-            }}>📴 HAKUNA MTANDAO</div>
+            }}>HAKUNA MTANDAO</div>
 
             <div className="dl-simu" style={{
-              width: 268, margin: '0 auto', background: '#0F1A14', borderRadius: 30,
-              padding: 10, boxShadow: '0 30px 70px rgba(0,0,0,.45)',
-              border: '1px solid rgba(255,255,255,.12)',
+              position: 'relative', width: 272, margin: '0 auto',
             }}>
-              <div style={{ background: '#fff', borderRadius: 22, overflow: 'hidden' }}>
-                <div style={{ background: `linear-gradient(140deg,${K.kijani},${K.kijaniIvu})`, color: '#fff', padding: '14px 14px 16px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, opacity: 0.85, marginBottom: 6 }}>
-                    <span>Duka la Rehema</span><span>Leo</span>
-                  </div>
-                  <div style={{ fontSize: 25, fontWeight: 900, letterSpacing: -0.8 }}>TZS 48,500</div>
-                </div>
-                <div style={{ padding: '11px 11px 13px', color: K.nyeusi }}>
-                  {[['Sukari 1kg × 2', '7,000'], ['Mafuta 1L', '9,500'], ['Unga 5kg', '32,000']].map(([a, b], i) => (
-                    <div key={i} style={{
-                      display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                      border: `1px solid ${K.mstari}`, borderRadius: 10,
-                      padding: '9px 11px', marginBottom: 7, fontSize: 12.5,
-                    }}><span>{a}</span><b>{b}</b></div>
-                  ))}
+              {/* vitufe vya kando */}
+              <div style={{ position: 'absolute', left: -3, top: 108, width: 3, height: 30, background: '#2A3A31', borderRadius: '3px 0 0 3px' }} />
+              <div style={{ position: 'absolute', left: -3, top: 148, width: 3, height: 52, background: '#2A3A31', borderRadius: '3px 0 0 3px' }} />
+              <div style={{ position: 'absolute', right: -3, top: 160, width: 3, height: 68, background: '#2A3A31', borderRadius: '0 3px 3px 0' }} />
+
+              {/* mwili wa simu */}
+              <div style={{
+                background: 'linear-gradient(150deg,#243029,#0F1A14)', borderRadius: 38,
+                padding: 9, boxShadow: '0 34px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14)',
+                border: '1px solid rgba(255,255,255,.14)',
+              }}>
+                <div style={{
+                  position: 'relative', background: '#fff', borderRadius: 30,
+                  overflow: 'hidden', height: 548,
+                }}>
+                  {/* upau wa hali */}
                   <div style={{
-                    background: K.kijani, color: '#fff', textAlign: 'center',
-                    padding: '11px 0', borderRadius: 11, fontWeight: 900, fontSize: 12.5, marginTop: 3,
-                  }}>✔ Mauzo yamehifadhiwa</div>
+                    position: 'absolute', top: 0, left: 0, right: 0, zIndex: 3, height: 34,
+                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                    padding: '0 17px', fontSize: 10.5, fontWeight: 800, color: K.nyeusi,
+                    background: 'linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,255,255,.75))',
+                    backdropFilter: 'blur(6px)',
+                  }}>
+                    <span>09:41</span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                      {/* hakuna mtandao: pembetatu imezimwa */}
+                      <svg width="13" height="10" viewBox="0 0 13 10" aria-hidden="true">
+                        <path d="M1 9h2V6H1zM4.5 9h2V3.5h-2zM8 9h2V1H8z" fill="#C9D3CD" />
+                      </svg>
+                      <svg width="16" height="9" viewBox="0 0 16 9" aria-hidden="true">
+                        <rect x="0.5" y="0.5" width="12" height="8" rx="2.2" fill="none" stroke="#17231D" strokeOpacity=".5" />
+                        <rect x="2" y="2" width="8.4" height="5" rx="1.2" fill="#17231D" />
+                        <rect x="13.6" y="3" width="1.6" height="3" rx=".7" fill="#17231D" fillOpacity=".5" />
+                      </svg>
+                    </span>
+                  </div>
+
+                  {/* notch */}
+                  <div style={{
+                    position: 'absolute', top: 7, left: '50%', transform: 'translateX(-50%)',
+                    width: 76, height: 19, background: '#0F1A14', borderRadius: 12, zIndex: 4,
+                  }} />
+
+                  {/* skrini halisi */}
+                  <img
+                    src="/mfumo-mauzo.jpg"
+                    alt="Skrini ya mauzo ya DukaLangu"
+                    loading="lazy"
+                    style={{ width: '100%', display: 'block' }}
+                  />
+
+                  {/* mstari wa chini wa simu */}
+                  <div style={{
+                    position: 'absolute', bottom: 7, left: '50%', transform: 'translateX(-50%)',
+                    width: 92, height: 4, borderRadius: 4, background: 'rgba(23,35,29,.3)', zIndex: 3,
+                  }} />
                 </div>
               </div>
             </div>
@@ -404,7 +429,7 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
           {[
             ['Jisajili bure', 'Jina la duka na namba ya simu. Hakuna kadi ya benki, hakuna mkataba.'],
             ['Ingiza bidhaa zako', 'Moja moja, au kwa faili la Excel ulilonalo tayari. Tunakusaidia.'],
-            ['Anza kuuza', 'Siku 14 bure. Ikikufaa unaendelea, isipokufaa unaacha — data yako inabaki yako.'],
+            ['Anza kuuza', 'Siku 5 bure. Ikikufaa unaendelea, isipokufaa unaacha — data yako inabaki yako.'],
           ].map(([t, d], i) => (
             <Ingia key={i} kuchelewa={i * 0.1}>
               <div style={{
@@ -425,7 +450,7 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
       </Sehemu>
 
       {/* ================= VIDEO ================= */}
-      <Sehemu bg="#fff" py={72}>
+      <Sehemu id="video" bg="#fff" py={72}>
         <Kichwa
           juu="VIDEO ZA MAFUNZO"
           kuu="Tazama kabla hujaanza"
@@ -472,7 +497,7 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
           display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 16, alignItems: 'stretch',
         }}>
           {[
-            { n: 'Majaribio', bei: 'Bure', kiambishi: '· siku 14', d: 'Kila kitu, bila kikomo. Hakuna kadi ya benki.', f: ['Mauzo ya POS', 'Stock na bidhaa', 'Wateja na madeni', 'Ripoti za msingi'], kuu: false },
+            { n: 'Majaribio', bei: 'Bure', kiambishi: '· siku 5', d: 'Kila kitu, bila kikomo. Hakuna kadi ya benki.', f: ['Mauzo ya POS', 'Stock na bidhaa', 'Wateja na madeni', 'Ripoti za msingi'], kuu: false },
             { n: 'Basic', bei: '15,000', kiambishi: 'TZS/mwezi', d: 'Duka moja. Ndiyo inayotosha maduka mengi.', f: ['Yote ya majaribio', 'Wafanyakazi 3', 'Tawi 1', 'Supervisors', 'Arifa na SMS za risiti'], kuu: true },
             { n: 'Premium', bei: '25,000', kiambishi: 'TZS/mwezi', d: 'Biashara inayokua na matawi mengi.', f: ['Yote ya Basic', 'Matawi hadi 10', 'Wafanyakazi bila kikomo', 'Ripoti za kina', 'SMS Center otomatiki', 'Export CSV na PDF'], kuu: false },
           ].map((p, i) => (
@@ -580,14 +605,14 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
         padding: '68px 16px', textAlign: 'center', color: '#fff',
       }}>
         <Ingia>
-          <h2 style={{
+          <h2 className="dl-kichwa" style={{
             fontSize: 'clamp(26px,3.6vw,40px)', fontWeight: 900,
             letterSpacing: -1.2, margin: '0 0 14px', lineHeight: 1.14,
           }}>Anza mwaka 2027 ukijua<br />biashara yako inasimama wapi</h2>
           <p style={{
             fontSize: 'clamp(14px,1.2vw,16.5px)', opacity: 0.86,
             maxWidth: 520, margin: '0 auto 28px', lineHeight: 1.65,
-          }}>Siku 14 bure. Hakuna kadi ya benki. Ukiacha, data yako inabaki yako.</p>
+          }}>Siku 5 bure. Hakuna kadi ya benki. Ukiacha, data yako inabaki yako.</p>
           <button className="dl-btn" onClick={bonyeza(onSignup)} style={{
             padding: '16px 36px', borderRadius: 14, border: 'none',
             background: K.dhahabu, color: K.nyeusi, fontWeight: 900, fontSize: 15.5,

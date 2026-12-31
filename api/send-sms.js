@@ -6,6 +6,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { otpFlow, otpKagua } from '../src/utils/otpFlow.js';
+import { ofaFlow } from '../src/utils/ofa2027.js';
 
 const SB_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
 const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_KEY;
@@ -144,10 +145,43 @@ async function shughulikiaOtp(req, res, kitendo) {
   return res.status(status).json(payload);
 }
 
+// ============================================================
+// OFA YA MWAKA MPYA 2027 — SIKU 5
+//
+// Iko hapa, si faili lake, kwa sababu ile ile ya OTP: Vercel
+// inaruhusu functions 12 kwenye mpango wa sasa na tuna 11.
+// Pia SMS inayotumwa inatoka hapa hapa.
+//
+// Tokeni ya mtumiaji inachukuliwa kwenye kichwa cha Authorization,
+// SI kwenye body — kivinjari hakiwezi kujidai ni mtu mwingine.
+// ============================================================
+async function shughulikiaOfa(req, res) {
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    console.error('[OFA] SUPABASE_SERVICE_ROLE_KEY haipo');
+    return res.status(500).json({ ok: false, sababu: 'ufunguo',
+      error: 'Mfumo haujawekwa vizuri. Wasiliana na msimamizi.' });
+  }
+
+  const kichwa = req.headers?.authorization || req.headers?.Authorization || '';
+  const tokeni = /^Bearer\s+(.+)$/i.test(kichwa) ? kichwa.replace(/^Bearer\s+/i, '').trim() : '';
+
+  const { status, payload, siri } = await ofaFlow({
+    sb: smsDb(),
+    tokeni,
+    tuma: (simu, ujumbe) => tumaKupitiaBeem(simu, ujumbe),
+  });
+
+  // Sababu halisi ya kosa inakwenda kwenye log ya seva pekee.
+  if (siri) console.error('[OFA]', payload?.sababu, siri);
+  else console.log('[OFA]', status, payload?.ok, payload?.sababu || '', payload?.sms || '');
+
+  return res.status(status).json(payload);
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') {
@@ -167,6 +201,15 @@ export default async function handler(req, res) {
     });
     console.log('[OTP kagua]', JSON.stringify(matokeo));
     return res.status(200).json({ ok: matokeo.every(m => m.sawa), toleo: 'otp-2', matokeo });
+  }
+
+  if (kitendo === 'ofa_2027') {
+    try {
+      return await shughulikiaOfa(req, res);
+    } catch (e) {
+      console.error('[OFA]', e?.message || e);
+      return res.status(500).json({ ok: false, error: 'Tatizo la mfumo. Jaribu tena.' });
+    }
   }
 
   if (kitendo === 'otp_tuma' || kitendo === 'otp_thibitisha' || kitendo === 'otp_weka_nenosiri') {

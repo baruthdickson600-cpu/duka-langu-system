@@ -6,6 +6,7 @@ import {useApp} from './context/AppContext';
 import {IC,Modal,NotifPopup,Btn,Badge,OnlineStatus} from './components/UI';
 import {KitufeChaKutoka,ThibitishaKutoka} from './components/KutokaKioo';
 import KaribuMwaka from './components/KaribuMwaka';
+import OfaYaMwaka from './components/OfaYaMwaka';
 import {PWAInstallPrompt,OnlineStatusBar} from './components/PWA';
 import {exportReceiptPDF,shareWhatsApp,fmtDate,fmtMoney} from './utils/helpers';
 import ThermalReceipt from './components/ThermalReceipt';
@@ -612,6 +613,9 @@ export default function App(){
       onToka={()=>{setTokaOpen(false);logout();setPage('dashboard');setSidebar(false)}}
     />
     {profileOpen&&<ProfileModal user={user} supabase={supabase} updateUserProfile={updateUserProfile} onClose={()=>setProfileOpen(false)}/>}
+    {/* Ofa ya siku 5 — inajiamulia yenyewe kama mtumiaji aliiomba
+        kwenye skrini ya 2027 kabla ya kuingia. */}
+    <OfaYaMwaka user={user}/>
     {/* Main */}
     <div className="main-content" style={{flex:1,minWidth:0,maxWidth:'100%',marginLeft:240,minHeight:'100vh'}}>
       {/* Mstari wa kichwa unajikunja badala ya kupanua ukurasa.

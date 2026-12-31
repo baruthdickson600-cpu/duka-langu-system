@@ -22,13 +22,11 @@ describe('ionekane — lini skrini itokee', () => {
     expect(ionekane({ sasa: T(2027, 2, 1) })).toBe(false);
   });
 
-  it('haitokei mara ya pili kwenye kifaa kile kile', () => {
-    expect(ionekane({ sasa: T(2027, 0, 1), alama: '1' })).toBe(false);
-  });
-
-  it('alama nyingine yoyote haizuii', () => {
-    expect(ionekane({ sasa: T(2027, 0, 1), alama: '0' })).toBe(true);
-    expect(ionekane({ sasa: T(2027, 0, 1), alama: null })).toBe(true);
+  it('inatokea KILA MARA ndani ya msimu, si mara moja', () => {
+    // Hakuna alama ya kumbukumbu tena — kufungua tena kunaileta tena.
+    for (let i = 0; i < 5; i++) {
+      expect(ionekane({ sasa: T(2027, 0, 1) })).toBe(true);
+    }
   });
 
   it('haitokei kwa mtu aliyeshaingia kwenye mfumo', () => {
@@ -70,15 +68,39 @@ describe('tarakimu — odometa', () => {
     expect(tarakimu()).toHaveLength(4);
   });
 
-  it('ya mwisho tu ndiyo inabadilika 2026 -> 2027', () => {
-    const t = tarakimu(2026, 2027);
-    expect(t.slice(0, 3).every(([a, b]) => a === b)).toBe(true);
-    expect(t[3]).toEqual(['6', '7']);
+  it('ZOTE zinazunguka — kila moja ina hatua zaidi ya moja', () => {
+    const t = tarakimu(2027);
+    expect(t.every(x => x.hatua.length > 2)).toBe(true);
   });
 
-  it('inashughulikia kuvuka muongo (2029 -> 2030)', () => {
-    const t = tarakimu(2029, 2030);
-    expect(t[2]).toEqual(['2', '3']);
-    expect(t[3]).toEqual(['9', '0']);
+  it('kila moja inatua kwenye tarakimu sahihi ya 2027', () => {
+    const t = tarakimu(2027);
+    expect(t.map(x => x.lengo)).toEqual([2, 0, 2, 7]);
+    expect(t.map(x => x.hatua[x.hatua.length - 1])).toEqual([2, 0, 2, 7]);
+  });
+
+  it('hatua zote ni tarakimu halali 0-9', () => {
+    for (const x of tarakimu(2027)) {
+      expect(x.hatua.every(d => Number.isInteger(d) && d >= 0 && d <= 9)).toBe(true);
+    }
+  });
+
+  it('mzunguko unapanda kwa moja kila hatua', () => {
+    const { hatua } = tarakimu(2027)[3];
+    for (let i = 1; i < hatua.length; i++) {
+      expect((hatua[i - 1] + 1) % 10).toBe(hatua[i]);
+    }
+  });
+
+  it('hazitui kwa pamoja — kila moja inachelewa zaidi ya iliyotangulia', () => {
+    const t = tarakimu(2027);
+    for (let i = 1; i < t.length; i++) {
+      expect(t[i].kuchelewa).toBeGreaterThan(t[i - 1].kuchelewa);
+    }
+    expect(t[0].kuchelewa).toBe(0);
+  });
+
+  it('mwaka mwingine wowote unafanya kazi', () => {
+    expect(tarakimu(2030).map(x => x.lengo)).toEqual([2, 0, 3, 0]);
   });
 });

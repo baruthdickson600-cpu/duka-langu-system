@@ -16,15 +16,16 @@ export const KUISHIA = Date.UTC(2027, 0, 15, 23, 59, 59); // 15 Jan 2027
 
 /**
  * Je skrini ionekane?
+ *
+ * INAONEKANA KILA MARA mtumiaji anapofungua ukurasa ndani ya
+ * msimu — si mara moja kwa kifaa. Hili ni chaguo la Baruth.
+ *
  * @param {object} p
- * @param {number} p.sasa        — muda wa sasa (ms)
- * @param {string|null} p.alama  — kilichohifadhiwa kwenye localStorage
- * @param {boolean} p.mnatoUmezimwa — mtumiaji amezuia mnato (si sababu ya kuficha)
- * @param {boolean} p.ameingia   — tayari yupo ndani ya mfumo
+ * @param {number} p.sasa      — muda wa sasa (ms)
+ * @param {boolean} p.ameingia — tayari yupo ndani ya mfumo
  */
-export function ionekane({ sasa, alama = null, ameingia = false } = {}) {
+export function ionekane({ sasa, ameingia = false } = {}) {
   if (ameingia) return false;              // si skrini ya kuingilia kazini
-  if (alama === '1') return false;         // ameshaiona kwenye kifaa hiki
   if (typeof sasa !== 'number' || !isFinite(sasa)) return false;
   return sasa >= KUANZIA && sasa <= KUISHIA;
 }
@@ -39,18 +40,34 @@ export function ratiba(mnatoUmezimwa = false) {
     return { zungusha: 0, fataki: null, maandishi: 0, fatakiZaidi: null };
   }
   return {
-    zungusha: 500,        // 2026 -> 2027
-    fataki: 1100,         // mpasuko wa kwanza + vipeperushi
-    maandishi: 1500,      // "Karibu Mwaka 2027" na vitufe
+    zungusha: 420,        // tarakimu zote zinaanza kuzunguka
+    fataki: 1250,         // mpasuko wa kwanza + vipeperushi
+    maandishi: 1650,      // "Karibu Mwaka 2027" na vitufe
     fatakiZaidi: 1600,    // kila baada ya hapa
   };
 }
 
-/** Tarakimu za odometa: [ilivyo, inavyokuwa] kila moja. */
-export function tarakimu(kutoka = MWAKA_MPYA - 1, kwenda = MWAKA_MPYA) {
-  const a = String(kutoka).padStart(4, '0').split('');
-  const b = String(kwenda).padStart(4, '0').split('');
-  return a.map((x, i) => [x, b[i] || x]);
+/**
+ * Tarakimu za odometa.
+ *
+ * ZOTE NNE zinazunguka, si ya mwisho peke yake: kila moja
+ * inapitia tarakimu kadhaa kabla ya kutua kwenye ya kweli.
+ * `hatua` ni orodha ya tarakimu zinazopita, `lengo` ni ya mwisho,
+ * `kuchelewa` ni kuanza kwake (ms) ili zisitue kwa pamoja —
+ * kutua moja baada ya nyingine ndiko kunakofanya ionekane
+ * kama odometa halisi.
+ */
+export function tarakimu(mwaka = MWAKA_MPYA, mzunguko = 8) {
+  const lengo = String(mwaka).padStart(4, '0').split('');
+  const n = Math.max(2, mzunguko | 0);
+  return lengo.map((d, i) => {
+    const mwisho = Number(d);
+    const hatua = [];
+    // Tunarudi nyuma kutoka kwenye lengo ili ya mwisho kabisa
+    // iwe tarakimu sahihi, na mzunguko uonekane wa kupanda.
+    for (let k = n; k >= 0; k--) hatua.push((mwisho - k + 100) % 10);
+    return { lengo: mwisho, hatua, kuchelewa: i * 150 };
+  });
 }
 
 export default { ionekane, ratiba, tarakimu, UFUNGUO, KUANZIA, KUISHIA, MWAKA_MPYA };
