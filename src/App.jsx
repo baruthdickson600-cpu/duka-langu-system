@@ -7,6 +7,7 @@ import {IC,Modal,NotifPopup,Btn,Badge,OnlineStatus} from './components/UI';
 import {KitufeChaKutoka,ThibitishaKutoka} from './components/KutokaKioo';
 import KaribuMwaka from './components/KaribuMwaka';
 import OfaYaMwaka from './components/OfaYaMwaka';
+import ZawadiPage from './pages/admin/ZawadiPage';
 import {PWAInstallPrompt,OnlineStatusBar} from './components/PWA';
 import {exportReceiptPDF,shareWhatsApp,fmtDate,fmtMoney} from './utils/helpers';
 import ThermalReceipt from './components/ThermalReceipt';
@@ -79,6 +80,7 @@ const MENUS={
       {id:'agent_targets',icon:IC.chart,label:'🎯 Targets & Performance'},
       {id:'agent_visits',icon:IC.file,label:'🎫 Tiketi za Ufuatiliaji'},
       {id:'referrals',icon:IC.gift,label:'Ofa Maalum'},
+      {id:'zawadi_2027',icon:IC.gift,label:'🎁 Zawadi 2027'},
     ]},
     {group:'mawasiliano',label:'💬 Mawasiliano',icon:IC.send,items:[
       {id:'comms_center',icon:IC.send,label:'💬 Kituo cha Mawasiliano'},
@@ -359,6 +361,7 @@ export default function App(){
     if(role==='admin'){
       switch(page){
         case'stores':return <StoresPage/>;case'payments':return <PaymentsPage/>;
+        case'zawadi_2027':return <ZawadiPage/>;
         case'payout_approvals':return <PayoutApprovals/>;
         case'promo':return <PromoPage/>;
         case'agent_visits':return <SupervisorVisitsAdminPage/>;

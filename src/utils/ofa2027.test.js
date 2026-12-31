@@ -1,12 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
-import { ofaFlow, ujumbeWaOfa, sanifishaSimu, biasharaYake, SIKU_ZA_OFA } from './ofa2027.js';
+import { ofaFlow, ujumbeWaOfa, sanifishaSimu, biasharaYake,
+  niMfanyakaziWaDukaLangu, VYEO_VYA_DUKALANGU, SIKU_ZA_OFA } from './ofa2027.js';
 
 // ---------- supabase feki ----------
 function sbFeki({
   mtumiaji = { id: 'u1' },
   kosaLaTokeni = null,
   maduka = [{ id: 'b1', owner_id: 'u1' }],
-  watumiaji = [],
+  watumiaji = [{ id: 'u1', role: 'office', business_id: null }],
   kosaLaDuka = null,
   rpc = { imetolewa: true, sababu: 'imetolewa', mwisho: '2027-01-20T00:00:00Z',
           siku_zote: 25, simu: '255712000001', jina: 'Duka la Juma' },
@@ -35,6 +36,8 @@ function sbFeki({
           return Promise.resolve({
             data: watumiaji.find(u => u.id === q._eq.id) || null, error: null });
         },
+        update(v) { q._update = v; return q; },
+        then(res) { return Promise.resolve({ data: null, error: null }).then(res); },
       };
       q._jedwali = jedwali;
       return q;
@@ -93,8 +96,8 @@ describe('biasharaYake', () => {
   it('inampata mwenye duka kwa owner_id', async () => {
     expect(await biasharaYake(sbFeki(), 'u1')).toEqual({ bid: 'b1' });
   });
-  it('inampata mfanyakazi kwa users.business_id', async () => {
-    const sb = sbFeki({ maduka: [], watumiaji: [{ id: 'u9', business_id: 'b7' }] });
+  it('inampata mfanyakazi wa duka kwa users.business_id', async () => {
+    const sb = sbFeki({ maduka: [], watumiaji: [{ id: 'u9', role: 'employee', business_id: 'b7' }] });
     expect(await biasharaYake(sb, 'u9')).toEqual({ bid: 'b7' });
   });
   it('asiye na duka anarudi null, si kosa', async () => {
@@ -214,5 +217,68 @@ describe('ofaFlow — makosa ya mfumo', () => {
     const r = await ofaFlow({ sb, tokeni: 't', tuma: tumaSawa() });
     expect(r.status).toBe(500);
     expect(r.siri).toContain('connection');
+  });
+});
+
+
+// ============================================================
+// ZAWADI NI YA WATEJA, SI YA WAFANYAKAZI WA DUKALANGU
+// ============================================================
+describe('niMfanyakaziWaDukaLangu', () => {
+  it('vyeo vya DukaLangu vinatambulika', () => {
+    for (const v of VYEO_VYA_DUKALANGU) expect(niMfanyakaziWaDukaLangu(v)).toBe(true);
+  });
+  it('wateja hawatambuliwi kama wafanyakazi', () => {
+    expect(niMfanyakaziWaDukaLangu('office')).toBe(false);
+    expect(niMfanyakaziWaDukaLangu('employee')).toBe(false);
+  });
+  it('herufi kubwa hazipitishi mtu', () => {
+    expect(niMfanyakaziWaDukaLangu('ADMIN')).toBe(true);
+    expect(niMfanyakaziWaDukaLangu('Agent')).toBe(true);
+  });
+  it('cheo tupu si cha DukaLangu', () => {
+    expect(niMfanyakaziWaDukaLangu(null)).toBe(false);
+    expect(niMfanyakaziWaDukaLangu('')).toBe(false);
+  });
+});
+
+describe('ofaFlow — wafanyakazi wa DukaLangu wanazuiwa', () => {
+  for (const cheo of VYEO_VYA_DUKALANGU) {
+    it(`${cheo} hapati zawadi, na SQL haiitwi`, async () => {
+      const sb = sbFeki({ mtumiaji: { id: 'uX' },
+        watumiaji: [{ id: 'uX', role: cheo, business_id: 'b1' }],
+        maduka: [{ id: 'b1', owner_id: 'uX' }] });
+      const tuma = tumaSawa();
+      const r = await ofaFlow({ sb, tokeni: 't', tuma });
+      expect(r.payload.ok).toBe(false);
+      expect(r.payload.sababu).toBe('mfanyakazi');
+      expect(sb.rpcZilizoitwa).toHaveLength(0);
+      expect(tuma.zilizotumwa).toHaveLength(0);
+    });
+  }
+
+  it('mfanyakazi wa DukaLangu mwenye duka lake binafsi bado anazuiwa', async () => {
+    // Mlango wa nyuma: ana duka kwa owner_id, lakini cheo chake ni agent.
+    const sb = sbFeki({ mtumiaji: { id: 'uA' },
+      watumiaji: [{ id: 'uA', role: 'agent', business_id: null }],
+      maduka: [{ id: 'bA', owner_id: 'uA' }] });
+    const r = await ofaFlow({ sb, tokeni: 't', tuma: tumaSawa() });
+    expect(r.payload.sababu).toBe('mfanyakazi');
+    expect(sb.rpcZilizoitwa).toHaveLength(0);
+  });
+
+  it('mwenye duka (office) ANAPATA', async () => {
+    const sb = sbFeki({ mtumiaji: { id: 'u1' },
+      watumiaji: [{ id: 'u1', role: 'office', business_id: null }] });
+    const r = await ofaFlow({ sb, tokeni: 't', tuma: tumaSawa() });
+    expect(r.payload.ok).toBe(true);
+  });
+
+  it('mfanyakazi wa duka ANAPATA — zawadi inakwenda kwenye duka lake', async () => {
+    const sb = sbFeki({ mtumiaji: { id: 'u9' }, maduka: [],
+      watumiaji: [{ id: 'u9', role: 'employee', business_id: 'b7' }] });
+    const r = await ofaFlow({ sb, tokeni: 't', tuma: tumaSawa() });
+    expect(r.payload.ok).toBe(true);
+    expect(sb.rpcZilizoitwa[0].args).toEqual({ p_business: 'b7' });
   });
 });

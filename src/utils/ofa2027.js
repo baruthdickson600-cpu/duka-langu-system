@@ -26,6 +26,22 @@
 
 export const SIKU_ZA_OFA = 5;
 
+// ============================================================
+// NANI ANASTAHILI
+//
+// Zawadi ni ya WATEJA wa DukaLangu — wenye maduka wanaolipia
+// mfumo. SI ya wafanyakazi wa DukaLangu wenyewe.
+//
+// Cheo kinasomwa KUTOKA DATABASE, si kutoka kwenye ombi.
+// Kinachotumwa na kivinjari kinaweza kudanganywa.
+// ============================================================
+export const VYEO_VYA_DUKALANGU = ['admin', 'marketing', 'supervisor', 'agent', 'accountant'];
+
+/** Je cheo hiki ni cha mfanyakazi wa DukaLangu (si mteja)? */
+export function niMfanyakaziWaDukaLangu(cheo) {
+  return VYEO_VYA_DUKALANGU.includes(String(cheo || '').toLowerCase());
+}
+
 /** Namba ya Tanzania katika umbo la 255XXXXXXXXX, au tupu. */
 export function sanifishaSimu(mbichi) {
   const t = String(mbichi || '').replace(/\D/g, '');
@@ -47,11 +63,28 @@ export function ujumbeWaOfa({ jina, sikuZote }) {
 }
 
 /**
- * Tafuta biashara ya mtumiaji aliyethibitishwa.
- * Mwenye duka ni `owner_id`; mfanyakazi ni `users.business_id`.
+ * Tafuta biashara ya mtumiaji aliyethibitishwa, na uhakikishe
+ * ni mteja — si mfanyakazi wa DukaLangu.
+ *
+ * Hatua ya cheo inakuja KWANZA kwa makusudi: mfanyakazi wa
+ * DukaLangu anayebahatika kuwa na `business_id` au duka lake
+ * binafsi asipate zawadi kwa mlango wa nyuma.
  */
 export async function biasharaYake(sb, uid) {
-  // 1) Mwenye duka
+  // 1) Cheo chake — kutoka database
+  let safu = null;
+  try {
+    const { data, error } = await sb.from('users')
+      .select('role, business_id').eq('id', uid).maybeSingle();
+    if (error) return { kosa: error.message };
+    safu = data || null;
+  } catch (e) { return { kosa: e?.message || 'db' }; }
+
+  if (safu && niMfanyakaziWaDukaLangu(safu.role)) {
+    return { bid: null, ni_mfanyakazi: true };
+  }
+
+  // 2) Mwenye duka
   try {
     const { data, error } = await sb.from('businesses')
       .select('id').eq('owner_id', uid).limit(1);
@@ -59,13 +92,8 @@ export async function biasharaYake(sb, uid) {
     if (Array.isArray(data) && data[0]) return { bid: data[0].id };
   } catch (e) { return { kosa: e?.message || 'db' }; }
 
-  // 2) Mfanyakazi
-  try {
-    const { data, error } = await sb.from('users')
-      .select('business_id').eq('id', uid).maybeSingle();
-    if (error) return { kosa: error.message };
-    if (data?.business_id) return { bid: data.business_id };
-  } catch (e) { return { kosa: e?.message || 'db' }; }
+  // 3) Mfanyakazi wa duka — zawadi inakwenda kwenye duka lake
+  if (safu?.business_id) return { bid: safu.business_id };
 
   return { bid: null };
 }
@@ -102,7 +130,11 @@ export async function ofaFlow({ sb, tuma, tokeni }) {
   }
 
   // ---------- 2. Duka lake ----------
-  const { bid, kosa } = await biasharaYake(sb, uid);
+  const { bid, kosa, ni_mfanyakazi } = await biasharaYake(sb, uid);
+  if (ni_mfanyakazi) {
+    return { status: 200, payload: { ok: false, sababu: 'mfanyakazi',
+      error: 'Zawadi hii ni kwa wateja wa DukaLangu.' } };
+  }
   if (kosa) {
     return { status: 500, payload: { ok: false, sababu: 'database',
       error: 'Mfumo umeshindwa kusoma taarifa zako. Jaribu tena.' },
@@ -151,6 +183,10 @@ export async function ofaFlow({ sb, tuma, tokeni }) {
     sms = 'hana-simu';
   }
 
+  // Hifadhi hali ya SMS ili admin aone kwenye ripoti.
+  // Ikishindikana, haibadilishi chochote kwa mteja.
+  try { await sb.from('businesses').update({ ofa_2027_sms: sms }).eq('id', bid); } catch {}
+
   return { status: 200, payload: {
     ok: true,
     siku: SIKU_ZA_OFA,
@@ -160,4 +196,5 @@ export async function ofaFlow({ sb, tuma, tokeni }) {
   } };
 }
 
-export default { ofaFlow, ujumbeWaOfa, sanifishaSimu, biasharaYake, SIKU_ZA_OFA };
+export default { ofaFlow, ujumbeWaOfa, sanifishaSimu, biasharaYake,
+  niMfanyakaziWaDukaLangu, SIKU_ZA_OFA, VYEO_VYA_DUKALANGU };

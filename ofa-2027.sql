@@ -24,8 +24,19 @@
 ALTER TABLE public.businesses
   ADD COLUMN IF NOT EXISTS ofa_2027_at timestamptz;
 
+ALTER TABLE public.businesses
+  ADD COLUMN IF NOT EXISTS ofa_2027_sms text;
+
 COMMENT ON COLUMN public.businesses.ofa_2027_at IS
   'Lini biashara hii ilichukua ofa ya siku 5 ya mwaka 2027. NULL = bado.';
+COMMENT ON COLUMN public.businesses.ofa_2027_sms IS
+  'SMS ya zawadi ilifikaje: imetumwa / hana-simu / imeshindikana.';
+
+-- Ukurasa wa admin unachuja kwa safu hii. Maduka ni machache,
+-- lakini index inagharimu bure na inaondoa skana ya jedwali zima.
+CREATE INDEX IF NOT EXISTS businesses_ofa_2027_idx
+  ON public.businesses (ofa_2027_at DESC)
+  WHERE ofa_2027_at IS NOT NULL;
 
 -- ---------- 2. FUNCTION YA KUTOA OFA ----------
 DROP FUNCTION IF EXISTS public.dl_ofa_2027(uuid);
@@ -117,9 +128,12 @@ SELECT
       'public.dl_ofa_2027(uuid)', 'EXECUTE'))                      AS seva_inaweza,
   (SELECT has_function_privilege('anon',
       'public.dl_ofa_2027(uuid)', 'EXECUTE'))                      AS anon_inaweza,
+  (SELECT count(*) FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='businesses'
+      AND column_name='ofa_2027_sms')                              AS safu_ya_sms,
   (SELECT count(*) FROM public.businesses WHERE ofa_2027_at IS NOT NULL)
                                                                    AS walioshachukua;
 -- Unachotegemea:
 --   safu_ipo = 1, function_ipo = 1,
 --   seva_inaweza = true, anon_inaweza = FALSE,
---   walioshachukua = 0
+--   safu_ya_sms = 1, walioshachukua = 0
