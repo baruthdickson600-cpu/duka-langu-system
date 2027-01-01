@@ -16,6 +16,7 @@
 // ============================================================
 import React, { useState, useEffect, useRef } from 'react';
 import { mlioWaDhahabu } from '../utils/sauti';
+import { useLugha } from '../context/LughaContext';
 
 const K = {
   kijani: '#0A6E47', kijaniIvu: '#06502F', dhahabu: '#F2B705',
@@ -100,6 +101,7 @@ const Kichwa = ({ juu, kuu, chini, mweupe }) => (
 );
 
 export default function LandingPage({ onLogin, onSignup, onDemo }) {
+  const { t, lugha, badilisha: badilishaLugha } = useLugha();
   const [activeVideo, setActiveVideo] = useState(0);
 
   const bonyeza = fn => () => { mlioWaDhahabu(); if (fn) fn(); };
@@ -146,24 +148,36 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
           maxWidth: 1100, margin: '0 auto', display: 'flex',
           alignItems: 'center', justifyContent: 'space-between', gap: 16,
         }}>
-          <img src="/logo.png" alt="Duka Langu" style={{ height: 42, width: 'auto' }} />
+          <img src="/logo.png" alt={t('Duka Langu')} style={{ height: 42, width: 'auto' }} />
           <div className="dl-nav" style={{ display: 'flex', gap: 26 }}>
-            <a onClick={nenda('huduma')}>Huduma</a>
-            <a onClick={nenda('hatua')}>Jinsi inavyofanya kazi</a>
-            <a onClick={nenda('bei')}>Bei</a>
-            <a onClick={nenda('maswali')}>Maswali</a>
+            <a onClick={nenda('huduma')}>{t('Huduma')}</a>
+            <a onClick={nenda('hatua')}>{t('Jinsi inavyofanya kazi')}</a>
+            <a onClick={nenda('bei')}>{t('Bei')}</a>
+            <a onClick={nenda('maswali')}>{t('Maswali')}</a>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            {/* Lugha — mteja hajaingia bado, kwa hiyo kitufe cha
+                pembeni hakipo. Hiki ndicho anachokiona kwanza. */}
+            <button
+              onClick={badilishaLugha}
+              title={lugha === 'sw' ? 'Switch to English' : 'Badilisha kwenda Kiswahili'}
+              aria-label={lugha === 'sw' ? 'Switch to English' : 'Badilisha kwenda Kiswahili'}
+              style={{
+                padding: '9px 13px', borderRadius: 11, border: `1px solid ${K.mstari}`,
+                background: '#fff', color: K.kijivu, fontWeight: 800, fontSize: 12.5,
+                cursor: 'pointer', letterSpacing: .4,
+              }}
+            >{lugha === 'sw' ? 'EN' : 'SW'}</button>
             <button className="dl-btn" onClick={bonyeza(onLogin)} style={{
               padding: '9px 18px', borderRadius: 11, border: `1.5px solid ${K.kijani}`,
               background: '#fff', color: K.kijani, fontWeight: 800, fontSize: 13, cursor: 'pointer',
-            }}>Ingia</button>
+            }}>{t('Ingia')}</button>
             <button className="dl-btn" onClick={bonyeza(onSignup)} style={{
               padding: '9px 18px', borderRadius: 11, border: 'none',
               background: `linear-gradient(140deg,${K.kijaniIvu},${K.kijani})`,
               color: '#fff', fontWeight: 800, fontSize: 13, cursor: 'pointer',
               boxShadow: '0 6px 18px rgba(10,110,71,.26)',
-            }}>Anza bure</button>
+            }}>{t('Anza bure')}</button>
           </div>
         </div>
       </nav>
@@ -199,22 +213,20 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
               background: 'rgba(242,183,5,.16)', border: '1px solid rgba(242,183,5,.42)',
               borderRadius: 30, fontSize: 11.5, fontWeight: 900, letterSpacing: 1.4,
               color: '#FDF0CC', marginBottom: 22,
-            }}>✦ MPYA 2027 · MWAKA MPYA, MFUMO MPYA</div>
+            }}>{t('✦ MPYA 2027 · MWAKA MPYA, MFUMO MPYA')}</div>
 
             <h1 className="dl-h1 dl-kichwa" style={{
               fontSize: 'clamp(32px,4.6vw,54px)', fontWeight: 900, lineHeight: 1.06,
               letterSpacing: -1.8, color: '#fff', margin: '0 0 20px',
-            }}>
-              Duka lako mfukoni mwako.<br />
-              <span style={{ color: K.dhahabu }}>Hata bila intaneti.</span>
+            }}>{t('Duka lako mfukoni mwako.')}<br />
+              <span style={{ color: K.dhahabu }}>{t('Hata bila intaneti.')}</span>
             </h1>
 
             <p style={{
               fontSize: 'clamp(14.5px,1.3vw,17px)', lineHeight: 1.7,
               color: 'rgba(255,255,255,.82)', maxWidth: 480, margin: '0 0 28px',
             }}>
-              Uza, fuatilia stock, kumbuka madeni na jua faida yako halisi — kwa simu
-              uliyonayo. Mtandao ukikatika, mauzo yanaendelea.
+              {t('Uza, fuatilia stock, kumbuka madeni na jua faida yako halisi — kwa simu uliyonayo. Mtandao ukikatika, mauzo yanaendelea.')}
             </p>
 
             <div className="dl-cta" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 22 }}>
@@ -222,12 +234,12 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
                 padding: '15px 28px', borderRadius: 14, border: 'none',
                 background: K.dhahabu, color: K.nyeusi, fontWeight: 900, fontSize: 15,
                 cursor: 'pointer', boxShadow: '0 12px 32px rgba(242,183,5,.38)',
-              }}>Anza bure siku 5 →</button>
+              }}>{t('Anza bure siku 5 →')}</button>
               <button className="dl-btn" onClick={() => { mlioWaDhahabu(); nenda('video')(); }} style={{
                 padding: '15px 26px', borderRadius: 14, color: '#fff',
                 background: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.26)',
                 fontWeight: 800, fontSize: 15, cursor: 'pointer', backdropFilter: 'blur(8px)',
-              }}>▶ Tazama inavyofanya kazi</button>
+              }}>▶ {t('Tazama inavyofanya kazi')}</button>
             </div>
 
             <div style={{
@@ -237,9 +249,7 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
               <span style={{
                 width: 7, height: 7, borderRadius: '50%', background: K.dhahabu,
                 boxShadow: '0 0 0 4px rgba(242,183,5,.18)', flexShrink: 0,
-              }} />
-              Hakuna kadi ya benki · Hakuna mkataba · Futa wakati wowote
-            </div>
+              }} />{t('Hakuna kadi ya benki · Hakuna mkataba · Futa wakati wowote')}</div>
           </Ingia>
 
           {/* SIMU KAMILI — picha halisi ya mfumo, si ya kubuni.
@@ -250,7 +260,7 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
               background: K.dhahabu, color: K.nyeusi, fontSize: 10.5, fontWeight: 900,
               letterSpacing: 0.6, padding: '7px 12px', borderRadius: 9,
               boxShadow: '0 8px 22px rgba(242,183,5,.4)',
-            }}>HAKUNA MTANDAO</div>
+            }}>{t('HAKUNA MTANDAO')}</div>
 
             <div className="dl-simu" style={{
               position: 'relative', width: 272, margin: '0 auto',
@@ -301,7 +311,7 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
                   {/* skrini halisi */}
                   <img
                     src="/mfumo-mauzo.jpg"
-                    alt="Skrini ya mauzo ya DukaLangu"
+                    alt={t('Skrini ya mauzo ya DukaLangu')}
                     loading="lazy"
                     style={{ width: '100%', display: 'block' }}
                   />
@@ -323,16 +333,16 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
         <div className="dl-off" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 46, alignItems: 'center' }}>
           <div>
             <Kichwa
-              juu="MTANDAO UKIKATIKA"
+              juu={t('MTANDAO UKIKATIKA')}
               kuu="Biashara haisimami"
-              chini="Hapa Tanzania mtandao si wa uhakika kila mahali. Mifumo mingi inakufa ukikatika. DukaLangu inaendelea."
+              chini={t('Hapa Tanzania mtandao si wa uhakika kila mahali. Mifumo mingi inakufa ukikatika. DukaLangu inaendelea.')}
             />
             <Ingia kuchelewa={0.1}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
                 {[
-                  ['Mtandao unakatika', 'Hakuna kinachosimama. Unaendelea kuuza kama kawaida.'],
-                  ['Mauzo yanahifadhiwa kwenye simu', 'Kila mauzo yanakaa salama ndani ya kifaa chako.'],
-                  ['Mtandao unarudi', 'Yote yanapanda yenyewe. Hauhitaji kukumbuka kitu.'],
+                  [t('Mtandao unakatika'), t('Hakuna kinachosimama. Unaendelea kuuza kama kawaida.')],
+                  [t('Mauzo yanahifadhiwa kwenye simu'), t('Kila mauzo yanakaa salama ndani ya kifaa chako.')],
+                  [t('Mtandao unarudi'), t('Yote yanapanda yenyewe. Hauhitaji kukumbuka kitu.')],
                 ].map(([t, d], i) => (
                   <div key={i} style={{ display: 'flex', gap: 16, position: 'relative', paddingBottom: i < 2 ? 26 : 0 }}>
                     <div style={{ position: 'relative', flexShrink: 0 }}>
@@ -361,10 +371,8 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
               background: '#fff', border: `1px solid ${K.mstari}`, borderRadius: 20,
               padding: 26, boxShadow: '0 12px 40px rgba(16,24,40,.07)',
             }}>
-              <div style={{ fontSize: 12, fontWeight: 900, letterSpacing: 1.6, color: K.kijivu, marginBottom: 18 }}>
-                YANAYOSUBIRI KUPANDA
-              </div>
-              {[['Mauzo', 7], ['Bidhaa mpya', 2], ['Madeni', 1]].map(([t, n], i) => (
+              <div style={{ fontSize: 12, fontWeight: 900, letterSpacing: 1.6, color: K.kijivu, marginBottom: 18 }}>{t('YANAYOSUBIRI KUPANDA')}</div>
+              {[[t('Mauzo'), 7], [t('Bidhaa mpya'), 2], [t('Madeni'), 1]].map(([t, n], i) => (
                 <div key={i} style={{
                   display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                   padding: '13px 0', borderBottom: i < 2 ? `1px solid ${K.laini}` : 'none',
@@ -392,17 +400,17 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
       <Sehemu id="huduma" bg="#fff">
         <Kichwa
           juu="HUDUMA"
-          kuu="Kila kitu duka lako linahitaji"
-          chini="Si mfumo wa kuuza tu. Ni mahali unapojua biashara yako inasimama wapi."
+          kuu={t('Kila kitu duka lako linahitaji')}
+          chini={t('Si mfumo wa kuuza tu. Ni mahali unapojua biashara yako inasimama wapi.')}
         />
         <div className="dl-grid3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 18 }}>
           {[
-            ['🛒', 'Kuuza kwa haraka', 'Tafuta bidhaa, piga barcode, maliza mauzo kwa sekunde. Risiti inakwenda kwa mteja kwa SMS.'],
-            ['📦', 'Stock inayojijua', 'Bidhaa zikipungua unaambiwa kabla hazijaisha. Hakuna tena kugundua ukiwa na mteja mbele yako.'],
-            ['💳', 'Madeni yanayokumbukwa', 'Nani anadaiwa, kiasi gani, tangu lini. Ukumbusho unakwenda kwa SMS bila wewe kupiga simu.'],
-            ['📈', 'Faida halisi', 'Si mapato — faida. Kwa bidhaa, kwa siku, kwa muuzaji. Unajua kipi kinakulipa.'],
-            ['👥', 'Wafanyakazi', 'Kila muuzaji na akaunti yake. Unaona aliyeuza nini, lini, na kwa bei gani.'],
-            ['🏪', 'Matawi', 'Maduka mawili au matano — yote kwenye skrini moja, kila moja na hesabu zake.'],
+            ['🛒', t('Kuuza kwa haraka'), t('Tafuta bidhaa, piga barcode, maliza mauzo kwa sekunde. Risiti inakwenda kwa mteja kwa SMS.')],
+            ['📦', t('Stock inayojijua'), t('Bidhaa zikipungua unaambiwa kabla hazijaisha. Hakuna tena kugundua ukiwa na mteja mbele yako.')],
+            ['💳', t('Madeni yanayokumbukwa'), t('Nani anadaiwa, kiasi gani, tangu lini. Ukumbusho unakwenda kwa SMS bila wewe kupiga simu.')],
+            ['📈', t('Faida halisi'), t('Si mapato — faida. Kwa bidhaa, kwa siku, kwa muuzaji. Unajua kipi kinakulipa.')],
+            ['👥', t('Wafanyakazi'), t('Kila muuzaji na akaunti yake. Unaona aliyeuza nini, lini, na kwa bei gani.')],
+            ['🏪', t('Matawi'), t('Maduka mawili au matano — yote kwenye skrini moja, kila moja na hesabu zake.')],
           ].map(([i, t, d], n) => (
             <Ingia key={n} kuchelewa={(n % 3) * 0.08}>
               <div className="dl-kadi" style={{
@@ -424,12 +432,12 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
 
       {/* ================= HATUA ================= */}
       <Sehemu id="hatua" bg={K.kijaniIvu} py={72}>
-        <Kichwa mweupe juu="JINSI INAVYOFANYA KAZI" kuu="Dakika tano, si wiki" />
+        <Kichwa mweupe juu={t('JINSI INAVYOFANYA KAZI')} kuu={t('Dakika tano, si wiki')} />
         <div className="dl-grid3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 16 }}>
           {[
-            ['Jisajili bure', 'Jina la duka na namba ya simu. Hakuna kadi ya benki, hakuna mkataba.'],
-            ['Ingiza bidhaa zako', 'Moja moja, au kwa faili la Excel ulilonalo tayari. Tunakusaidia.'],
-            ['Anza kuuza', 'Siku 5 bure. Ikikufaa unaendelea, isipokufaa unaacha — data yako inabaki yako.'],
+            [t('Jisajili bure'), t('Jina la duka na namba ya simu. Hakuna kadi ya benki, hakuna mkataba.')],
+            [t('Ingiza bidhaa zako'), t('Moja moja, au kwa faili la Excel ulilonalo tayari. Tunakusaidia.')],
+            [t('Anza kuuza'), t('Siku 5 bure. Ikikufaa unaendelea, isipokufaa unaacha — data yako inabaki yako.')],
           ].map(([t, d], i) => (
             <Ingia key={i} kuchelewa={i * 0.1}>
               <div style={{
@@ -452,27 +460,27 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
       {/* ================= VIDEO ================= */}
       <Sehemu id="video" bg="#fff" py={72}>
         <Kichwa
-          juu="VIDEO ZA MAFUNZO"
-          kuu="Tazama kabla hujaanza"
-          chini="Kujisajili, kuingiza bidhaa, kuuza, na kuona ripoti — kila moja kwa video fupi."
+          juu={t('VIDEO ZA MAFUNZO')}
+          kuu={t('Tazama kabla hujaanza')}
+          chini={t('Kujisajili, kuingiza bidhaa, kuuza, na kuona ripoti — kila moja kwa video fupi.')}
         />
         <Ingia>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
-            {['📝 Kujisajili', '📦 Kuingiza bidhaa', '🛒 Kuuza', '📊 Ripoti'].map((t, i) => (
+            {[t('📝 Kujisajili'), t('📦 Kuingiza bidhaa'), t('🛒 Kuuza'), t('📊 Ripoti')].map((lbl, i) => (
               <button key={i} onClick={() => setActiveVideo(i)} style={{
                 padding: '9px 18px', borderRadius: 30, cursor: 'pointer', fontWeight: 800, fontSize: 13,
                 border: `1.5px solid ${activeVideo === i ? K.kijani : K.mstari}`,
                 background: activeVideo === i ? K.kijani : '#fff',
                 color: activeVideo === i ? '#fff' : K.kijivu, transition: 'all .2s',
-              }}>{t}</button>
+              }}>{lbl}</button>
             ))}
           </div>
           <div style={{ maxWidth: 820 }}>
             {[
-              { src: '/videos/demo1.mp4', t: 'Jinsi ya kujisajili', d: 'Jaza taarifa za biashara, chagua aina, na anza — majaribio ya bure.' },
-              { src: '/videos/demo2.mp4', t: 'Kuingiza bidhaa', d: 'Ongeza bidhaa mpya — jina, bei ya kuuza, stock, na bei ya kununua.' },
-              { src: '/videos/demo3.mp4', t: 'Kuuza bidhaa', d: 'Chagua bidhaa, njia ya malipo, ona chenji, na toa risiti ya kitaalamu.' },
-              { src: '/videos/demo4.mp4', t: 'Ripoti na dashibodi', d: 'Ona mauzo, faida, na afya ya biashara kwa siku, wiki au mwezi.' },
+              { src: '/videos/demo1.mp4', t: t('Jinsi ya kujisajili'), d: t('Jaza taarifa za biashara, chagua aina, na anza — majaribio ya bure.') },
+              { src: '/videos/demo2.mp4', t: t('Kuingiza bidhaa'), d: t('Ongeza bidhaa mpya — jina, bei ya kuuza, stock, na bei ya kununua.') },
+              { src: '/videos/demo3.mp4', t: t('Kuuza bidhaa'), d: t('Chagua bidhaa, njia ya malipo, ona chenji, na toa risiti ya kitaalamu.') },
+              { src: '/videos/demo4.mp4', t: t('Ripoti na dashibodi'), d: t('Ona mauzo, faida, na afya ya biashara kwa siku, wiki au mwezi.') },
             ].map((v, i) => i === activeVideo && (
               <div key={v.src} style={{
                 borderRadius: 18, overflow: 'hidden', border: `1px solid ${K.mstari}`,
@@ -492,14 +500,14 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
 
       {/* ================= BEI ================= */}
       <Sehemu id="bei" bg={K.laini} py={72}>
-        <Kichwa juu="BEI" kuu="Bei moja, wazi" chini="Hakuna gharama za kujificha. Unalipa unapotumia." />
+        <Kichwa juu={t('BEI')} kuu={t('Bei moja, wazi')} chini={t('Hakuna gharama za kujificha. Unalipa unapotumia.')} />
         <div className="dl-grid2" style={{
           display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 16, alignItems: 'stretch',
         }}>
           {[
-            { n: 'Majaribio', bei: 'Bure', kiambishi: '· siku 5', d: 'Kila kitu, bila kikomo. Hakuna kadi ya benki.', f: ['Mauzo ya POS', 'Stock na bidhaa', 'Wateja na madeni', 'Ripoti za msingi'], kuu: false },
-            { n: 'Basic', bei: '15,000', kiambishi: 'TZS/mwezi', d: 'Duka moja. Ndiyo inayotosha maduka mengi.', f: ['Yote ya majaribio', 'Wafanyakazi 3', 'Tawi 1', 'Supervisors', 'Arifa na SMS za risiti'], kuu: true },
-            { n: 'Premium', bei: '25,000', kiambishi: 'TZS/mwezi', d: 'Biashara inayokua na matawi mengi.', f: ['Yote ya Basic', 'Matawi hadi 10', 'Wafanyakazi bila kikomo', 'Ripoti za kina', 'SMS Center otomatiki', 'Export CSV na PDF'], kuu: false },
+            { n: 'Majaribio', bei: 'Bure', kiambishi: '· siku 5', d: t('Kila kitu, bila kikomo. Hakuna kadi ya benki.'), f: [t('Mauzo ya POS'), t('Stock na bidhaa'), t('Wateja na madeni'), t('Ripoti za msingi')], kuu: false },
+            { n: 'Basic', bei: '15,000', kiambishi: t('TZS/mwezi'), d: t('Duka moja. Ndiyo inayotosha maduka mengi.'), f: [t('Yote ya majaribio'), t('Wafanyakazi 3'), t('Tawi 1'), 'Supervisors', t('Arifa na SMS za risiti')], kuu: true },
+            { n: 'Premium', bei: '25,000', kiambishi: t('TZS/mwezi'), d: t('Biashara inayokua na matawi mengi.'), f: [t('Yote ya Basic'), t('Matawi hadi 10'), t('Wafanyakazi bila kikomo'), t('Ripoti za kina'), t('SMS Center otomatiki'), t('Export CSV na PDF')], kuu: false },
           ].map((p, i) => (
             <Ingia key={i} kuchelewa={i * 0.08} style={{ height: '100%' }}>
               <div style={{
@@ -531,7 +539,7 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
                   fontWeight: 900, fontSize: 14,
                   background: p.kuu ? `linear-gradient(140deg,${K.kijaniIvu},${K.kijani})` : K.laini,
                   color: p.kuu ? '#fff' : K.nyeusi,
-                }}>Anza sasa →</button>
+                }}>{t('Anza sasa →')}</button>
               </div>
             </Ingia>
           ))}
@@ -541,19 +549,19 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
       {/* ================= MAONI ================= */}
       <Sehemu bg="#fff" py={72}>
         <Kichwa
-          juu="MAONI YA WATEJA"
-          kuu="Wanachosema wafanyabiashara"
-          chini="Wajasiriamali wa Tanzania wanaotumia DukaLangu kila siku."
+          juu={t('MAONI YA WATEJA')}
+          kuu={t('Wanachosema wafanyabiashara')}
+          chini={t('Wajasiriamali wa Tanzania wanaotumia DukaLangu kila siku.')}
         />
         <div className="dl-grid3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 18 }}>
           {[
-            { n: 'Mwajuma S.', b: 'Duka la Vyakula, Urambo', t: 'Zamani nilikuwa naandika mauzo kwenye daftari. Sasa kila kitu kiko kwenye simu. Naona faida yangu ya kila siku bila kuhesabu.' },
-            { n: 'Emmanuel K.', b: 'Agrovet, Urambo', t: 'Ripoti za kila siku zinanifikia asubuhi. Najua stock inayoisha kabla haijaisha kabisa. Hii imeniokoa hasara kubwa.' },
-            { n: 'Halima J.', b: 'Duka la Jumla, Tabora Mjini', t: 'Nina matawi mawili — Tabora na Urambo. Naona mauzo ya yote kutoka nyumbani. Sihitaji kwenda kila duka kila siku.' },
-            { n: 'Ramadhani M.', b: 'Duka la Pembejeo, Urambo', t: 'Wakulima wananunua kwa mkopo. Mfumo unanikumbusha nani anadaiwa na nani amechelewa. Madeni yamepungua sana.' },
-            { n: 'Salum A.', b: 'Duka la Vipuri, Tabora', t: 'Mfumo unafanya kazi hata mtandao ukiwa mbovu. Hapa Tabora mtandao si mzuri kila wakati, lakini biashara inaendelea.' },
-            { n: 'Asha M.', b: 'Duka la Dawa, Urambo', t: 'Kila kitu kiko Kiswahili. Sikuwa na uzoefu wa kompyuta, lakini nilijifunza kwa siku moja tu.' },
-          ].map((t, i) => (
+            { n: 'Mwajuma S.', b: t('Duka la Vyakula, Urambo'), t: t('Zamani nilikuwa naandika mauzo kwenye daftari. Sasa kila kitu kiko kwenye simu. Naona faida yangu ya kila siku bila kuhesabu.') },
+            { n: 'Emmanuel K.', b: t('Agrovet, Urambo'), t: t('Ripoti za kila siku zinanifikia asubuhi. Najua stock inayoisha kabla haijaisha kabisa. Hii imeniokoa hasara kubwa.') },
+            { n: 'Halima J.', b: t('Duka la Jumla, Tabora Mjini'), t: t('Nina matawi mawili — Tabora na Urambo. Naona mauzo ya yote kutoka nyumbani. Sihitaji kwenda kila duka kila siku.') },
+            { n: 'Ramadhani M.', b: t('Duka la Pembejeo, Urambo'), t: t('Wakulima wananunua kwa mkopo. Mfumo unanikumbusha nani anadaiwa na nani amechelewa. Madeni yamepungua sana.') },
+            { n: 'Salum A.', b: t('Duka la Vipuri, Tabora'), t: t('Mfumo unafanya kazi hata mtandao ukiwa mbovu. Hapa Tabora mtandao si mzuri kila wakati, lakini biashara inaendelea.') },
+            { n: 'Asha M.', b: t('Duka la Dawa, Urambo'), t: t('Kila kitu kiko Kiswahili. Sikuwa na uzoefu wa kompyuta, lakini nilijifunza kwa siku moja tu.') },
+          ].map((mt, i) => (
             <Ingia key={i} kuchelewa={(i % 3) * 0.08}>
               <div className="dl-kadi" style={{
                 background: '#fff', border: `1px solid ${K.mstari}`, borderRadius: 18,
@@ -561,16 +569,16 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
                 display: 'flex', flexDirection: 'column',
               }}>
                 <div style={{ color: K.dhahabu, fontSize: 14, letterSpacing: 2, marginBottom: 12 }}>★★★★★</div>
-                <p style={{ fontSize: 13.5, color: '#475569', lineHeight: 1.7, margin: '0 0 18px', flex: 1 }}>{t.t}</p>
+                <p style={{ fontSize: 13.5, color: '#475569', lineHeight: 1.7, margin: '0 0 18px', flex: 1 }}>{mt.t}</p>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 11, paddingTop: 14, borderTop: `1px solid ${K.laini}` }}>
                   <div style={{
                     width: 40, height: 40, borderRadius: '50%', background: K.kijaniLaini,
                     color: K.kijani, display: 'flex', alignItems: 'center', justifyContent: 'center',
                     fontWeight: 900, fontSize: 15, flexShrink: 0,
-                  }}>{t.n[0]}</div>
+                  }}>{mt.n[0]}</div>
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 900, color: K.nyeusi }}>{t.n}</div>
-                    <div style={{ fontSize: 11.5, color: '#98A2B3' }}>{t.b}</div>
+                    <div style={{ fontSize: 13, fontWeight: 900, color: K.nyeusi }}>{mt.n}</div>
+                    <div style={{ fontSize: 11.5, color: '#98A2B3' }}>{mt.b}</div>
                   </div>
                 </div>
               </div>
@@ -581,19 +589,19 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
 
       {/* ================= MASWALI ================= */}
       <Sehemu id="maswali" bg={K.laini} py={72}>
-        <Kichwa juu="MASWALI" kuu="Una swali? Tuna jibu" />
+        <Kichwa juu="MASWALI" kuu={t('Una swali? Tuna jibu')} />
         <Ingia>
           <div style={{ maxWidth: 780, display: 'flex', flexDirection: 'column', gap: 10 }}>
             {[
-              ['DukaLangu ni nini hasa?', 'Ni mfumo wa kusimamia biashara (POS) uliotengenezwa mahsusi kwa wafanyabiashara wa Tanzania. Unakusaidia kurekodi mauzo, kufuatilia bidhaa, kusimamia madeni, kudhibiti matumizi, na kupata ripoti za biashara yako — yote kutoka kwenye simu au kompyuta yako.'],
-              ['Je ninahitaji intaneti?', 'Mfumo unafanya kazi hata bila intaneti. Unaweza kuuza, kuongeza bidhaa, na kurekodi madeni ukiwa offline. Data inahifadhiwa kwenye kifaa chako, na inapanda kwenye mtandao mara intaneti inaporudi. Hii inafaa sana kwa maeneo yenye mtandao dhaifu.'],
-              ['Naanza vipi? Ni ngumu?', 'Ni rahisi sana. Jisajili kwa dakika mbili (jina la biashara, simu, email). Utapata majaribio ya bure. Kisha ongeza bidhaa zako — unaweza kuandika moja moja au kupakia Excel. Ukiwa tayari, anza kuuza. Tuna video za mafunzo pia.'],
-              ['Bei ni ngapi na nalipaje?', 'Basic ni TZS 15,000 kwa mwezi (duka moja) na Premium ni TZS 25,000 (matawi mengi pamoja na vipengele vya ziada). Hakuna gharama ya kujiunga wala gharama za siri. Unalipa ndani ya mfumo wenyewe: bonyeza LIPA SASA, weka namba yako ya simu, kisha thibitisha kwa PIN. Mfumo unajifungua papo hapo bila kusubiri mtu.'],
-              ['Nikitaka kuacha, data yangu itakuwaje?', 'Data yako ni yako. Unaweza kupakua ripoti zako (Excel au PDF) wakati wowote. Hakuna mkataba wa kukufunga — ukiacha kulipa, mfumo unafunga lakini data yako inabaki. Ukirudi, unaendelea ulipoishia.'],
-              ['Wafanyakazi na matawi mengi?', 'Ndio. Unaweza kuongeza wafanyakazi na kuwapa ruhusa tofauti — mfanyakazi anauza lakini haoni faida yako. Unaona nani ameuza nini na lini, hii inadhibiti wizi. Kwa Premium, unaweza pia kusimamia matawi mengi na kuona mauzo ya kila tawi kwa pekee.'],
-              ['Naweza kufuatilia madeni?', 'Ndio. Unarekodi mteja anayedaiwa, kiasi, na tarehe ya kulipa. Mfumo unakukumbusha nani anadaiwa na nani amechelewa. Unaweza pia kutuma SMS ya ukumbusho kwa mteja moja kwa moja.'],
-              ['Ni salama? Data yangu inalindwa?', 'Ndio. Data yako inahifadhiwa kwenye seva salama yenye ulinzi wa kimataifa. Kila biashara ina data yake pekee — hakuna mtu mwingine anayeweza kuona mauzo yako. Tunahifadhi nakala kila siku.'],
-              ['Nikipata tatizo, nitasaidiwaje?', 'Tuna msaada kwa simu na WhatsApp: +255 617 288 752. Pia kuna sehemu ya Tiketi ndani ya mfumo — andika tatizo lako, tutakujibu.'],
+              [t('DukaLangu ni nini hasa?'), t('Ni mfumo wa kusimamia biashara (POS) uliotengenezwa mahsusi kwa wafanyabiashara wa Tanzania. Unakusaidia kurekodi mauzo, kufuatilia bidhaa, kusimamia madeni, kudhibiti matumizi, na kupata ripoti za biashara yako — yote kutoka kwenye simu au kompyuta yako.')],
+              [t('Je ninahitaji intaneti?'), t('Mfumo unafanya kazi hata bila intaneti. Unaweza kuuza, kuongeza bidhaa, na kurekodi madeni ukiwa offline. Data inahifadhiwa kwenye kifaa chako, na inapanda kwenye mtandao mara intaneti inaporudi. Hii inafaa sana kwa maeneo yenye mtandao dhaifu.')],
+              [t('Naanza vipi? Ni ngumu?'), t('Ni rahisi sana. Jisajili kwa dakika mbili (jina la biashara, simu, email). Utapata majaribio ya bure. Kisha ongeza bidhaa zako — unaweza kuandika moja moja au kupakia Excel. Ukiwa tayari, anza kuuza. Tuna video za mafunzo pia.')],
+              [t('Bei ni ngapi na nalipaje?'), t('Basic ni TZS 15,000 kwa mwezi (duka moja) na Premium ni TZS 25,000 (matawi mengi pamoja na vipengele vya ziada). Hakuna gharama ya kujiunga wala gharama za siri. Unalipa ndani ya mfumo wenyewe: bonyeza LIPA SASA, weka namba yako ya simu, kisha thibitisha kwa PIN. Mfumo unajifungua papo hapo bila kusubiri mtu.')],
+              [t('Nikitaka kuacha, data yangu itakuwaje?'), t('Data yako ni yako. Unaweza kupakua ripoti zako (Excel au PDF) wakati wowote. Hakuna mkataba wa kukufunga — ukiacha kulipa, mfumo unafunga lakini data yako inabaki. Ukirudi, unaendelea ulipoishia.')],
+              [t('Wafanyakazi na matawi mengi?'), t('Ndio. Unaweza kuongeza wafanyakazi na kuwapa ruhusa tofauti — mfanyakazi anauza lakini haoni faida yako. Unaona nani ameuza nini na lini, hii inadhibiti wizi. Kwa Premium, unaweza pia kusimamia matawi mengi na kuona mauzo ya kila tawi kwa pekee.')],
+              [t('Naweza kufuatilia madeni?'), t('Ndio. Unarekodi mteja anayedaiwa, kiasi, na tarehe ya kulipa. Mfumo unakukumbusha nani anadaiwa na nani amechelewa. Unaweza pia kutuma SMS ya ukumbusho kwa mteja moja kwa moja.')],
+              [t('Ni salama? Data yangu inalindwa?'), t('Ndio. Data yako inahifadhiwa kwenye seva salama yenye ulinzi wa kimataifa. Kila biashara ina data yake pekee — hakuna mtu mwingine anayeweza kuona mauzo yako. Tunahifadhi nakala kila siku.')],
+              [t('Nikipata tatizo, nitasaidiwaje?'), t('Tuna msaada kwa simu na WhatsApp: +255 617 288 752. Pia kuna sehemu ya Tiketi ndani ya mfumo — andika tatizo lako, tutakujibu.')],
             ].map(([q, a], i) => <Swali key={i} q={q} a={a} />)}
           </div>
         </Ingia>
@@ -608,16 +616,16 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
           <h2 className="dl-kichwa" style={{
             fontSize: 'clamp(26px,3.6vw,40px)', fontWeight: 900,
             letterSpacing: -1.2, margin: '0 0 14px', lineHeight: 1.14,
-          }}>Anza mwaka 2027 ukijua<br />biashara yako inasimama wapi</h2>
+          }}>{t('Anza mwaka 2027 ukijua')}<br />{t('biashara yako inasimama wapi')}</h2>
           <p style={{
             fontSize: 'clamp(14px,1.2vw,16.5px)', opacity: 0.86,
             maxWidth: 520, margin: '0 auto 28px', lineHeight: 1.65,
-          }}>Siku 5 bure. Hakuna kadi ya benki. Ukiacha, data yako inabaki yako.</p>
+          }}>{t('Siku 5 bure. Hakuna kadi ya benki. Ukiacha, data yako inabaki yako.')}</p>
           <button className="dl-btn" onClick={bonyeza(onSignup)} style={{
             padding: '16px 36px', borderRadius: 14, border: 'none',
             background: K.dhahabu, color: K.nyeusi, fontWeight: 900, fontSize: 15.5,
             cursor: 'pointer', boxShadow: '0 14px 36px rgba(242,183,5,.4)',
-          }}>Anza bure sasa →</button>
+          }}>{t('Anza bure sasa →')}</button>
         </Ingia>
       </div>
 
@@ -629,13 +637,11 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
             gap: 26, marginBottom: 30,
           }}>
             <div>
-              <img src="/logo.png" alt="Duka Langu" style={{ height: 46, width: 'auto', marginBottom: 14 }} />
-              <p style={{ fontSize: 12.5, lineHeight: 1.7, margin: 0 }}>
-                Mfumo wa kisasa wa POS unaowasaidia wajasiriamali Tanzania kuendesha biashara kwa ufanisi.
-              </p>
+              <img src="/logo.png" alt={t('Duka Langu')} style={{ height: 46, width: 'auto', marginBottom: 14 }} />
+              <p style={{ fontSize: 12.5, lineHeight: 1.7, margin: 0 }}>{t('Mfumo wa kisasa wa POS unaowasaidia wajasiriamali Tanzania kuendesha biashara kwa ufanisi.')}</p>
             </div>
             <div>
-              <div style={{ fontSize: 11.5, fontWeight: 900, color: '#fff', letterSpacing: 1.4, marginBottom: 13 }}>WASILIANA NASI</div>
+              <div style={{ fontSize: 11.5, fontWeight: 900, color: '#fff', letterSpacing: 1.4, marginBottom: 13 }}>{t('WASILIANA NASI')}</div>
               <div style={{ fontSize: 12.5, lineHeight: 2 }}>
                 <a href="https://wa.me/255628986770" target="_blank" rel="noreferrer" style={{ color: '#C2DED1', textDecoration: 'none' }}>💬 +255 628 986 770 (WhatsApp)</a><br />
                 <a href="tel:+255628319789" style={{ color: '#C2DED1', textDecoration: 'none' }}>📞 +255 628 319 789</a><br />
@@ -643,10 +649,10 @@ export default function LandingPage({ onLogin, onSignup, onDemo }) {
               </div>
             </div>
             <div>
-              <div style={{ fontSize: 11.5, fontWeight: 900, color: '#fff', letterSpacing: 1.4, marginBottom: 13 }}>JIUNGE NASI</div>
+              <div style={{ fontSize: 11.5, fontWeight: 900, color: '#fff', letterSpacing: 1.4, marginBottom: 13 }}>{t('JIUNGE NASI')}</div>
               <div style={{ fontSize: 12.5, lineHeight: 2 }}>
-                <span style={{ cursor: 'pointer' }} onClick={onLogin}>🔐 Ingia</span><br />
-                <span style={{ cursor: 'pointer' }} onClick={onSignup}>🚀 Jisajili</span><br />
+                <span style={{ cursor: 'pointer' }} onClick={onLogin}>🔐 {t('Ingia')}</span><br />
+                <span style={{ cursor: 'pointer' }} onClick={onSignup}>🚀 {t('Jisajili')}</span><br />
                 <span style={{ cursor: 'pointer' }} onClick={onDemo}>👁️ Demo</span>
               </div>
             </div>

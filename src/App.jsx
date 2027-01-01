@@ -7,6 +7,7 @@ import {IC,Modal,NotifPopup,Btn,Badge,OnlineStatus} from './components/UI';
 import {KitufeChaKutoka,ThibitishaKutoka} from './components/KutokaKioo';
 import KaribuMwaka from './components/KaribuMwaka';
 import OfaYaMwaka from './components/OfaYaMwaka';
+import {useLugha} from './context/LughaContext';
 import ZawadiPage from './pages/admin/ZawadiPage';
 import {PWAInstallPrompt,OnlineStatusBar} from './components/PWA';
 import {exportReceiptPDF,shareWhatsApp,fmtDate,fmtMoney} from './utils/helpers';
@@ -227,6 +228,7 @@ function ReceiptModal({sale,bizName,footer,onClose}){
 
 export default function App(){
   const{user,restoring,needsOnboarding,completeGoogleSignup,cancelOnboarding,login,signup,forgotPassword,biz,isExpired,daysLeft,logout,notifications,popups,setPopups,online,currency,setCurrency,settings,getBranches,activeBranch,setActiveBranch,canUseBranches,isEmployeeLocked,pendingPayments,unreadMsgs,stockIssueCount,clearStockIssues,products,supabase,updateUserProfile,pendingSyncCount,currentPlan,isPremium,isEnterprise,canUseFeature,PLANS}=useApp();
+  const{t,lugha,badilisha:badilishaLugha}=useLugha();
   React.useEffect(()=>{
     if(products?.length)saveStockSnapshot(products).catch(()=>{});
   },[products]);
@@ -545,13 +547,13 @@ export default function App(){
             
             return <div key={m.group} style={{marginBottom:4}}>
               <button onClick={()=>setOpenGroups(p=>({...p,[m.group]:!groupOpen}))} style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'10px 12px',background:groupOpen?'rgba(255,255,255,.1)':'transparent',border:'none',borderRadius:10,color:'#fff',fontSize:13,fontWeight:700,letterSpacing:0.3,cursor:'pointer',transition:'all 0.2s'}}>
-                <span style={{flex:1,textAlign:'left'}}>{m.label}</span>
+                <span style={{flex:1,textAlign:'left'}}>{t(m.label)}</span>
                 {grpUnread&&!groupOpen&&<span style={{width:6,height:6,borderRadius:'50%',background:'#C2412D'}}/>}
                 <span style={{fontSize:11,opacity:0.7,transition:'transform 0.25s',transform:groupOpen?'rotate(90deg)':'rotate(0deg)',display:'inline-block'}}>▶</span>
               </button>
               {groupOpen&&<div style={{marginLeft:8,paddingLeft:10,borderLeft:'1.5px solid rgba(255,255,255,.15)',marginTop:2,marginBottom:6}}>
                 {m.items.map(item=><button key={item.id} onClick={()=>{setPage(item.id);setSidebar(false)}} style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'8px 12px',background:page===item.id?'rgba(255,255,255,.22)':'transparent',border:'none',borderRadius:8,color:'#fff',fontSize:12.5,fontWeight:page===item.id?700:500,marginBottom:2,cursor:'pointer',transition:'background 0.15s',textAlign:'left'}}>
-                  {item.icon}<span style={{flex:1,textAlign:'left'}}>{item.label}</span>
+                  {item.icon}<span style={{flex:1,textAlign:'left'}}>{t(item.label)}</span>
                   {item.id==='notifications'&&unread>0&&<span style={{background:'#C2412D',fontSize:10,padding:'1px 6px',borderRadius:8,fontWeight:700}}>{unread}</span>}
                   {item.id==='payments'&&pendingPayments?.length>0&&<span style={{background:'#C2412D',fontSize:10,padding:'1px 6px',borderRadius:8,fontWeight:700,animation:'pulse 2s infinite'}}>{pendingPayments.length}</span>}
                   {item.id==='messaging'&&unreadMsgs>0&&<span style={{background:'#3B82F6',fontSize:10,padding:'1px 6px',borderRadius:8,fontWeight:700}}>{unreadMsgs}</span>}
@@ -562,7 +564,7 @@ export default function App(){
           
           // SINGLE item (no group)
           return <button key={m.id} onClick={()=>{setPage(m.id);setSidebar(false)}} style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'9px 12px',background:page===m.id?'rgba(255,255,255,.2)':'transparent',border:'none',borderRadius:10,color:'#fff',fontSize:13,fontWeight:page===m.id?700:500,marginBottom:2,cursor:'pointer',textAlign:'left'}}>
-            {m.icon}<span style={{flex:1,textAlign:'left'}}>{m.label}</span>
+            {m.icon}<span style={{flex:1,textAlign:'left'}}>{t(m.label)}</span>
             {m.id==='notifications'&&unread>0&&<span style={{background:'#C2412D',fontSize:10,padding:'1px 6px',borderRadius:8,fontWeight:700}}>{unread}</span>}
             {m.id==='payments'&&pendingPayments?.length>0&&<span style={{background:'#C2412D',fontSize:10,padding:'1px 6px',borderRadius:8,fontWeight:700,animation:'pulse 2s infinite'}}>{pendingPayments.length}</span>}
             {m.id==='messaging'&&unreadMsgs>0&&<span style={{background:'#3B82F6',fontSize:10,padding:'1px 6px',borderRadius:8,fontWeight:700}}>{unreadMsgs}</span>}
@@ -599,9 +601,15 @@ export default function App(){
           </div>
           <span style={{color:'rgba(255,255,255,.5)',fontSize:12}}>✏️</span>
         </button>
-        {/* Currency */}
+        {/* Sarafu na lugha — sehemu moja, mteja anaziona pamoja */}
         <div style={{display:'flex',gap:4,marginBottom:8}}>
           <button onClick={()=>setCurrency(currency==='TZS'?'USD':'TZS')} style={{flex:1,padding:'4px 6px',borderRadius:6,border:'none',background:'rgba(255,255,255,.1)',color:'#fff',fontSize:10,fontWeight:600,cursor:'pointer'}}>{currency==='TZS'?'USD':'TZS'}</button>
+          <button
+            onClick={badilishaLugha}
+            title={lugha==='sw'?'Switch to English':'Badilisha kwenda Kiswahili'}
+            aria-label={lugha==='sw'?'Switch to English':'Badilisha kwenda Kiswahili'}
+            style={{flex:1,padding:'4px 6px',borderRadius:6,border:'none',background:'rgba(255,255,255,.1)',color:'#fff',fontSize:10,fontWeight:600,cursor:'pointer'}}
+          >{lugha==='sw'?'EN':'SW'}</button>
         </div>
         <KitufeChaKutoka onClick={()=>setTokaOpen(true)}/>
       </div>
@@ -629,7 +637,7 @@ export default function App(){
       <div className="upau" style={{background:'#fff',padding:'10px 14px',display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap',minWidth:0,boxShadow:'0 1px 3px rgba(0,0,0,.05)',position:'sticky',top:0,zIndex:4000}}>
         <div style={{display:'flex',alignItems:'center',gap:10,minWidth:0,flex:'1 1 auto'}}>
           <button className="mobile-btn" onClick={()=>setSidebar(true)} style={{background:'none',border:'none',color:'#17231D',padding:4,flex:'0 0 auto'}}>{IC.menu}</button>
-          <h2 style={{margin:0,fontSize:16,fontWeight:700,color:'#17231D',minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{menu.find(m=>m.id===page)?.label||'Dashboard'}</h2>
+          <h2 style={{margin:0,fontSize:16,fontWeight:700,color:'#17231D',minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{t(menu.find(m=>m.id===page)?.label||'Dashboard')}</h2>
           {activeBranch&&role==='office'&&<Badge color="#0A6E47">{myBranches.find(b=>b.id===activeBranch)?.name}</Badge>}
         </div>
         <div style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap',justifyContent:'flex-end',minWidth:0}}>

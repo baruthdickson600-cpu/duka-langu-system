@@ -12,6 +12,7 @@
 // kwa hiyo si uchaguzi wetu.
 // ============================================================
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useLugha } from '../context/LughaContext';
 import { ionekane, ratiba, tarakimu } from '../utils/karibuMwaka';
 import { mlioWaFataki, mlioWaDhahabu } from '../utils/sauti';
 import { wekaAlamaYaOfa } from './OfaYaMwaka';
@@ -24,6 +25,7 @@ const mnatoUmezimwa = () => {
 };
 
 export default function KaribuMwaka({ ameingia = false, onIngia, onJisajili }) {
+  const { t } = useLugha();
   const [wazi, setWazi] = useState(false);
   const [zungushwa, setZungushwa] = useState(false);
   const [maandishi, setMaandishi] = useState(false);
@@ -146,7 +148,7 @@ export default function KaribuMwaka({ ameingia = false, onIngia, onJisajili }) {
 
   // safisha saa zote
   useEffect(() => () => {
-    saa.current.forEach(t => (typeof t === 'function' ? t() : clearTimeout(t)));
+    saa.current.forEach(saa1 => (typeof saa1 === 'function' ? saa1() : clearTimeout(saa1)));
     saa.current = [];
   }, []);
 
@@ -170,7 +172,7 @@ export default function KaribuMwaka({ ameingia = false, onIngia, onJisajili }) {
       ref={pazia}
       onClick={gusa}
       role="dialog"
-      aria-label="Karibu mwaka 2027"
+      aria-label={t('Karibu mwaka 2027')}
       style={{
         position: 'fixed', inset: 0, zIndex: 9000, overflow: 'hidden',
         background: 'radial-gradient(130% 100% at 50% 0%,#0B5436 0%,#05351F 55%,#021A0F 100%)',
@@ -219,7 +221,7 @@ export default function KaribuMwaka({ ameingia = false, onIngia, onJisajili }) {
         <div className="dl-odo" style={{
           display: 'flex', gap: urefu * 0.19, justifyContent: 'center', marginBottom: 30,
         }}>
-          {T.map((t, i) => (
+          {T.map((tk, i) => (
             <div key={i} style={{ position: 'relative', display: 'inline-block' }}>
               {/* nakshi zinazozunguka */}
               <svg
@@ -265,11 +267,11 @@ export default function KaribuMwaka({ ameingia = false, onIngia, onJisajili }) {
                 <div style={{
                   position: 'absolute', left: 0, right: 0, top: 0,
                   transform: zungushwa
-                    ? `translateY(-${urefu * (t.hatua.length - 1)}px)`
+                    ? `translateY(-${urefu * (tk.hatua.length - 1)}px)`
                     : 'translateY(0)',
-                  transition: `transform 1.5s cubic-bezier(.16,1,.3,1) ${t.kuchelewa}ms`,
+                  transition: `transform 1.5s cubic-bezier(.16,1,.3,1) ${tk.kuchelewa}ms`,
                 }}>
-                  {t.hatua.map((d, j) => (
+                  {tk.hatua.map((d, j) => (
                     <span key={j} style={{
                       display: 'block', height: urefu, lineHeight: `${urefu}px`,
                       fontSize: urefu * 0.59, fontWeight: 900, letterSpacing: -3,
@@ -292,14 +294,12 @@ export default function KaribuMwaka({ ameingia = false, onIngia, onJisajili }) {
             fontSize: 'clamp(26px,4.4vw,40px)', fontWeight: 900,
             letterSpacing: -1.2, margin: '0 0 10px',
             fontFamily: 'Outfit,Inter,system-ui,sans-serif',
-          }}>Karibu Mwaka <span style={{ color: '#F2B705' }}>2027</span></h1>
+          }}>{t('Karibu Mwaka')}<span style={{ color: '#F2B705' }}>2027</span></h1>
 
           <p style={{
             fontSize: 'clamp(13.5px,1.3vw,16px)', color: 'rgba(255,255,255,.72)',
             lineHeight: 1.6, maxWidth: 440, margin: '0 auto 30px',
-          }}>
-            DukaLangu inakutakia mwaka mwema wa biashara.<br />Tuendelee pale tulipoishia.
-          </p>
+          }}>{t('DukaLangu inakutakia mwaka mwema wa biashara.')}<br />{t('Tuendelee pale tulipoishia.')}</p>
 
           <div style={{ display: 'flex', gap: 11, justifyContent: 'center', flexWrap: 'wrap' }}>
             <button
@@ -325,7 +325,7 @@ export default function KaribuMwaka({ ameingia = false, onIngia, onJisajili }) {
                 background: 'rgba(255,255,255,.1)', color: '#fff',
                 border: '1px solid rgba(255,255,255,.28)',
               }}
-            >Nina duka jipya</button>
+            >{t('Nina duka jipya')}</button>
           </div>
         </div>
       </div>
@@ -333,7 +333,7 @@ export default function KaribuMwaka({ ameingia = false, onIngia, onJisajili }) {
       <div style={{
         position: 'absolute', bottom: 22, left: '50%', transform: 'translateX(-50%)',
         zIndex: 3, fontSize: 12, color: 'rgba(255,255,255,.5)', pointerEvents: 'none',
-      }}>Bonyeza popote kuendelea</div>
+      }}>{t('Bonyeza popote kuendelea')}</div>
     </div>
   );
 }

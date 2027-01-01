@@ -3,11 +3,14 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
 import {AppProvider} from './context/AppContext';
+import {LughaProvider} from './context/LughaContext';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <AppProvider>
-      <App />
-    </AppProvider>
+    <LughaProvider>
+      <AppProvider>
+        <App />
+      </AppProvider>
+    </LughaProvider>
   </React.StrictMode>
 );

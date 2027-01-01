@@ -3,7 +3,7 @@
 //
 // JINSI INAVYOFANYA KAZI:
 //   1. Kwenye skrini ya 2027 (kabla ya kuingia), mteja anabonyeza
-//      "Ingia kwenye duka langu". Tunaweka alama kwenye kifaa.
+//      t('Ingia kwenye duka langu'). Tunaweka alama kwenye kifaa.
 //   2. Akishaingia, sehemu hii inaona alama na kuomba ofa.
 //   3. Seva inathibitisha tokeni yake, inatoa siku 5, inatuma SMS.
 //   4. Tunamwonyesha, na alama inafutwa.
@@ -19,6 +19,7 @@
 //   "umeshapata".
 // ============================================================
 import React, { useState, useEffect, useRef } from 'react';
+import { useLugha } from '../context/LughaContext';
 import { supabase } from '../config/supabase';
 import { mlioWaDhahabu } from '../utils/sauti';
 
@@ -30,6 +31,7 @@ export function wekaAlamaYaOfa() {
 }
 
 export default function OfaYaMwaka({ user }) {
+  const { t } = useLugha();
   const [hali, setHali] = useState(null);   // null | 'inaomba' | 'imefanikiwa' | 'imeshindwa'
   const [data, setData] = useState(null);
   const imeombwa = useRef(false);
@@ -73,7 +75,7 @@ export default function OfaYaMwaka({ user }) {
         }
       } catch (e) {
         if (!hai) return;
-        setData({ error: 'Mtandao umekatika. Jaribu tena baadaye.' });
+        setData({ error: t('Mtandao umekatika. Jaribu tena baadaye.') });
         setHali('imeshindwa');
       }
     })();
@@ -97,7 +99,7 @@ export default function OfaYaMwaka({ user }) {
       <div
         onClick={e => e.stopPropagation()}
         role="dialog"
-        aria-label="Ofa ya mwaka mpya"
+        aria-label={t('Ofa ya mwaka mpya')}
         style={{
           width: '100%', maxWidth: 380, borderRadius: 24, overflow: 'hidden',
           background: '#fff', boxShadow: '0 30px 80px rgba(0,0,0,.4)',
@@ -111,7 +113,7 @@ export default function OfaYaMwaka({ user }) {
           {hali === 'inaomba' && (
             <>
               <div style={{ fontSize: 34, marginBottom: 10 }}>⏳</div>
-              <div style={{ fontSize: 16, fontWeight: 800 }}>Tunaandaa zawadi yako…</div>
+              <div style={{ fontSize: 16, fontWeight: 800 }}>{t('Tunaandaa zawadi yako…')}</div>
             </>
           )}
 
@@ -121,12 +123,8 @@ export default function OfaYaMwaka({ user }) {
                 fontSize: 54, fontWeight: 900, color: '#F2B705', lineHeight: 1,
                 letterSpacing: -2, fontFamily: 'Outfit,Inter,system-ui,sans-serif',
               }}>+{data?.siku ?? 5}</div>
-              <div style={{ fontSize: 13, fontWeight: 900, letterSpacing: 2, color: '#F2B705', marginTop: 6 }}>
-                SIKU ZA ZAWADI
-              </div>
-              <div style={{ fontSize: 14.5, opacity: 0.84, marginTop: 14, lineHeight: 1.6 }}>
-                Heri ya mwaka mpya 2027.<br />Zimeongezwa juu ya ulizolipia.
-              </div>
+              <div style={{ fontSize: 13, fontWeight: 900, letterSpacing: 2, color: '#F2B705', marginTop: 6 }}>{t('SIKU ZA ZAWADI')}</div>
+              <div style={{ fontSize: 14.5, opacity: 0.84, marginTop: 14, lineHeight: 1.6 }}>{t('Heri ya mwaka mpya 2027.')}<br />{t('Zimeongezwa juu ya ulizolipia.')}</div>
             </>
           )}
 
@@ -136,7 +134,7 @@ export default function OfaYaMwaka({ user }) {
                 {data?.sababu === 'ameshachukua' ? '✅' : '⚠️'}
               </div>
               <div style={{ fontSize: 15.5, fontWeight: 800, lineHeight: 1.5 }}>
-                {data?.error || 'Hatukuweza kutoa ofa sasa hivi.'}
+                {data?.error || t('Hatukuweza kutoa ofa sasa hivi.')}
               </div>
             </>
           )}
@@ -157,10 +155,10 @@ export default function OfaYaMwaka({ user }) {
                 )}
                 <div style={{ fontSize: 12.5, color: '#5C6A62', lineHeight: 1.6, marginBottom: 16 }}>
                   {data?.sms === 'imetumwa'
-                    ? 'Tumekutumia SMS ya uthibitisho.'
+                    ? t('Tumekutumia SMS ya uthibitisho.')
                     : data?.sms === 'hana-simu'
-                      ? 'Hatuna namba yako sahihi, kwa hiyo hatukutuma SMS. Ongeza kwenye Mipangilio.'
-                      : 'SMS haikuweza kutumwa, lakini siku zako zimeshaingia.'}
+                      ? t('Hatuna namba yako sahihi, kwa hiyo hatukutuma SMS. Ongeza kwenye Mipangilio.')
+                      : t('SMS haikuweza kutumwa, lakini siku zako zimeshaingia.')}
                 </div>
               </>
             )}
@@ -173,7 +171,7 @@ export default function OfaYaMwaka({ user }) {
                 background: hali === 'imefanikiwa' ? '#F2B705' : '#F6F8F7',
                 color: '#17231D',
               }}
-            >{hali === 'imefanikiwa' ? 'Asante, endelea →' : 'Sawa'}</button>
+            >{hali === 'imefanikiwa' ? t('Asante, endelea →') : t('Sawa')}</button>
           </div>
         )}
       </div>
