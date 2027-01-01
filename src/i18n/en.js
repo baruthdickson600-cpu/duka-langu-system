@@ -1591,13 +1591,6 @@ export const EN = {
   'Karibu kwenye Duka Langu!': 'Welcome to Duka Langu!',
   'Imefika': 'Received',
   'Imekamilika': 'Completed',
-  'Funga': 'Close',
-  'Ingia kwenye duka langu →': 'Go to my shop →',
-  'Ingia kwenye duka langu · pata siku 5 bure →': 'Go to my shop · get 5 free days →',
-  'Tunaandaa zawadi yako…': 'Preparing your gift…',
-  'Unaweza kufunga na kuendelea kutumia mfumo.': 'You can close this and keep using the system.',
-  'Imechukua muda mrefu. Jaribu tena baadaye.': 'This is taking too long. Try again later.',
-  'Mtandao umekatika. Jaribu tena baadaye.': 'The network is down. Try again later.',
 
   // ---------- WASIFU NA MFUMO (App.jsx) ----------
   'Wasifu Wangu': 'My Profile',

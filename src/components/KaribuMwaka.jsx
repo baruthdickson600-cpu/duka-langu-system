@@ -15,7 +15,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useLugha } from '../context/LughaContext';
 import { ionekane, ratiba, tarakimu } from '../utils/karibuMwaka';
 import { mlioWaFataki, mlioWaDhahabu } from '../utils/sauti';
-import { wekaAlamaYaOfa, imeshafanyika } from './OfaYaMwaka';
+import { wekaAlamaYaOfa } from './OfaYaMwaka';
 
 const RANGI = ['#F2B705', '#FFFFFF', '#4ADE80', '#FCD34D', '#86EFAC', '#FDE68A'];
 
@@ -162,8 +162,6 @@ export default function KaribuMwaka({ ameingia = false, onIngia, onJisajili }) {
 
   if (!wazi) return null;
 
-  // Aliyeshapata ofa haahidiwi tena — kitufe kinakuwa cha kawaida.
-  const anastahiliOfa = !imeshafanyika();
   const T = tarakimu();
   const urefu = typeof window !== 'undefined' && window.innerWidth < 600 ? 76 : 128;
 
@@ -317,7 +315,7 @@ export default function KaribuMwaka({ ameingia = false, onIngia, onJisajili }) {
                 background: '#F2B705', color: '#17231D',
                 boxShadow: '0 12px 30px rgba(242,183,5,.4)',
               }}
-            >{anastahiliOfa ? t('Ingia kwenye duka langu · pata siku 5 bure →') : t('Ingia kwenye duka langu →')}</button>
+            >Ingia kwenye duka langu · pata siku 5 bure →</button>
 
             <button
               onClick={e => { e.stopPropagation(); mlioWaDhahabu(); funga(onJisajili); }}
