@@ -1,4 +1,5 @@
 import React,{useState,useEffect,useMemo,useRef} from 'react';
+import {useLugha} from '../../context/LughaContext';
 import {useApp} from '../../context/AppContext';
 import {IC,Empty} from '../../components/UI';
 import {siraZaMteja} from '../../utils/tiketi';
@@ -39,6 +40,7 @@ function halíYaDuka(b){
 }
 
 export default function MazungumzoPage({onNav}){
+  const{t}=useLugha();
   const{businesses,chatMessages,loadChatMessages,sendChatMessage,markChatRead,
         simuKumbukumbu,pakuaSimu,kumbukaSimu,user}=useApp();
 
@@ -125,7 +127,7 @@ export default function MazungumzoPage({onNav}){
       <div style={{padding:'12px 12px 10px',borderBottom:`1px solid ${LN}`}}>
         <input
           value={tafuta} onChange={e=>setTafuta(e.target.value)}
-          placeholder="Tafuta duka..."
+          placeholder={t('Tafuta duka...')}
           style={{width:'100%',padding:'9px 11px',borderRadius:10,border:`1px solid ${LN}`,
             background:BG,fontSize:12.5,boxSizing:'border-box',outline:'none'}}/>
       </div>
@@ -142,13 +144,13 @@ export default function MazungumzoPage({onNav}){
             background:teuliwa?'#E6F2EC':'#fff',cursor:'pointer'}}>
             <div style={{display:'flex',alignItems:'center',gap:7,marginBottom:3}}>
               <div style={{flex:1,minWidth:0,fontSize:12.5,fontWeight:800,color:TX,
-                whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{b.name||'(hakuna jina)'}</div>
+                whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{b.name||t('(hakuna jina)')}</div>
               {mwisho&&<span style={{fontSize:9.5,color:SB,flexShrink:0}}>{siku(mwisho.created_at)}</span>}
             </div>
             <div style={{display:'flex',alignItems:'center',gap:6}}>
               <div style={{flex:1,minWidth:0,fontSize:11,color:SB,
                 whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>
-                {mwisho?mwisho.message:'Hakuna ujumbe bado'}
+                {mwisho?mwisho.message:t('Hakuna ujumbe bado')}
               </div>
               {mpya>0&&<span style={{background:'#C2412D',color:'#fff',fontSize:9,fontWeight:800,
                 minWidth:16,height:16,borderRadius:8,display:'flex',alignItems:'center',
@@ -184,7 +186,7 @@ export default function MazungumzoPage({onNav}){
           <div style={{fontSize:13,fontWeight:800,color:TX,whiteSpace:'nowrap',
             overflow:'hidden',textOverflow:'ellipsis'}}>{teua.name}</div>
           <div style={{fontSize:10.5,color:SB}}>
-            {teua.phone||'hana namba'}{s!==null&&s>=0?` · siku ${s} zimebaki`:lbl==='imeisha'?' · imeisha':''}
+            {teua.phone||t('hana namba')}{s!==null&&s>=0?` · siku ${s} zimebaki`:lbl==='imeisha'?' · imeisha':''}
           </div>
         </div>
         <button onClick={piga} disabled={!teua.phone} style={{display:'flex',alignItems:'center',gap:6,
@@ -193,36 +195,36 @@ export default function MazungumzoPage({onNav}){
           cursor:teua.phone?'pointer':'not-allowed'}}>📞 Piga</button>
         <button onClick={()=>onNav&&onNav('tickets')} style={{background:'#fff',color:SB,
           border:`1px solid ${LN}`,borderRadius:10,padding:'8px 10px',fontSize:11.5,
-          fontWeight:700,flexShrink:0,cursor:'pointer'}}>Tiketi</button>
+          fontWeight:700,flexShrink:0,cursor:'pointer'}}>{t('Tiketi')}</button>
       </div>
 
       <div style={{flex:1,overflowY:'auto',padding:12,display:'flex',
         flexDirection:'column',gap:7,minHeight:0}}>
         {matukio.length===0&&<Empty icon="💬" text="Hakuna mazungumzo bado — anza wewe"/>}
-        {matukio.map((t,i)=>{
+        {matukio.map((kpz,i)=>{
           const awali=matukio[i-1];
-          const kichwa=!awali||siku(awali.wakati)!==siku(t.wakati);
+          const kichwa=!awali||siku(awali.wakati)!==siku(kpz.wakati);
 
-          if(t.aina==='simu')return <React.Fragment key={'s'+t.data.id}>
-            {kichwa&&<div style={{textAlign:'center',fontSize:10,color:SB,margin:'4px 0 2px'}}>{siku(t.wakati)}</div>}
+          if(kpz.aina==='simu')return <React.Fragment key={'s'+kpz.data.id}>
+            {kichwa&&<div style={{textAlign:'center',fontSize:10,color:SB,margin:'4px 0 2px'}}>{siku(kpz.wakati)}</div>}
             <div style={{alignSelf:'flex-start',background:'#FEF3C7',border:'1px solid #FCD34D',
               borderRadius:10,padding:'7px 10px',fontSize:10.5,color:'#92400E'}}>
-              📞 {t.data.user_name||'Mfanyakazi'} alipiga simu · {saa(t.wakati)}
+              📞 {kpz.data.user_name||t('Mfanyakazi')} alipiga simu · {saa(kpz.wakati)}
             </div>
           </React.Fragment>;
 
-          const m=t.data;
+          const m=kpz.data;
           const wangu=m.sender_role!=='office'&&m.sender_role!=='employee';
           return <React.Fragment key={'u'+m.id}>
-            {kichwa&&<div style={{textAlign:'center',fontSize:10,color:SB,margin:'4px 0 2px'}}>{siku(t.wakati)}</div>}
+            {kichwa&&<div style={{textAlign:'center',fontSize:10,color:SB,margin:'4px 0 2px'}}>{siku(kpz.wakati)}</div>}
             <div style={{alignSelf:wangu?'flex-end':'flex-start',maxWidth:'80%'}}>
-              {!wangu&&<div style={{fontSize:9.5,color:SB,marginBottom:2}}>{m.sender_name||'Mteja'}</div>}
+              {!wangu&&<div style={{fontSize:9.5,color:SB,marginBottom:2}}>{m.sender_name||t('Mteja')}</div>}
               <div style={{background:wangu?G:'#fff',color:wangu?'#fff':TX,
                 border:wangu?'none':`1px solid ${LN}`,
                 borderRadius:wangu?'14px 14px 4px 14px':'14px 14px 14px 4px',
                 padding:'9px 11px',fontSize:12.5,lineHeight:1.5,
                 whiteSpace:'pre-wrap',wordBreak:'break-word'}}>{m.message}</div>
-              <div style={{fontSize:9.5,color:SB,marginTop:3,textAlign:wangu?'right':'left'}}>{saa(t.wakati)}</div>
+              <div style={{fontSize:9.5,color:SB,marginTop:3,textAlign:wangu?'right':'left'}}>{saa(kpz.wakati)}</div>
             </div>
           </React.Fragment>;
         })}

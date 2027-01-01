@@ -1,4 +1,5 @@
 import React,{useState,useEffect,useMemo} from 'react';
+import {useLugha} from '../../context/LughaContext';
 import {useApp} from '../../context/AppContext';
 import {supabase} from '../../config/supabase';
 import {Input,Area,Btn,Badge,Empty,IC} from '../../components/UI';
@@ -45,6 +46,7 @@ const ARIFA_UWAKALA=[
 ];
 
 export default function SMSCenterPage(){
+  const{t}=useLugha();
   const{businesses}=useApp();
   const[tab,setTab]=useState('dashboard');
   const[message,setMessage]=useState('');
@@ -108,7 +110,7 @@ export default function SMSCenterPage(){
       const d=await r.json();
       if(d.success&&d.balance!==null)setBalance(d.balance);
       else setBalError(d.error||'Imeshindwa kupata salio');
-    }catch(e){setBalError('Tatizo la mtandao');}
+    }catch(e){setBalError(t('Tatizo la mtandao'));}
     setBalLoading(false);
   };
 
@@ -194,7 +196,7 @@ export default function SMSCenterPage(){
 
   // ===== Send =====
   const sendOne=async()=>{
-    if(!phone.trim()||!message.trim())return alert('Jaza namba na ujumbe!');
+    if(!phone.trim()||!message.trim())return alert(t('Jaza namba na ujumbe!'));
     setSending(true);setResult(null);
     try{
       const r=await fetch(API_BASE+'/api/send-sms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:phone.trim(),message:message.trim()})});
@@ -206,13 +208,13 @@ export default function SMSCenterPage(){
   };
 
   const sendBulk=async()=>{
-    if(!message.trim())return alert('Andika ujumbe!');
-    if(!targets.length)return alert('Hakuna wateja!');
+    if(!message.trim())return alert(t('Andika ujumbe!'));
+    if(!targets.length)return alert(t('Hakuna wateja!'));
     if(!window.confirm(`Tuma SMS kwa wateja ${targets.length}?\nGharama: ~TZS ${estCost.toLocaleString()}`))return;
     setSending(true);setResult(null);setProgress({sent:0,failed:0,total:targets.length});
     let sent=0,failed=0;
     for(const c of targets){
-      const msg=message.replace(/\{\{jina\}\}/g,c.name||'Mteja');
+      const msg=message.replace(/\{\{jina\}\}/g,c.name||t('Mteja'));
       try{
         const r=await fetch(API_BASE+'/api/send-sms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:c.phone,message:msg})});
         const d=await r.json();
@@ -240,7 +242,7 @@ export default function SMSCenterPage(){
 
   // ===== Templates CRUD =====
   const saveTpl=async()=>{
-    if(!tplForm.name.trim()||!tplForm.body.trim())return alert('Jaza jina na ujumbe!');
+    if(!tplForm.name.trim()||!tplForm.body.trim())return alert(t('Jaza jina na ujumbe!'));
     try{
       if(tplModal==='edit'&&tplForm.id&&!DEFAULT_TEMPLATES.find(d=>d.id===tplForm.id))
         await supabase.from('sms_templates').update({name:tplForm.name,body:tplForm.body}).eq('id',tplForm.id);
@@ -249,8 +251,8 @@ export default function SMSCenterPage(){
     }catch(e){alert('Templates table haipo. Run SQL kwanza.');}
   };
   const delTpl=async(t)=>{
-    if(DEFAULT_TEMPLATES.find(d=>d.id===t.id))return alert('Huwezi kufuta template ya msingi.');
-    if(!window.confirm('Futa template hii?'))return;
+    if(DEFAULT_TEMPLATES.find(d=>d.id===t.id))return alert(t('Huwezi kufuta template ya msingi.'));
+    if(!window.confirm(t('Futa template hii?')))return;
     try{await supabase.from('sms_templates').delete().eq('id',t.id);loadHistory();}catch(e){}
   };
   const useTpl=(t)=>{setMessage(t.body);setTab('send');setResult({ok:true,text:`Template "${t.name}" imewekwa.`});};
@@ -270,7 +272,7 @@ export default function SMSCenterPage(){
 
   // Export CSV
   const exportCSV=()=>{
-    const rows=[['Mpokeaji','Ujumbe','Hali','Tarehe'],...filteredHist.map(h=>[h.recipient,(h.message||'').replace(/[\n,]/g,' '),h.status,new Date(h.created_at).toLocaleString('sw')])];
+    const rows=[['Mpokeaji',t('Ujumbe'),t('Hali'),'Tarehe'],...filteredHist.map(h=>[h.recipient,(h.message||'').replace(/[\n,]/g,' '),h.status,new Date(h.created_at).toLocaleString('sw')])];
     const csv=rows.map(r=>r.map(c=>`"${c}"`).join(',')).join('\n');
     const b=new Blob([csv],{type:'text/csv'});const a=document.createElement('a');
     a.href=URL.createObjectURL(b);a.download=`sms-history-${new Date().toISOString().slice(0,10)}.csv`;a.click();
@@ -281,7 +283,7 @@ export default function SMSCenterPage(){
   return <div className="page-enter">
     <div style={{marginBottom:16}}>
       <h2 style={{fontSize:22,fontWeight:900,color:'#0A6E47',margin:'0 0 4px'}}>📱 SMS Center</h2>
-      <p style={{fontSize:12,color:'#5C6A62',margin:0}}>Kituo cha mawasiliano — Beem Africa</p>
+      <p style={{fontSize:12,color:'#5C6A62',margin:0}}>{t('Kituo cha mawasiliano — Beem Africa')}</p>
     </div>
 
     <div style={{display:'flex',gap:6,marginBottom:16,flexWrap:'wrap'}}>
@@ -309,7 +311,7 @@ export default function SMSCenterPage(){
 
         <div style={{position:'relative',display:'flex',justifyContent:'space-between',alignItems:'flex-end',flexWrap:'wrap',gap:14}}>
           <div>
-            <div style={{fontSize:11,opacity:0.75,fontWeight:700,letterSpacing:1.2,marginBottom:6}}>SALIO LA SMS</div>
+            <div style={{fontSize:11,opacity:0.75,fontWeight:700,letterSpacing:1.2,marginBottom:6}}>{t('SALIO LA SMS')}</div>
             {balLoading?
               <div style={{height:38,width:170,background:'rgba(255,255,255,0.15)',borderRadius:8,animation:'pulse 1.5s infinite'}}/>
             :balError?
@@ -354,8 +356,8 @@ export default function SMSCenterPage(){
         boxShadow:'0 1px 3px rgba(16,24,40,0.04)',
       }}>
         {[
-          {l:'Leo',v:stats.today,c:'#0A6E47'},
-          {l:'Mwezi',v:stats.month,c:'#3B82F6'},
+          {l:t('Leo'),v:stats.today,c:'#0A6E47'},
+          {l:t('Mwezi'),v:stats.month,c:'#3B82F6'},
           {l:'Zimefika',v:stats.sent,c:'#16A34A'},
           {l:'Zimeshindwa',v:stats.failed,c:'#C2412D'},
           {l:'Ufikishaji',v:`${stats.rate}%`,c:'#8B5CF6'},
@@ -376,13 +378,13 @@ export default function SMSCenterPage(){
         {/* Shughuli */}
         <div style={{background:'#fff',borderRadius:16,border:'1px solid #EEF2F6',padding:16,boxShadow:'0 1px 3px rgba(16,24,40,0.04)'}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
-            <span style={{fontSize:13,fontWeight:800,color:'#17231D'}}>Shughuli za Hivi Karibuni</span>
+            <span style={{fontSize:13,fontWeight:800,color:'#17231D'}}>{t('Shughuli za Hivi Karibuni')}</span>
             {history.length>0&&<button onClick={()=>setTab('history')} style={{background:'none',border:'none',color:'#0A6E47',fontSize:11.5,fontWeight:700,cursor:'pointer'}}>Zote →</button>}
           </div>
           {!history.length?
             <div style={{textAlign:'center',padding:'22px 0',color:'#98A2B3'}}>
               <div style={{fontSize:26,marginBottom:6,opacity:0.5}}>📭</div>
-              <div style={{fontSize:12.5}}>Hakuna SMS bado</div>
+              <div style={{fontSize:12.5}}>{t('Hakuna SMS bado')}</div>
             </div>
           :<div style={{display:'flex',flexDirection:'column',gap:2}}>
             {history.slice(0,5).map((h,i)=>(
@@ -409,19 +411,19 @@ export default function SMSCenterPage(){
         {/* SMS za Otomatiki */}
         <div style={{background:'#fff',borderRadius:16,border:'1px solid #EEF2F6',padding:16,boxShadow:'0 1px 3px rgba(16,24,40,0.04)'}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
-            <span style={{fontSize:13,fontWeight:800,color:'#17231D'}}>SMS za Otomatiki</span>
+            <span style={{fontSize:13,fontWeight:800,color:'#17231D'}}>{t('SMS za Otomatiki')}</span>
             <span style={{
               fontSize:10,fontWeight:800,padding:'3px 9px',borderRadius:20,
               background:cfg.auto_sms_enabled==='false'?'#FEF3F2':'#ECFDF3',
               color:cfg.auto_sms_enabled==='false'?'#B42318':'#027A48',
             }}>
-              {cfg.auto_sms_enabled==='false'?'ZIMEZIMWA':'ZINAFANYA KAZI'}
+              {cfg.auto_sms_enabled==='false'?'ZIMEZIMWA':t('ZINAFANYA KAZI')}
             </span>
           </div>
           <div style={{display:'flex',flexDirection:'column',gap:7}}>
             {[
-              ['Karibu mteja mpya','auto_welcome'],
-              ['Malipo yamepokelewa','auto_payment'],
+              [t('Karibu mteja mpya'),'auto_welcome'],
+              [t('Malipo yamepokelewa'),'auto_payment'],
               ['Ukumbusho (7/3/1)','auto_reminder_7'],
               ['Usajili umeisha','auto_expired'],
             ].map(([label,key])=>{
@@ -477,7 +479,7 @@ export default function SMSCenterPage(){
 
       {/* Message */}
       <div className="card">
-        <Area label="Ujumbe" value={message} onChange={e=>setMessage(e.target.value)} placeholder="Andika ujumbe... Tumia {{jina}} kuweka jina la mteja." rows={5}/>
+        <Area label={t('Ujumbe')} value={message} onChange={e=>setMessage(e.target.value)} placeholder="Andika ujumbe... Tumia {{jina}} kuweka jina la mteja." rows={5}/>
         <div style={{display:'flex',justifyContent:'space-between',fontSize:11,color:'#9AA5A0',marginBottom:10,flexWrap:'wrap',gap:8}}>
           <span>Herufi: {message.length} • SMS: {smsCount}</span>
           <span>Watapokea: <b style={{color:'#0A6E47'}}>{targets.length}</b> • Gharama: <b style={{color:'#EA580C'}}>~TZS {estCost.toLocaleString()}</b></span>
@@ -487,7 +489,7 @@ export default function SMSCenterPage(){
           {showPreview?'🙈 Ficha':'👁️ Onyesho la Awali'}
         </button>}
         {showPreview&&<div style={{background:'#F6F8F7',border:'1px solid #D6E2DB',borderRadius:10,padding:12,marginBottom:10,fontSize:12.5,whiteSpace:'pre-wrap',color:'#3A4A42'}}>
-          {message.replace(/\{\{jina\}\}/g,targets[0]?.name||'Mteja')}
+          {message.replace(/\{\{jina\}\}/g,targets[0]?.name||t('Mteja'))}
         </div>}
 
         {sending&&progress.total>0&&<div style={{marginBottom:10}}>
@@ -610,11 +612,11 @@ export default function SMSCenterPage(){
 
         {/* Takwimu za mwezi */}
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:10,marginBottom:12}}>
-          {[['SMS mwezi huu',wkSms.length],
+          {[[t('SMS mwezi huu'),wkSms.length],
             ['Gharama',`TZS ${(wkSms.length*BEI_SMS).toLocaleString()}`],
             ['Zilizoshindwa',zilizoshindwa],
             ['Maduka yenye uwakala',maduka.length],
-            ['Yaliyowasha arifa',Object.values(wkCfg).filter(c=>c.arifa_tofauti||c.arifa_float||c.arifa_mkubwa||c.arifa_hitimisho||c.arifa_asubuhi).length]]
+            [t('Yaliyowasha arifa'),Object.values(wkCfg).filter(c=>c.arifa_tofauti||c.arifa_float||c.arifa_mkubwa||c.arifa_hitimisho||c.arifa_asubuhi).length]]
             .map(([l,v])=><div key={l} className="card" style={{padding:'13px 10px',textAlign:'center'}}>
               <div style={{fontSize:9.5,color:'#5C6A62',fontWeight:700,textTransform:'uppercase',letterSpacing:.5}}>{l}</div>
               <div style={{fontSize:19,fontWeight:900,color:'#0A6E47',marginTop:3}}>{v}</div>
@@ -623,7 +625,7 @@ export default function SMSCenterPage(){
 
         {/* Kila aina ya arifa */}
         <div className="card" style={{marginBottom:12}}>
-          <h3 style={{fontSize:15,fontWeight:800,margin:'0 0 4px'}}>Aina za arifa</h3>
+          <h3 style={{fontSize:15,fontWeight:800,margin:'0 0 4px'}}>{t('Aina za arifa')}</h3>
           <p style={{fontSize:12,color:'#5C6A62',margin:'0 0 12px'}}>
             Zima aina moja kama inagharimu kuliko inavyosaidia. Mmiliki ataendelea kuiona
             imewashwa kwake, lakini SMS haitatoka.
@@ -648,7 +650,7 @@ export default function SMSCenterPage(){
             </div>;
           })}
           <Btn onClick={saveSettings} disabled={savingCfg} style={{marginTop:6}}>
-            {savingCfg?'Inahifadhi...':'Hifadhi mipangilio'}
+            {savingCfg?'Inahifadhi...':t('Hifadhi mipangilio')}
           </Btn>
         </div>
 
@@ -656,10 +658,10 @@ export default function SMSCenterPage(){
         <div className="card" style={{overflowX:'auto'}}>
           <h3 style={{fontSize:15,fontWeight:800,margin:'0 0 12px'}}>Maduka yenye uwakala ({maduka.length})</h3>
           {wkLoading?<div style={{fontSize:13,color:'#5C6A62'}}>Inapakia...</div>
-          :maduka.length===0?<div style={{fontSize:13,color:'#5C6A62'}}>Hakuna duka lenye uwakala bado.</div>
+          :maduka.length===0?<div style={{fontSize:13,color:'#5C6A62'}}>{t('Hakuna duka lenye uwakala bado.')}</div>
           :<table style={{width:'100%',borderCollapse:'collapse',fontSize:12.5,minWidth:560}}>
             <thead><tr style={{background:'#E6F2EC'}}>
-              {['Duka','Aina','Namba ya arifa','Arifa zilizowashwa','SMS mwezi huu'].map((h,i)=>
+              {[t('Duka'),t('Aina'),t('Namba ya arifa'),t('Arifa zilizowashwa'),t('SMS mwezi huu')].map((h,i)=>
                 <th key={i} style={{padding:'9px 10px',textAlign:i>2?'right':'left',fontSize:10.5,
                   color:'#06502F',fontWeight:800}}>{h}</th>)}
             </tr></thead>
@@ -698,7 +700,7 @@ export default function SMSCenterPage(){
         <div style={{display:'flex',flexDirection:'column',gap:10}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'11px 14px',background:'#F6F8F7',borderRadius:10}}><span style={{fontSize:13,color:'#5C6A62',fontWeight:600}}>Mtoa Huduma</span><span style={{fontSize:13,fontWeight:700,color:'#0A6E47'}}>Beem Africa</span></div>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'11px 14px',background:'#F6F8F7',borderRadius:10}}><span style={{fontSize:13,color:'#5C6A62',fontWeight:600}}>Sender ID</span><span style={{fontSize:13,fontWeight:700,color:'#17231D'}}>Imewekwa (Vercel)</span></div>
-          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'11px 14px',background:'#F6F8F7',borderRadius:10}}><span style={{fontSize:13,color:'#5C6A62',fontWeight:600}}>Hali ya API</span><Badge color={balError?'#C2412D':'#0A6E47'}>{balError?'● Tatizo':'● Imeunganishwa'}</Badge></div>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'11px 14px',background:'#F6F8F7',borderRadius:10}}><span style={{fontSize:13,color:'#5C6A62',fontWeight:600}}>{t('Hali ya API')}</span><Badge color={balError?'#C2412D':'#0A6E47'}>{balError?'● Tatizo':'● Imeunganishwa'}</Badge></div>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'11px 14px',background:'#F6F8F7',borderRadius:10}}><span style={{fontSize:13,color:'#5C6A62',fontWeight:600}}>Salio</span><span style={{fontSize:13,fontWeight:800,color:balance!==null&&balance<5000?'#C2412D':'#0A6E47'}}>{balance!==null?`TZS ${balance.toLocaleString()}`:'—'}</span></div>
           <div style={{padding:'11px 14px',background:'#FFF8E6',border:'1px solid #F2D98B',borderRadius:10,fontSize:12,color:'#9A3412'}}>🔒 API Key na Secret zimefichwa kwa usalama. Ili kubadilisha Sender ID, nenda Vercel → Environment Variables → BEEM_SENDER_ID.</div>
         </div>
@@ -707,8 +709,8 @@ export default function SMSCenterPage(){
       {/* SMS Signature & Footer */}
       <div className="card" style={{marginBottom:12}}>
         <h3 style={{fontSize:15,fontWeight:800,margin:'0 0 12px'}}>✍️ Sahihi na Kifuatisho</h3>
-        <Input label="Sahihi ya SMS (mwanzo)" value={cfg.sms_signature} onChange={e=>setCfg({...cfg,sms_signature:e.target.value})} placeholder="Mfano: DukaLangu"/>
-        <Area label="Kifuatisho (mwisho wa kila SMS)" value={cfg.sms_footer} onChange={e=>setCfg({...cfg,sms_footer:e.target.value})} placeholder="Mfano: DukaLangu Smart POS - Simamia Biashara Yako Kidijitali." rows={2}/>
+        <Input label={t('Sahihi ya SMS (mwanzo)')} value={cfg.sms_signature} onChange={e=>setCfg({...cfg,sms_signature:e.target.value})} placeholder="Mfano: DukaLangu"/>
+        <Area label={t('Kifuatisho (mwisho wa kila SMS)')} value={cfg.sms_footer} onChange={e=>setCfg({...cfg,sms_footer:e.target.value})} placeholder="Mfano: DukaLangu Smart POS - Simamia Biashara Yako Kidijitali." rows={2}/>
         <div style={{fontSize:11,color:'#9AA5A0',marginBottom:10}}>💡 Hivi vitaongezwa kwenye SMS za otomatiki. Kumbuka: maandishi marefu = SMS nyingi = gharama zaidi.</div>
       </div>
 
@@ -723,12 +725,12 @@ export default function SMSCenterPage(){
 
         {cfg.auto_sms_enabled==='true'?<div style={{display:'flex',flexDirection:'column',gap:8}}>
           {[
-            ['auto_welcome','👋 Karibu Mteja Mpya','Mteja anapojisajili'],
-            ['auto_payment','💰 Malipo Yamepokelewa','Malipo yanapothibitishwa'],
-            ['auto_reminder_7','📅 Ukumbusho — Siku 7','Siku 7 kabla ya kuisha'],
-            ['auto_reminder_3','📅 Ukumbusho — Siku 3','Siku 3 kabla ya kuisha'],
-            ['auto_reminder_1','⚠️ Ukumbusho — Siku 1','Siku 1 kabla ya kuisha'],
-            ['auto_expired','🔴 Usajili Umeisha','Siku ya kuisha'],
+            ['auto_welcome','👋 Karibu Mteja Mpya',t('Mteja anapojisajili')],
+            ['auto_payment','💰 Malipo Yamepokelewa',t('Malipo yanapothibitishwa')],
+            ['auto_reminder_7','📅 Ukumbusho — Siku 7',t('Siku 7 kabla ya kuisha')],
+            ['auto_reminder_3','📅 Ukumbusho — Siku 3',t('Siku 3 kabla ya kuisha')],
+            ['auto_reminder_1','⚠️ Ukumbusho — Siku 1',t('Siku 1 kabla ya kuisha')],
+            ['auto_expired','🔴 Usajili Umeisha',t('Siku ya kuisha')],
           ].map(([key,label,desc])=>(
             <div key={key} style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'10px 12px',background:cfg[key]==='true'?'#E6F2EC':'#FAFBFC',borderRadius:10,border:`1px solid ${cfg[key]==='true'?'#C2DED1':'#F6F8F7'}`}}>
               <div style={{flex:1}}>
@@ -756,8 +758,8 @@ export default function SMSCenterPage(){
       {/* Test SMS */}
       <div className="card">
         <h3 style={{fontSize:15,fontWeight:800,margin:'0 0 12px'}}>🧪 Jaribio</h3>
-        <Input label="Namba ya Kupima" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="0712345678"/>
-        <Btn onClick={()=>{if(!phone.trim())return alert('Weka namba!');setMessage('Hii ni SMS ya majaribio kutoka DukaLangu Smart POS. Beem inafanya kazi!');setTimeout(sendOne,100)}} disabled={sending} style={{width:'100%',justifyContent:'center'}}>
+        <Input label={t('Namba ya Kupima')} value={phone} onChange={e=>setPhone(e.target.value)} placeholder="0712345678"/>
+        <Btn onClick={()=>{if(!phone.trim())return alert(t('Weka namba!'));setMessage('Hii ni SMS ya majaribio kutoka DukaLangu Smart POS. Beem inafanya kazi!');setTimeout(sendOne,100)}} disabled={sending} style={{width:'100%',justifyContent:'center'}}>
           {sending?'Inatuma...':'🧪 Tuma SMS ya Majaribio'}
         </Btn>
       </div>
@@ -767,12 +769,12 @@ export default function SMSCenterPage(){
     {tplModal&&<div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:9999,display:'flex',alignItems:'center',justifyContent:'center',padding:16}} onClick={()=>setTplModal(null)}>
       <div onClick={e=>e.stopPropagation()} style={{background:'#fff',borderRadius:16,padding:20,maxWidth:460,width:'100%',maxHeight:'85vh',overflowY:'auto'}}>
         <h3 style={{fontSize:16,fontWeight:800,margin:'0 0 14px'}}>{tplModal==='edit'?'✏️ Hariri Template':'➕ Template Mpya'}</h3>
-        <Input label="Jina" value={tplForm.name} onChange={e=>setTplForm({...tplForm,name:e.target.value})} placeholder="Mfano: Karibu Mteja"/>
+        <Input label={t('Jina')} value={tplForm.name} onChange={e=>setTplForm({...tplForm,name:e.target.value})} placeholder={t('Mfano: Karibu Mteja')}/>
         <Area label="Ujumbe (tumia {{jina}} kwa jina la mteja)" value={tplForm.body} onChange={e=>setTplForm({...tplForm,body:e.target.value})} rows={6}/>
         <div style={{fontSize:11,color:'#9AA5A0',marginBottom:8}}>Herufi: {tplForm.body.length} • SMS: {Math.max(1,Math.ceil(tplForm.body.length/160))}</div>
         <div style={{display:'flex',gap:8}}>
           <button onClick={()=>setTplModal(null)} style={{flex:1,padding:11,background:'#F6F8F7',color:'#5C6A62',border:'none',borderRadius:10,fontWeight:700,cursor:'pointer'}}>Ghairi</button>
-          <button onClick={saveTpl} style={{flex:2,padding:11,background:'#0A6E47',color:'#fff',border:'none',borderRadius:10,fontWeight:800,cursor:'pointer'}}>Hifadhi</button>
+          <button onClick={saveTpl} style={{flex:2,padding:11,background:'#0A6E47',color:'#fff',border:'none',borderRadius:10,fontWeight:800,cursor:'pointer'}}>{t('Hifadhi')}</button>
         </div>
       </div>
     </div>}

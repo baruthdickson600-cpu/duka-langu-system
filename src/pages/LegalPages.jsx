@@ -1,4 +1,5 @@
 import React from 'react';
+import {useLugha} from '../context/LughaContext';
 import {IC} from '../components/UI';
 
 export function TermsPage({onBack}){
@@ -29,6 +30,7 @@ export function TermsPage({onBack}){
 }
 
 export function PrivacyPage({onBack}){
+  const{t}=useLugha();
   return <div style={{minHeight:'100vh',background:'#F6F8F7',padding:16}}>
     <div style={{maxWidth:700,margin:'0 auto'}}>
       <button onClick={onBack} style={{display:'flex',alignItems:'center',gap:6,background:'none',border:'none',color:'#0A6E47',fontWeight:600,fontSize:14,marginBottom:16,cursor:'pointer'}}>← Rudi</button>
@@ -46,16 +48,16 @@ export function PrivacyPage({onBack}){
         <Section t="8. Haki za Mtumiaji" c="Una haki ya: Kuomba taarifa zako, Kusahihisha taarifa, Kufuta akaunti, Kudhibiti matumizi ya data."/>
         <Section t="9. Data Retention" c="Data huhifadhiwa kwa muda unaohitajika. Inaweza kufutwa baada ya akaunti kufungwa."/>
         <Section t="10. Cookies" c="Tunatumia cookies kuboresha matumizi ya mfumo."/>
-        <Section t="11. Mabadiliko" c="Sera inaweza kubadilishwa muda wowote."/>
+        <Section t="11. Mabadiliko" c={t('Sera inaweza kubadilishwa muda wowote.')}/>
         <Section t="12. Mawasiliano" c="Email: baruthdickson600@gmail.com | Simu: +255 628 986 770"/>
       </div>
     </div>
   </div>;
 }
 
-function Section({t,c}){
+function Section({kitu,c}){
   return <div style={{marginBottom:16}}>
-    <h3 style={{fontSize:14,fontWeight:700,color:'#17231D',marginBottom:4}}>{t}</h3>
+    <h3 style={{fontSize:14,fontWeight:700,color:'#17231D',marginBottom:4}}>{kitu}</h3>
     <p style={{fontSize:13,color:'#475569',lineHeight:1.7}}>{c}</p>
   </div>;
 }

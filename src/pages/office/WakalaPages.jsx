@@ -13,6 +13,7 @@
 //   ⚙️ Laini       — mmiliki anaweka mitandao na kiwango cha onyo
 // ============================================================
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import {useLugha} from '../../context/LughaContext';
 import { useApp } from '../../context/AppContext';
 import useWakala from '../../hooks/useWakala';
 import { IC, Btn, Modal, Input, Sel, Area, Badge, Empty, Tabs } from '../../components/UI';
@@ -60,6 +61,7 @@ const ICONS = {
 // usajili wa duka haubadiliki hata kidogo.
 // ============================================================
 function LipaUwakala({ compact }) {
+  const{t}=useLugha();
   const { biz, user } = useApp();
   const [open, setOpen] = useState(false);
   const [phone, setPhone] = useState(biz?.phone || '');
@@ -82,7 +84,7 @@ function LipaUwakala({ compact }) {
         }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!d?.success) { setHali({ bad: true, text: d?.error || 'Imeshindwa kuanzisha malipo.' }); return; }
+      if (!d?.success) { setHali({ bad: true, text: d?.error || t('Imeshindwa kuanzisha malipo.') }); return; }
       setHali({ bad: false, text: d.message, ref: d.reference });
       // Subiri webhook; kama imechelewa, uliza Snippe
       let n = 0;
@@ -118,12 +120,12 @@ function LipaUwakala({ compact }) {
     <Btn onClick={() => setOpen(true)} style={compact ? {} : { marginTop: 4 }}>
       💳 Lipia uwakala — {fmtBei(bei)}
     </Btn>
-    <Modal open={open} onClose={() => { setOpen(false); if (risiti) window.location.reload(); }} title={risiti ? 'Risiti ya malipo' : 'Lipia huduma ya uwakala'}>
+    <Modal open={open} onClose={() => { setOpen(false); if (risiti) window.location.reload(); }} title={risiti ? 'Risiti ya malipo' : t('Lipia huduma ya uwakala')}>
       {risiti ? <div>
         <Risiti r={risiti} />
         <div className="dlr-hide" style={{ maxWidth: 680, margin: '16px auto 0' }}>
-          <Btn onClick={() => window.location.reload()} style={{ width: '100%', padding: 14 }}>Endelea →</Btn>
-          <div style={{ textAlign: 'center', fontSize: 12, color: C.pale, marginTop: 9 }}>Risiti hii imetumwa pia kwa SMS.</div>
+          <Btn onClick={() => window.location.reload()} style={{ width: '100%', padding: 14 }}>{t('Endelea →')}</Btn>
+          <div style={{ textAlign: 'center', fontSize: 12, color: C.pale, marginTop: 9 }}>{t('Risiti hii imetumwa pia kwa SMS.')}</div>
         </div>
       </div> : <>
       <div style={{ background: C.soft, borderRadius: 12, padding: '12px 14px', marginBottom: 14, fontSize: 12.5, color: C.dark }}>
@@ -141,9 +143,7 @@ function LipaUwakala({ compact }) {
       <Btn onClick={lipa} disabled={busy || !phone} style={{ width: '100%', padding: '14px' }}>
         {busy ? 'Inaanzisha...' : `Lipa ${fmtBei(bei)}`}
       </Btn>
-      <div style={{ fontSize: 11, color: C.pale, textAlign: 'center', marginTop: 8 }}>
-        Utapokea ombi la PIN kwenye simu yako.
-      </div>
+      <div style={{ fontSize: 11, color: C.pale, textAlign: 'center', marginTop: 8 }}>{t('Utapokea ombi la PIN kwenye simu yako.')}</div>
       </>}
     </Modal>
   </>;
@@ -153,6 +153,7 @@ function LipaUwakala({ compact }) {
 // Ujumbe wa hali — jedwali halipo, au usajili umeisha
 // ============================================================
 function Hali({ wk }) {
+  const{t}=useLugha();
   if (!wk.ready) return <div className="card" style={{ padding: 22, textAlign: 'center' }}>
     <div style={{ fontSize: 40 }}>🧱</div>
     <div style={{ fontWeight: 900, color: C.green, marginTop: 6 }}>Huduma haijakamilika</div>
@@ -164,7 +165,7 @@ function Hali({ wk }) {
 
   if (wk.access.neverPaid) return <div className="card" style={{ padding: 22, textAlign: 'center', background: C.warm }}>
     <div style={{ fontSize: 40 }}>💳</div>
-    <div style={{ fontWeight: 900, color: C.green, marginTop: 6 }}>Lipia huduma ya uwakala</div>
+    <div style={{ fontWeight: 900, color: C.green, marginTop: 6 }}>{t('Lipia huduma ya uwakala')}</div>
     <p style={{ fontSize: 13, color: C.muted, maxWidth: 430, margin: '6px auto 10px' }}>
       Huduma imewashwa kwa akaunti yako lakini malipo hayajakamilika.
       Gharama ni <b>{fmtBei(beiYaUwakala(wk.aina))} kwa mwezi</b>.
@@ -197,6 +198,7 @@ function Hali({ wk }) {
 // 📲 REKODI — hapa wakala anatumia muda wake wote
 // ============================================================
 export function WakalaRecordPage() {
+  const{t}=useLugha();
   const { user } = useApp();
   const wk = useWakala();
   const [type, setType] = useState('deposit');
@@ -267,7 +269,7 @@ export function WakalaRecordPage() {
     <UkaguziWazi wk={wk} />
 
     {closed && <div style={{ background: C.soft, borderRadius: 14, padding: '11px 14px', marginBottom: 14, fontSize: 13, color: C.dark }}>
-      🔒 <b>Siku ya leo imefungwa tayari.</b> Muamala mpya hauwezi kuingia. Mmiliki
+      🔒 <b>{t('Siku ya leo imefungwa tayari.')}</b> Muamala mpya hauwezi kuingia. Mmiliki
       anaweza kuifungua kutoka kwenye Ripoti kama kuna kosa.
     </div>}
 
@@ -275,12 +277,12 @@ export function WakalaRecordPage() {
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(130px,100%),1fr))', gap: 10, marginBottom: 14 }}>
       <SumCard label="Taslimu kasheni" value={money(wk.balances.cash)} color={wk.balances.cash < 0 ? C.red : C.green} />
       {wk.balances.lines.map(l => <SumCard key={l.id} label={`Float ${l.name}`} value={money(l.float)} color={l.float < 0 ? C.red : C.dark} />)}
-      <SumCard label="Kamisheni leo" value={money(wk.balances.commission)} color={C.gold} />
+      <SumCard label={t('Kamisheni leo')} value={money(wk.balances.commission)} color={C.gold} />
     </div>
 
     {wk.lines.length === 0 && <div className="card" style={{ padding: 18, textAlign: 'center', marginBottom: 14 }}>
       <div style={{ fontSize: 32 }}>🔌</div>
-      <div style={{ fontWeight: 800, color: C.green }}>Hakuna laini ya float</div>
+      <div style={{ fontWeight: 800, color: C.green }}>{t('Hakuna laini ya float')}</div>
       <p style={{ fontSize: 12.5, color: C.muted, margin: '5px 0 0' }}>
         {user?.role === 'office'
           ? 'Nenda "Laini za Float" uweke M-Pesa, Airtel Money au mtandao mwingine.'
@@ -320,7 +322,7 @@ export function WakalaRecordPage() {
       {def.line && wk.lines.length > 0 && <Sel label="Laini" value={lineId} onChange={e => set('line_id', e.target.value)}
         options={wk.lines.map(l => ({ value: l.id, label: `${l.name} · float ${money(wk.balances.lines.find(x => x.id === l.id)?.float || 0)}` }))} />}
 
-      <Input label="Kiasi (TZS)" type="number" inputMode="numeric" value={f.amount}
+      <Input label={t('Kiasi (TZS)')} type="number" inputMode="numeric" value={f.amount}
         onChange={e => set('amount', e.target.value)} placeholder="0"
         style={{ fontSize: 22, fontWeight: 900, textAlign: 'center', padding: '14px' }} />
 
@@ -334,9 +336,9 @@ export function WakalaRecordPage() {
       </>}
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-        <Input label="Namba ya mteja" value={f.phone} onChange={e => set('phone', e.target.value)}
+        <Input label={t('Namba ya mteja')} value={f.phone} onChange={e => set('phone', e.target.value)}
           placeholder="07.." inputMode="tel" />
-        <Input label="Jina" value={f.customer} onChange={e => set('customer', e.target.value)} />
+        <Input label={t('Jina')} value={f.customer} onChange={e => set('customer', e.target.value)} />
       </div>
 
       {/* ---- Uthibitisho wa jina: kinga pekee KABLA pesa haijatoka ---- */}
@@ -437,6 +439,7 @@ function TxList({ txs, lines, onReverse }) {
 }
 
 function UndoModal({ tx, onClose, wk }) {
+  const{t}=useLugha();
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -450,7 +453,7 @@ function UndoModal({ tx, onClose, wk }) {
     <div style={{ fontSize: 14, fontWeight: 800, color: C.ink, marginBottom: 12 }}>
       {ICONS[tx.type]} {txLabel(tx.type)} · {money(tx.amount)}
     </div>
-    <Area label="Sababu (hiari)" value={note} onChange={e => setNote(e.target.value)} placeholder="Mfano: niliandika kiasi kibaya" />
+    <Area label="Sababu (hiari)" value={note} onChange={e => setNote(e.target.value)} placeholder={t('Mfano: niliandika kiasi kibaya')} />
     {err && <div style={{ color: C.red, fontSize: 12.5, marginBottom: 10 }}>⚠️ {err}</div>}
     <div style={{ display: 'flex', gap: 8 }}>
       <Btn v="ghost" onClick={onClose} style={{ flex: 1 }}>Acha</Btn>
@@ -579,6 +582,7 @@ function UkaguziKadi({ c, lines, threshold }) {
 // atalinakili, na upatanisho unakuwa mapambo tu.
 // ============================================================
 export function WakalaClosePage() {
+  const{t}=useLugha();
   const wk = useWakala();
   const [day, setDay] = useState(localDateStr(new Date()));
   const [counted, setCounted] = useState({});
@@ -602,26 +606,23 @@ export function WakalaClosePage() {
     setRes(r.day);
   };
 
-  if (!wk.ready || wk.access.neverPaid) return <div><PageHead icon="🔒" title="Funga Siku" /><Hali wk={wk} /></div>;
+  if (!wk.ready || wk.access.neverPaid) return <div><PageHead icon="🔒" title={t('Funga Siku')} /><Hali wk={wk} /></div>;
 
   // Jibu baada ya kufunga
   if (res) return <div>
     <PageHead icon="✅" title="Siku imefungwa" sub={siku(day)} />
     <Matokeo row={res} lines={wk.lines} threshold={wk.cfg.threshold} />
-    <Btn v="ghost" onClick={() => { setRes(null); setCounted({}); setCash(''); setNote(''); }} style={{ marginTop: 12 }}>
-      Funga siku nyingine
-    </Btn>
+    <Btn v="ghost" onClick={() => { setRes(null); setCounted({}); setCash(''); setNote(''); }} style={{ marginTop: 12 }}>{t('Funga siku nyingine')}</Btn>
   </div>;
 
   return <div>
-    <PageHead icon="🔒" title="Funga Siku" sub="Hesabu float na taslimu halisi, kisha andika hapa" />
+    <PageHead icon="🔒" title={t('Funga Siku')} sub="Hesabu float na taslimu halisi, kisha andika hapa" />
     <Hali wk={wk} />
 
     <div className="card" style={{ padding: 16, marginBottom: 14 }}>
       <Input label="Tarehe" type="date" value={day} max={localDateStr(new Date())}
         onChange={e => { setDay(e.target.value); setCounted({}); setCash(''); }} />
-      <div style={{ fontSize: 12.5, color: C.muted }}>
-        Miamala ya siku hii: <b>{dayTx.length}</b>
+      <div style={{ fontSize: 12.5, color: C.muted }}>{t('Miamala ya siku hii:')}<b>{dayTx.length}</b>
       </div>
     </div>
 
@@ -640,7 +641,7 @@ export function WakalaClosePage() {
 
       <div className="card" style={{ padding: 16, marginBottom: 14 }}>
         <div style={{ fontWeight: 900, color: C.green, marginBottom: 12 }}>🔌 Float halisi kwa kila laini</div>
-        {wk.lines.length === 0 && <div style={{ fontSize: 13, color: C.muted }}>Hakuna laini iliyowekwa.</div>}
+        {wk.lines.length === 0 && <div style={{ fontSize: 13, color: C.muted }}>{t('Hakuna laini iliyowekwa.')}</div>}
         {wk.lines.map(l => <Input key={l.id} label={l.name} type="number" inputMode="numeric"
           value={counted[l.id] ?? ''} placeholder="Float iliyobaki"
           onChange={e => setCounted(p => ({ ...p, [l.id]: e.target.value }))} />)}
@@ -648,7 +649,7 @@ export function WakalaClosePage() {
         <div style={{ height: 1, background: C.line, margin: '6px 0 16px' }} />
 
         <div style={{ fontWeight: 900, color: C.green, marginBottom: 12 }}>💵 Taslimu halisi kasheni</div>
-        <Input label="Pesa uliyohesabu kwa mkono" type="number" inputMode="numeric" value={cash}
+        <Input label={t('Pesa uliyohesabu kwa mkono')} type="number" inputMode="numeric" value={cash}
           onChange={e => setCash(e.target.value)} placeholder="0"
           style={{ fontSize: 20, fontWeight: 900, textAlign: 'center', padding: '13px' }} />
 
@@ -671,16 +672,17 @@ export function WakalaClosePage() {
 
 // Matokeo ya upatanisho
 function Matokeo({ row, lines, threshold }) {
+  const{t}=useLugha();
   const nameOf = id => lines.find(l => l.id === id)?.name || 'Laini';
   const st = v => varianceState(v, threshold);
   const col = s => s === 'sawa' ? C.green : s === 'ndogo' ? C.gold : C.red;
-  const label = { sawa: 'Sawa kabisa', ndogo: 'Tofauti ndogo', upungufu: 'UPUNGUFU', ziada: 'ZIADA' };
+  const label = { sawa: t('Sawa kabisa'), ndogo: 'Tofauti ndogo', upungufu: 'UPUNGUFU', ziada: 'ZIADA' };
   const lineRows = Object.entries(row.lines || {});
   const vcash = Number(row.variance_cash) || 0;
 
   return <div>
     <HeroCard
-      label="TOFAUTI YA SIKU"
+      label={t('TOFAUTI YA SIKU')}
       value={money(Math.abs(vcash) + Math.abs(Number(row.variance_float) || 0))}
       pill={siku(row.day)}
       sub={st(vcash) === 'sawa' && st(row.variance_float) === 'sawa'
@@ -705,7 +707,7 @@ function Matokeo({ row, lines, threshold }) {
       const v = Number(d.variance) || 0;
       return <div key={id} className="card" style={{ padding: 16, marginBottom: 12 }}>
         <div style={{ fontWeight: 900, color: C.green, marginBottom: 10 }}>🔌 {nameOf(id)}</div>
-        <Mstari l="Ya asubuhi" v={money(d.opening)} />
+        <Mstari l={t('Ya asubuhi')} v={money(d.opening)} />
         <Mstari l="Ilitakiwa kuwa" v={money(d.expected)} />
         <Mstari l="Uliyohesabu" v={money(d.counted)} />
         <Mstari l="Tofauti" v={sign(v)} color={col(st(v))} big tag={label[st(v)]} />
@@ -740,6 +742,7 @@ function Mstari({ l, v, color = C.ink, big, tag }) {
 // 📊 DASHIBODI YA UWAKALA — mmiliki
 // ============================================================
 export function WakalaDash({ onNav }) {
+  const{t}=useLugha();
   const wk = useWakala();
   const { employees, user } = useApp();
   const wakalaStaff = (employees || []).filter(doesWakala);
@@ -773,25 +776,25 @@ export function WakalaDash({ onNav }) {
     return [...open].sort().reverse();
   }, [wk.txs, wk.days, today]);
 
-  if (!wk.ready || wk.access.neverPaid) return <div><PageHead icon="📊" title="Uwakala" /><Hali wk={wk} /></div>;
+  if (!wk.ready || wk.access.neverPaid) return <div><PageHead icon="📊" title={t('Uwakala')} /><Hali wk={wk} /></div>;
 
   return <div>
-    <PageHead icon="📊" title="Uwakala" sub="Kutuma na kutoa pesa — hesabu kamili" />
+    <PageHead icon="📊" title={t('Uwakala')} sub={t('Kutuma na kutoa pesa — hesabu kamili')} />
     <Hali wk={wk} />
     {user?.role === 'office' && <TiketiBar />}
     <Matangazo onNav={onNav} />
 
     <HeroCard
       tone={mwezi.hasara ? 'red' : undefined}
-      label={mwezi.hasara ? 'HASARA MWEZI HUU' : 'FAIDA HALISI MWEZI HUU'}
+      label={mwezi.hasara ? 'HASARA MWEZI HUU' : t('FAIDA HALISI MWEZI HUU')}
       value={money(Math.abs(mwezi.faida))}
       pill={`${leo.idadi} miamala leo`}
       sub={mwezi.gharama > 0
         ? `Kamisheni ${money(mwezi.kamisheni)} kasoro gharama ${money(mwezi.gharama)}`
         : 'Hakuna gharama iliyoandikwa — faida hii bado si kamili'}>
       <HeroStats items={[
-        { l: 'KAMISHENI LEO', v: money(leo.kamisheni) },
-        { l: 'WIKI HII', v: money(wiki.kamisheni) },
+        { l: t('KAMISHENI LEO'), v: money(leo.kamisheni) },
+        { l: t('WIKI HII'), v: money(wiki.kamisheni) },
         { l: 'TASLIMU KASHENI', v: money(wk.balances.cash), c: wk.balances.cash < 0 ? '#FFD9D2' : '#fff' },
       ]} />
     </HeroCard>
@@ -801,8 +804,7 @@ export function WakalaDash({ onNav }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
         <div style={{ flex: '1 1 220px' }}>
           <div style={{ fontWeight: 900, color: C.green }}>🔍 Ukaguzi wa ghafla</div>
-          <p style={{ fontSize: 12.5, color: C.muted, margin: '4px 0 0' }}>
-            Wakala apate ujumbe wa kuhesabu <b>sasa hivi</b>, popote ulipo. Ukaguzi
+          <p style={{ fontSize: 12.5, color: C.muted, margin: '4px 0 0' }}>{t('Wakala apate ujumbe wa kuhesabu')}<b>sasa hivi</b>, popote ulipo. Ukaguzi
             unaojulikana mapema hauna maana — wafanyakazi wanakopeshana ili tofauti
             isionekane.
           </p>
@@ -812,7 +814,7 @@ export function WakalaDash({ onNav }) {
           const r = await wk.ombaUkaguzi(15);
           setUkaguziBusy(false);
           setUkaguziMsg(r.ok
-            ? { ok: true, text: 'Ukaguzi umeombwa. Wakala amepata ujumbe.' }
+            ? { ok: true, text: t('Ukaguzi umeombwa. Wakala amepata ujumbe.') }
             : { ok: false, text: r.error });
         }}>{ukaguziBusy ? 'Inatuma...' : wk.ukaguziWazi ? 'Unasubiri majibu' : '🔍 Omba ukaguzi sasa'}</Btn>
       </div>
@@ -864,8 +866,8 @@ export function WakalaDash({ onNav }) {
       background: C.warm, border: `1px solid ${C.gold}55`, borderRadius: 14,
       padding: '12px 14px', marginBottom: 14, fontSize: 12.5, color: '#7A5B00',
     }}>
-      <b>Hujaandika gharama yoyote mwezi huu.</b> Kamisheni si faida — kodi, umeme,
-      bando, usafiri na mshahara vinatoka hapo hapo. Nenda <b>Gharama za Uwakala</b>
+      <b>{t('Hujaandika gharama yoyote mwezi huu.')}</b> Kamisheni si faida — kodi, umeme,
+      bando, usafiri na mshahara vinatoka hapo hapo. Nenda <b>{t('Gharama za Uwakala')}</b>
       uziandike, uone unachobakiwa nacho kweli.
     </div>}
 
@@ -874,9 +876,9 @@ export function WakalaDash({ onNav }) {
       background: C.soft, borderRadius: 14, padding: '12px 14px', marginBottom: 14,
       fontSize: 12.5, color: C.dark,
     }}>
-      <b>Hakuna mfanyakazi aliyepangiwa uwakala.</b> Kwa sasa wewe pekee ndiye
-      unaweza kurekodi miamala. Nenda <b>Wafanyakazi</b>, bofya <b>Badilisha</b>
-      kwenye "Kazi", umchague mtu. Si lazima afanye duka na uwakala kwa pamoja —
+      <b>{t('Hakuna mfanyakazi aliyepangiwa uwakala.')}</b> Kwa sasa wewe pekee ndiye
+      unaweza kurekodi miamala. Nenda <b>{t('Wafanyakazi')}</b>, bofya <b>Badilisha</b>
+      kwenye t('Kazi'), umchague mtu. Si lazima afanye duka na uwakala kwa pamoja —
       unaweza kumpa uwakala pekee.
     </div>}
 
@@ -902,7 +904,7 @@ export function WakalaDash({ onNav }) {
       <div style={{ fontWeight: 900, color: C.green, marginBottom: 12 }}>🧮 Hesabu Kamili</div>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, minWidth: 330 }}>
         <thead><tr style={{ background: C.soft }}>
-          {['', 'LEO', 'WIKI HII', 'MWEZI HUU'].map((h, i) => <th key={i} style={{
+          {['', t('LEO'), t('WIKI HII'), t('MWEZI HUU')].map((h, i) => <th key={i} style={{
             padding: '8px 6px', textAlign: i ? 'right' : 'left', fontSize: 10,
             color: C.dark, fontWeight: 800, letterSpacing: .5,
           }}>{h}</th>)}
@@ -916,7 +918,7 @@ export function WakalaDash({ onNav }) {
             ['Kamisheni (mapato)', 'kamisheni'],
             ['Gharama', 'gharama'],
             ['— zilizotoka kasheni', 'gharamaTaslimu'],
-            ['Idadi ya miamala', 'idadi'],
+            [t('Idadi ya miamala'), 'idadi'],
             ['Marekebisho', 'marejesho'],
           ].map(([l, k]) => <tr key={k} style={{ borderTop: `1px solid ${C.line}` }}>
             <td style={{ padding: '8px 6px', color: C.muted, fontWeight: 600, fontSize: 12 }}>{l}</td>
@@ -928,7 +930,7 @@ export function WakalaDash({ onNav }) {
             }}>{k === 'idadi' || k === 'marejesho' ? p[k] : num0(p[k])}</td>)}
           </tr>)}
           <tr style={{ borderTop: `2px solid ${C.green}`, background: C.soft }}>
-            <td style={{ padding: '9px 6px', fontWeight: 900, color: C.dark, fontSize: 12 }}>FAIDA HALISI</td>
+            <td style={{ padding: '9px 6px', fontWeight: 900, color: C.dark, fontSize: 12 }}>{t('FAIDA HALISI')}</td>
             {[leo, wiki, mwezi].map((p, i) => <td key={i} style={{
               padding: '9px 6px', textAlign: 'right', fontWeight: 900, whiteSpace: 'nowrap',
               color: p.hasara ? C.red : C.green,
@@ -939,7 +941,7 @@ export function WakalaDash({ onNav }) {
             {[leo, wiki, mwezi].map((p, i) => {
               const t = Math.abs(p.tofautiTaslimu) + Math.abs(p.tofautiFloat);
               return <td key={i} style={{ padding: '9px 6px', textAlign: 'right', fontWeight: 900, whiteSpace: 'nowrap', color: t ? C.red : C.green }}>
-                {t ? num0(t) : 'Sawa'}
+                {t ? num0(t) : t('Sawa')}
               </td>;
             })}
           </tr>
@@ -977,6 +979,7 @@ export function WakalaDash({ onNav }) {
 // 🧾 RIPOTI YA UWAKALA
 // ============================================================
 export function WakalaReportPage() {
+  const{t}=useLugha();
   const wk = useWakala();
   const [tab, setTab] = useState('siku');
   const [open, setOpen] = useState(null);
@@ -1003,9 +1006,9 @@ export function WakalaReportPage() {
       <SumCard label="Kuweka" value={money(s.kuweka)} color={C.green} hint={`${s.idadiKuweka} miamala`} />
       <SumCard label="Kutoa" value={money(s.kutoa)} color={C.dark} hint={`${s.idadiKutoa} miamala`} />
       <SumCard label="Gharama" value={money(s.gharama)} color={C.red} hint={`${s.idadiGharama} rekodi`} />
-      <SumCard label={s.hasara ? 'Hasara' : 'Faida halisi'} value={money(Math.abs(s.faida))}
+      <SumCard label={s.hasara ? 'Hasara' : t('Faida halisi')} value={money(Math.abs(s.faida))}
         color={s.hasara ? C.red : C.green} hint={s.kamisheni > 0 ? `${s.asilimia}% ya kamisheni` : null} />
-      <SumCard label="Siku zilizofungwa" value={String(s.siku)} color={C.green} />
+      <SumCard label={t('Siku zilizofungwa')} value={String(s.siku)} color={C.green} />
       <SumCard label="Tofauti" value={money(Math.abs(s.tofautiTaslimu) + Math.abs(s.tofautiFloat))}
         color={s.sikuZaTofauti ? C.red : C.green} hint={`siku ${s.sikuZaTofauti}`} />
     </div>
@@ -1058,6 +1061,7 @@ export function WakalaReportPage() {
 // ⚙️ LAINI ZA FLOAT — mmiliki
 // ============================================================
 export function WakalaLinesPage() {
+  const{t}=useLugha();
   const wk = useWakala();
   const [edit, setEdit] = useState(null);
   const [err, setErr] = useState('');
@@ -1073,15 +1077,15 @@ export function WakalaLinesPage() {
     if (r.ok) setEdit(null); else setErr(r.error);
   };
 
-  if (!wk.ready) return <div><PageHead icon="⚙️" title="Laini za Float" /><Hali wk={wk} /></div>;
+  if (!wk.ready) return <div><PageHead icon="⚙️" title={t('Laini za Float')} /><Hali wk={wk} /></div>;
 
   return <div>
-    <PageHead icon="⚙️" title="Laini za Float" sub="Mitandao unayotumia kutoa na kuweka pesa">
+    <PageHead icon="⚙️" title={t('Laini za Float')} sub={t('Mitandao unayotumia kutoa na kuweka pesa')}>
       <Btn onClick={() => setEdit({ name: '', opening_float: '', short_code: '' })}>{IC.plus} Ongeza laini</Btn>
     </PageHead>
 
     <div style={{ background: C.soft, borderRadius: 14, padding: '12px 14px', marginBottom: 14, fontSize: 12.5, color: C.dark }}>
-      <b>Float ya asubuhi</b> inawekwa mara moja tu, mwanzo. Baada ya hapo mfumo
+      <b>{t('Float ya asubuhi')}</b> inawekwa mara moja tu, mwanzo. Baada ya hapo mfumo
       unachukua ile uliyo<b>hesabu</b> siku iliyopita — ukweli ndio unaoendelea mbele,
       si unaotarajiwa.
     </div>
@@ -1120,12 +1124,12 @@ export function WakalaLinesPage() {
             onChange={e => setTh(e.target.value)} />
         </div>
         <div style={{ flex: '1 1 160px' }}>
-          <Input label="Taslimu ya kuanzia (mara moja)" type="number"
+          <Input label={t('Taslimu ya kuanzia (mara moja)')} type="number"
             value={wk.cfg.cash_opening ?? 0}
             onChange={e => wk.saveCfg({ cash_opening: Number(e.target.value) || 0 })} />
         </div>
         <Btn onClick={() => { wk.saveCfg({ threshold: Number(th) || 0 }); setTh(''); }}
-          style={{ marginBottom: 12 }}>Hifadhi</Btn>
+          style={{ marginBottom: 12 }}>{t('Hifadhi')}</Btn>
       </div>
     </div>
 
@@ -1149,7 +1153,7 @@ export function WakalaLinesPage() {
         unachotaka kweli. Arifa moja ya aina moja kwa siku moja.
       </p>
 
-      <Input label="Namba ya kupokea arifa" value={cfg.alert_phone ?? ''}
+      <Input label={t('Namba ya kupokea arifa')} value={cfg.alert_phone ?? ''}
         onChange={e => setCfg(p => ({ ...p, alert_phone: e.target.value }))}
         placeholder="07.. (ikiachwa wazi, namba ya duka itatumika)" />
 
@@ -1173,7 +1177,7 @@ export function WakalaLinesPage() {
       </label>)}
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 10 }}>
-        <Input label="Float ikishuka chini ya" type="number" value={cfg.float_chini ?? 50000}
+        <Input label={t('Float ikishuka chini ya')} type="number" value={cfg.float_chini ?? 50000}
           onChange={e => setCfg(p => ({ ...p, float_chini: e.target.value }))} />
         <Input label="Muamala unaozidi" type="number" value={cfg.kikomo_kikubwa ?? 500000}
           onChange={e => setCfg(p => ({ ...p, kikomo_kikubwa: e.target.value }))} />
@@ -1188,27 +1192,27 @@ export function WakalaLinesPage() {
           float_chini: Number(cfg.float_chini) || 0,
           kikomo_kikubwa: Number(cfg.kikomo_kikubwa) || 0,
         });
-        setArifaMsg(r.ok ? { ok: true, text: 'Arifa zimehifadhiwa.' }
+        setArifaMsg(r.ok ? { ok: true, text: t('Arifa zimehifadhiwa.') }
                          : { ok: false, text: r.error || 'Imeshindwa. Hakikisha wakala-6-gateway.sql imeendeshwa.' });
-      }} style={{ width: '100%', marginTop: 12 }}>Hifadhi arifa</Btn>
+      }} style={{ width: '100%', marginTop: 12 }}>{t('Hifadhi arifa')}</Btn>
       {arifaMsg && <div style={{
         marginTop: 10, borderRadius: 10, padding: '9px 12px', fontSize: 12.5,
         background: arifaMsg.ok ? C.soft : C.blush, color: arifaMsg.ok ? C.dark : '#7F2318',
       }}>{arifaMsg.ok ? '✅ ' : '⚠️ '}{arifaMsg.text}</div>}
     </div>
 
-    <Modal open={!!edit} onClose={() => { setEdit(null); setErr(''); }} title={edit?.id ? 'Badilisha laini' : 'Laini mpya'}>
+    <Modal open={!!edit} onClose={() => { setEdit(null); setErr(''); }} title={edit?.id ? 'Badilisha laini' : t('Laini mpya')}>
       {edit && <>
-        <Input label="Jina la mtandao" value={edit.name} autoFocus
+        <Input label={t('Jina la mtandao')} value={edit.name} autoFocus
           onChange={e => setEdit(p => ({ ...p, name: e.target.value }))} placeholder="M-Pesa" />
-        <Input label="Namba ya wakala (hiari)" value={edit.short_code || ''}
+        <Input label={t('Namba ya wakala (hiari)')} value={edit.short_code || ''}
           onChange={e => setEdit(p => ({ ...p, short_code: e.target.value }))} placeholder="123456" />
-        <Input label="Float ya asubuhi (TZS)" type="number" value={edit.opening_float ?? ''}
+        <Input label={t('Float ya asubuhi (TZS)')} type="number" value={edit.opening_float ?? ''}
           onChange={e => setEdit(p => ({ ...p, opening_float: e.target.value }))} placeholder="0" />
         {err && <div style={{ color: C.red, fontSize: 12.5, marginBottom: 10 }}>⚠️ {err}</div>}
         <div style={{ display: 'flex', gap: 8 }}>
           <Btn v="ghost" onClick={() => setEdit(null)} style={{ flex: 1 }}>Acha</Btn>
-          <Btn onClick={save} style={{ flex: 1 }}>Hifadhi</Btn>
+          <Btn onClick={save} style={{ flex: 1 }}>{t('Hifadhi')}</Btn>
         </div>
       </>}
     </Modal>
@@ -1229,6 +1233,7 @@ export default WakalaDash;
 // vibaya, upatanisho wa siku utaonyesha upungufu usio wa kweli.
 // ============================================================
 export function WakalaGharamaPage() {
+  const{t}=useLugha();
   const wk = useWakala();
   const { biz, employees } = useApp();
   const [chanzo, setChanzo] = useState('zote');
@@ -1247,7 +1252,7 @@ export function WakalaGharamaPage() {
   const kwaChanzo = gharamaKwaChanzo(zote, biz?.owner_id);
   const orodha = chanzo === 'zote' ? zote
     : zote.filter(g => gharamaChanzo(g, biz?.owner_id) === chanzo);
-  const jinaLa = id => (employees || []).find(e => e.id === id)?.name || 'Wakala';
+  const jinaLa = id => (employees || []).find(e => e.id === id)?.name || t('Wakala');
 
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
   const submit = async () => {
@@ -1259,12 +1264,12 @@ export function WakalaGharamaPage() {
     setF(p => ({ ...p, amount: '', maelezo: '' }));
   };
 
-  if (!wk.ready || wk.access.neverPaid) return <div><PageHead icon="💸" title="Gharama za Uwakala" /><Hali wk={wk} /></div>;
+  if (!wk.ready || wk.access.neverPaid) return <div><PageHead icon="💸" title={t('Gharama za Uwakala')} /><Hali wk={wk} /></div>;
 
   const aina = Object.entries(s.gharamaKwaAina || {}).sort((a, b) => b[1] - a[1]);
 
   return <div>
-    <PageHead icon="💸" title="Gharama za Uwakala"
+    <PageHead icon="💸" title={t('Gharama za Uwakala')}
       sub={wk.isOwner
         ? 'Kodi, umeme, bando, mshahara — ndizo zinazokula kamisheni'
         : 'Andika kila gharama ya kibandani — LUKU, usafiri, daftari'} />
@@ -1273,9 +1278,9 @@ export function WakalaGharamaPage() {
     {/* ---------- Faida halisi ---------- */}
     <HeroCard
       tone={s.hasara ? 'red' : undefined}
-      label={s.hasara ? 'HASARA' : 'FAIDA HALISI'}
+      label={s.hasara ? 'HASARA' : t('FAIDA HALISI')}
       value={money(Math.abs(s.faida))}
-      pill={kipindi === 'leo' ? 'Leo' : kipindi === 'wiki' ? 'Wiki hii' : 'Mwezi huu'}
+      pill={kipindi === 'leo' ? 'Leo' : kipindi === 'wiki' ? 'Wiki hii' : t('Mwezi huu')}
       sub={s.hasara
         ? 'Gharama zimezidi kamisheni kipindi hiki'
         : `Umebakiwa na ${s.asilimia}% ya kamisheni uliyopata`}
@@ -1283,12 +1288,12 @@ export function WakalaGharamaPage() {
       <HeroStats items={[
         { l: 'KAMISHENI', v: money(s.kamisheni) },
         { l: 'GHARAMA', v: money(s.gharama) },
-        { l: 'ZA KASHENI', v: money(s.gharamaTaslimu) },
+        { l: t('ZA KASHENI'), v: money(s.gharamaTaslimu) },
       ]} />
     </HeroCard>
 
     <Tabs active={kipindi} onChange={setKipindi} tabs={[
-      { id: 'leo', label: 'Leo' }, { id: 'wiki', label: 'Wiki hii' }, { id: 'mwezi', label: 'Mwezi huu' },
+      { id: 'leo', label: t('Leo') }, { id: 'wiki', label: t('Wiki hii') }, { id: 'mwezi', label: t('Mwezi huu') },
     ]} />
 
     {/* ---------- Andika gharama ---------- */}
@@ -1303,7 +1308,7 @@ export function WakalaGharamaPage() {
         }}><div style={{ fontSize: 17 }}>{o.icon}</div>{o.label}</button>)}
       </div>
 
-      <Input label="Kiasi (TZS)" type="number" inputMode="numeric" value={f.amount}
+      <Input label={t('Kiasi (TZS)')} type="number" inputMode="numeric" value={f.amount}
         onChange={e => set('amount', e.target.value)} placeholder="0"
         style={{ fontSize: 21, fontWeight: 900, textAlign: 'center', padding: '13px' }} />
 
@@ -1331,7 +1336,7 @@ export function WakalaGharamaPage() {
       <Input label="Tarehe" type="date" value={f.tarehe} max={localDateStr(new Date())}
         onChange={e => set('tarehe', e.target.value)} />
       <Area label="Maelezo (hiari)" value={f.maelezo} onChange={e => set('maelezo', e.target.value)}
-        placeholder="Mfano: LUKU ya mwezi Novemba" />
+        placeholder={t('Mfano: LUKU ya mwezi Novemba')} />
 
       {msg && <div style={{
         borderRadius: 12, padding: '10px 13px', marginBottom: 12, fontSize: 13, fontWeight: 600,
@@ -1348,8 +1353,8 @@ export function WakalaGharamaPage() {
     {wk.isOwner && kwaChanzo.jumla > 0 && <div className="card" style={{ padding: 16, marginBottom: 14 }}>
       <div style={{ fontWeight: 900, color: C.green, marginBottom: 10 }}>🏢 Zilipotoka</div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-        {[['ofisini', '🏢 Ofisini', kwaChanzo.ofisini, 'Kodi, leseni, mshahara — zako'],
-          ['kibandani', '🏪 Kibandani', kwaChanzo.kibandani, 'Alizoandika wakala mwenyewe']]
+        {[['ofisini', '🏢 Ofisini', kwaChanzo.ofisini, t('Kodi, leseni, mshahara — zako')],
+          ['kibandani', '🏪 Kibandani', kwaChanzo.kibandani, t('Alizoandika wakala mwenyewe')]]
           .map(([k, jina, d, maelezo]) => <button key={k}
             onClick={() => setChanzo(chanzo === k ? 'zote' : k)} style={{
             textAlign: 'left', padding: '12px 13px', borderRadius: 12, cursor: 'pointer',
@@ -1361,8 +1366,7 @@ export function WakalaGharamaPage() {
             <div style={{ fontSize: 10.5, color: C.pale }}>{d.idadi} rekodi · {maelezo}</div>
           </button>)}
       </div>
-      {chanzo !== 'zote' && <div style={{ fontSize: 11.5, color: C.muted, marginTop: 8 }}>
-        Orodha hapa chini inaonyesha za <b>{chanzo}</b> pekee. Bofya tena kuona zote.
+      {chanzo !== 'zote' && <div style={{ fontSize: 11.5, color: C.muted, marginTop: 8 }}>{t('Orodha hapa chini inaonyesha za')}<b>{chanzo}</b> pekee. Bofya tena kuona zote.
       </div>}
     </div>}
 
@@ -1381,8 +1385,7 @@ export function WakalaGharamaPage() {
           </div>
         </div>;
       })}
-      <div style={{ fontSize: 11, color: C.pale, marginTop: 8 }}>
-        Aina inayoongoza ni <b>{gharamaLabel(s.gharamaKubwa)}</b>. Hapo ndipo pa kuanzia ukitaka kupunguza.
+      <div style={{ fontSize: 11, color: C.pale, marginTop: 8 }}>{t('Aina inayoongoza ni')}<b>{gharamaLabel(s.gharamaKubwa)}</b>. Hapo ndipo pa kuanzia ukitaka kupunguza.
       </div>
     </div>}
 
@@ -1406,7 +1409,7 @@ export function WakalaGharamaPage() {
                 {g.maelezo ? ' · ' + g.maelezo : ''}
               </div>
             </div>
-            {wk.isOwner && !wk.closedOn(g.tarehe) && <button onClick={() => setFuta(g)} title="Futa" style={{
+            {wk.isOwner && !wk.closedOn(g.tarehe) && <button onClick={() => setFuta(g)} title={t('Futa')} style={{
               background: '#fff', border: `1.5px solid ${C.line}`, borderRadius: 10,
               padding: '6px 9px', cursor: 'pointer', fontSize: 12,
             }}>🗑</button>}
@@ -1414,7 +1417,7 @@ export function WakalaGharamaPage() {
         </div>}
     </div>
 
-    <Modal open={!!futa} onClose={() => setFuta(null)} title="Futa gharama">
+    <Modal open={!!futa} onClose={() => setFuta(null)} title={t('Futa gharama')}>
       {futa && <>
         <div style={{ background: C.warm, borderRadius: 12, padding: '11px 13px', fontSize: 12.5, color: '#7A5B00', marginBottom: 14 }}>
           {futa.chanzo === 'taslimu'
@@ -1430,7 +1433,7 @@ export function WakalaGharamaPage() {
             const r = await wk.delGharama(futa.id);
             if (!r.ok) return alert('⚠️ ' + r.error);
             setFuta(null);
-          }}>Futa</Btn>
+          }}>{t('Futa')}</Btn>
         </div>
       </>}
     </Modal>

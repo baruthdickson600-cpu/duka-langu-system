@@ -1,4 +1,5 @@
 import React,{useState,useEffect,useRef} from 'react';
+import {useLugha} from '../context/LughaContext';
 import {useApp} from '../context/AppContext';
 
 // ============================================================
@@ -16,6 +17,7 @@ const PROVIDERS=[
 ];
 
 export default function SnapPay({amount=15000,days=30,plan='basic',onSuccess,onClose}){
+  const{t}=useLugha();
   const{snippeCreatePayment,snippeCheckStatus,biz}=useApp();
   const[provider,setProvider]=useState('mpesa');
   const[phone,setPhone]=useState(biz?.phone||'');
@@ -56,7 +58,7 @@ export default function SnapPay({amount=15000,days=30,plan='basic',onSuccess,onC
           setTimeout(()=>onSuccess&&onSuccess(),2200);
         }else if(['failed','voided','expired'].includes(st.paymentStatus)){
           clearInterval(pollRef.current);clearInterval(timerRef.current);
-          setFailReason(st.failureReason||'Malipo hayakukamilika');
+          setFailReason(st.failureReason||t('Malipo hayakukamilika'));
           setPhase('failed');
         }
       }
@@ -85,7 +87,7 @@ export default function SnapPay({amount=15000,days=30,plan='basic',onSuccess,onC
       </div>
 
       <div className="sp-body">
-        <label className="sp-label">Chagua njia ya malipo</label>
+        <label className="sp-label">{t('Chagua njia ya malipo')}</label>
         <div className="sp-providers">
           {PROVIDERS.map(p=>(
             <button key={p.id} onClick={()=>setProvider(p.id)} className={`sp-prov ${provider===p.id?'active':''}`}>
@@ -96,7 +98,7 @@ export default function SnapPay({amount=15000,days=30,plan='basic',onSuccess,onC
           ))}
         </div>
 
-        <label className="sp-label" style={{marginTop:14}}>Namba ya simu</label>
+        <label className="sp-label" style={{marginTop:14}}>{t('Namba ya simu')}</label>
         <input className="sp-input" type="tel" inputMode="numeric" placeholder="07XX XXX XXX" value={phone} onChange={e=>setPhone(e.target.value)}/>
 
         {err&&<div className="sp-err">{err}</div>}
@@ -106,8 +108,7 @@ export default function SnapPay({amount=15000,days=30,plan='basic',onSuccess,onC
         </button>
 
         <div className="sp-secure">
-          <span>🔒</span> Malipo salama yamelindwa • Snippe
-        </div>
+          <span>🔒</span>{t('Malipo salama yamelindwa • Snippe')}</div>
       </div>
 
       {onClose&&<button className="sp-close" onClick={onClose}>Ghairi</button>}
@@ -116,8 +117,8 @@ export default function SnapPay({amount=15000,days=30,plan='basic',onSuccess,onC
     {/* ===== PROCESSING ===== */}
     {phase==='processing'&&<div className="sp-card sp-center">
       <div className="sp-spinner"></div>
-      <h3 className="sp-title">Inasubiri malipo...</h3>
-      <p className="sp-msg">Angalia simu yako <b>{phone}</b><br/>Weka PIN kuidhinisha malipo ya {fm(amount)}</p>
+      <h3 className="sp-title">{t('Inasubiri malipo...')}</h3>
+      <p className="sp-msg">{t('Angalia simu yako')}<b>{phone}</b><br/>Weka PIN kuidhinisha malipo ya {fm(amount)}</p>
       <div className="sp-progress"><div className="sp-progress-bar"></div></div>
       <p className="sp-timer">Muda: {Math.floor(elapsed/60)}:{String(elapsed%60).padStart(2,'0')}</p>
       <p className="sp-hint">Usifunge ukurasa huu. Mfumo utajifungua wenyewe malipo yakikamilika.</p>
@@ -131,14 +132,14 @@ export default function SnapPay({amount=15000,days=30,plan='basic',onSuccess,onC
           <path className="sp-check-m" fill="none" d="M14 27 l8 8 l16 -18"/>
         </svg>
       </div>
-      <h3 className="sp-title" style={{color:GREEN}}>Malipo Yamekamilika!</h3>
-      <p className="sp-msg">Mfumo wako umefunguliwa.<br/>Siku {days} zimeongezwa.</p>
+      <h3 className="sp-title" style={{color:GREEN}}>{t('Malipo Yamekamilika!')}</h3>
+      <p className="sp-msg">{t('Mfumo wako umefunguliwa.')}<br/>Siku {days} zimeongezwa.</p>
     </div>}
 
     {/* ===== FAILED ===== */}
     {phase==='failed'&&<div className="sp-card sp-center">
       <div className="sp-fail-icon">✕</div>
-      <h3 className="sp-title" style={{color:'#DC2626'}}>Malipo Hayakukamilika</h3>
+      <h3 className="sp-title" style={{color:'#DC2626'}}>{t('Malipo Hayakukamilika')}</h3>
       <p className="sp-msg">{failReason}</p>
       <button className="sp-pay-btn" onClick={retry} style={{marginTop:18}}>Jaribu Tena</button>
       {onClose&&<button className="sp-close" onClick={onClose}>Funga</button>}

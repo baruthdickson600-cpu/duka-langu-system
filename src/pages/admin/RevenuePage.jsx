@@ -1,4 +1,5 @@
 import React,{useState,useMemo,useEffect} from 'react';
+import {useLugha} from '../../context/LughaContext';
 import {useApp} from '../../context/AppContext';
 import {supabase} from '../../config/supabase';
 import {Input,Sel,Btn,Badge,Empty,IC} from '../../components/UI';
@@ -11,6 +12,7 @@ import {BarChart,Bar,XAxis,YAxis,Tooltip,ResponsiveContainer,CartesianGrid} from
 // ============================================================
 
 export default function RevenuePage(){
+  const{t}=useLugha();
   const{currency,businesses,user}=useApp();
   const[payments,setPayments]=useState([]);
   const[loading,setLoading]=useState(true);
@@ -87,7 +89,7 @@ export default function RevenuePage(){
 
     // Njia za malipo
     const methods={};
-    sales.forEach(p=>{const m=p.payment_method||'Nyingine';methods[m]=(methods[m]||0)+(p.amount||0);});
+    sales.forEach(p=>{const m=p.payment_method||t('Nyingine');methods[m]=(methods[m]||0)+(p.amount||0);});
 
     // Chanzo
     const fromAdmin=sales.filter(p=>p.source==='admin_extend');
@@ -148,7 +150,7 @@ export default function RevenuePage(){
 
   const exportCSV=()=>{
     const rows=[
-      ['Tarehe','Biashara','Simu','Kiasi','Njia','Aina','Siku','Chanzo','Maelezo'],
+      ['Tarehe',t('Biashara'),t('Simu'),t('Kiasi'),'Njia',t('Aina'),t('Siku'),'Chanzo','Maelezo'],
       ...filtered.map(p=>[
         new Date(p.approved_at||p.created_at).toLocaleString('sw'),
         p.payer_name||p.business_name||'—',
@@ -157,7 +159,7 @@ export default function RevenuePage(){
         p.payment_method||'—',
         getType(p)==='sale'?'Mauzo':getType(p)==='gift'?'Zawadi':'Fidia',
         p.days_given||'—',
-        p.source==='admin_extend'?'Admin':'Mteja',
+        p.source==='admin_extend'?'Admin':t('Mteja'),
         (p.notes||'').replace(/[\n,]/g,' '),
       ])
     ];
@@ -169,7 +171,7 @@ export default function RevenuePage(){
     a.click();
   };
 
-  const PERIODS=[['today','Leo'],['week','Wiki'],['month','Mwezi'],['year','Mwaka'],['all','Zote']];
+  const PERIODS=[['today',t('Leo')],['week',t('Wiki')],['month',t('Mwezi')],['year',t('Mwaka')],['all','Zote']];
 
   return <div className="page-enter">
     <div style={{marginBottom:16}}>

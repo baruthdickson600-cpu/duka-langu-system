@@ -9,6 +9,7 @@
 // Jedwali jipya lingekuwa na hatari ya kutoafikiana na ukweli.
 // ============================================================
 import React, { useState, useEffect, useMemo } from 'react';
+import {useLugha} from '../../context/LughaContext';
 import { supabase } from '../../config/supabase';
 
 const K = {
@@ -42,6 +43,7 @@ const SMS_MAANA = {
 };
 
 export default function ZawadiPage() {
+  const{t}=useLugha();
   const [safu, setSafu] = useState([]);
   const [hali, setHali] = useState('inapakia');  // inapakia | tayari | kosa
   const [kosa, setKosa] = useState('');
@@ -61,7 +63,7 @@ export default function ZawadiPage() {
       const haipo = /ofa_2027/.test(error.message || '');
       setKosa(haipo
         ? 'Safu za ofa hazipo bado kwenye database. Endesha ofa-2027.sql kwenye Supabase.'
-        : (error.message || 'Imeshindikana kusoma.'));
+        : (error.message || t('Imeshindikana kusoma.')));
       setHali('kosa');
       return;
     }
@@ -89,7 +91,7 @@ export default function ZawadiPage() {
   }), [safu]);
 
   const pakuaCSV = () => {
-    const vichwa = ['Jina la duka', 'Simu', 'Email', 'Alichukua lini', 'SMS', 'Siku zilizobaki'];
+    const vichwa = [t('Jina la duka'), t('Simu'), 'Email', 'Alichukua lini', 'SMS', t('Siku zilizobaki')];
     const mistari = zilizochujwa.map(b => [
       b.name || '', b.phone || '', b.email || '',
       tarehe(b.ofa_2027_at), SMS_MAANA[b.ofa_2027_sms]?.t || '—',
@@ -113,12 +115,8 @@ export default function ZawadiPage() {
         background: `linear-gradient(135deg,${K.kijaniIvu},${K.kijani})`,
         borderRadius: 18, padding: '22px 24px', color: '#fff', marginBottom: 18,
       }}>
-        <div style={{ fontSize: 11.5, fontWeight: 900, letterSpacing: 2, color: K.dhahabu, marginBottom: 7 }}>
-          MWAKA MPYA 2027
-        </div>
-        <h1 style={{ fontSize: 'clamp(21px,2.6vw,28px)', fontWeight: 900, margin: '0 0 6px', letterSpacing: -0.7 }}>
-          Walioshinda zawadi ya siku 5
-        </h1>
+        <div style={{ fontSize: 11.5, fontWeight: 900, letterSpacing: 2, color: K.dhahabu, marginBottom: 7 }}>{t('MWAKA MPYA 2027')}</div>
+        <h1 style={{ fontSize: 'clamp(21px,2.6vw,28px)', fontWeight: 900, margin: '0 0 6px', letterSpacing: -0.7 }}>{t('Walioshinda zawadi ya siku 5')}</h1>
         <p style={{ fontSize: 13.5, opacity: 0.8, margin: 0, lineHeight: 1.6 }}>
           Maduka yaliyobonyeza &ldquo;Ingia kwenye duka langu&rdquo; kwenye skrini ya mwaka mpya.
           Kila duka linaweza kuchukua mara moja tu.
@@ -132,7 +130,7 @@ export default function ZawadiPage() {
       }}>
         {[
           ['Maduka yaliyochukua', hesabu.jumla, K.kijani],
-          ['Siku zilizotolewa', hesabu.sikuZilizotolewa, K.dhahabu],
+          [t('Siku zilizotolewa'), hesabu.sikuZilizotolewa, K.dhahabu],
           ['SMS zilizofika', hesabu.smsZimetumwa, K.kijani],
           ['SMS zenye shida', hesabu.smsShida, hesabu.smsShida ? K.nyekundu : K.kijivu],
         ].map(([l, n, rangi], i) => (
@@ -150,7 +148,7 @@ export default function ZawadiPage() {
         <input
           value={tafuta}
           onChange={e => setTafuta(e.target.value)}
-          placeholder="Tafuta kwa jina, simu au email…"
+          placeholder={t('Tafuta kwa jina, simu au email…')}
           style={{
             flex: '1 1 240px', minWidth: 180, padding: '10px 14px', borderRadius: 11,
             border: `1px solid ${K.mstari}`, fontSize: 13.5, outline: 'none',
@@ -178,7 +176,7 @@ export default function ZawadiPage() {
 
       {/* jedwali */}
       {hali === 'inapakia' && (
-        <div style={{ padding: 40, textAlign: 'center', color: K.kijivu, fontSize: 14 }}>Inapakia…</div>
+        <div style={{ padding: 40, textAlign: 'center', color: K.kijivu, fontSize: 14 }}>{t('Inapakia…')}</div>
       )}
 
       {hali === 'kosa' && (
@@ -194,7 +192,7 @@ export default function ZawadiPage() {
           padding: '44px 20px', textAlign: 'center',
         }}>
           <div style={{ fontSize: 15, fontWeight: 800, color: K.nyeusi, marginBottom: 6 }}>
-            {safu.length ? 'Hakuna linalolingana na utafutaji' : 'Bado hakuna aliyechukua zawadi'}
+            {safu.length ? 'Hakuna linalolingana na utafutaji' : t('Bado hakuna aliyechukua zawadi')}
           </div>
           <div style={{ fontSize: 13, color: K.kijivu, lineHeight: 1.6 }}>
             {safu.length ? 'Jaribu kubadilisha utafutaji.'
@@ -212,7 +210,7 @@ export default function ZawadiPage() {
             <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 660 }}>
               <thead>
                 <tr style={{ background: K.laini }}>
-                  {['#', 'Duka', 'Simu', 'Alichukua lini', 'SMS', 'Siku zilizobaki'].map((h, i) => (
+                  {['#', t('Duka'), t('Simu'), 'Alichukua lini', 'SMS', t('Siku zilizobaki')].map((h, i) => (
                     <th key={i} style={{
                       textAlign: i >= 4 ? 'center' : 'left', padding: '12px 14px',
                       fontSize: 11.5, fontWeight: 900, letterSpacing: 0.8,

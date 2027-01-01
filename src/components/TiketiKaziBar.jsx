@@ -1,4 +1,5 @@
 import React,{useState,useMemo,useEffect} from 'react';
+import {useLugha} from '../context/LughaContext';
 import {useApp} from '../context/AppContext';
 import {Modal,Badge,Empty} from './UI';
 import {TiketiMazungumzo} from './Tiketi';
@@ -27,6 +28,7 @@ const somaAlama=(u)=>{try{return localStorage.getItem(ufunguo(u))||''}catch(_){r
 const wekaAlama=(u,t)=>{try{localStorage.setItem(ufunguo(u),t)}catch(_){}};
 
 export default function TiketiKaziBar({onNav}){
+  const{t}=useLugha();
   const{tickets=[],user,businesses=[]}=useApp();
   const[fungua,setFungua]=useState(false);
   const[soma,setSoma]=useState(null);
@@ -94,7 +96,7 @@ export default function TiketiKaziBar({onNav}){
 
         <div style={{flex:'1 1 180px',minWidth:0}}>
           <div style={{display:'flex',alignItems:'center',gap:7,flexWrap:'wrap'}}>
-            <span style={{fontSize:15,fontWeight:900,color:INK}}>Tiketi za Wateja</span>
+            <span style={{fontSize:15,fontWeight:900,color:INK}}>{t('Tiketi za Wateja')}</span>
             {mpya.length>0&&<Badge color={rangi}>MPYA {mpya.length}</Badge>}
           </div>
           <div style={{fontSize:12,color:MUT,marginTop:3}}>
@@ -115,27 +117,27 @@ export default function TiketiKaziBar({onNav}){
 
       {/* ===== ORODHA ===== */}
       {fungua&&<div style={{borderTop:`1px solid #F1F6F3`}}>
-        {wazi.slice(0,6).map(t=>{
-          const niMpya=niliona?String(t.created_at||'')>niliona:true;
-          return <button key={t.id} onClick={()=>setSoma(t)} style={{
+        {wazi.slice(0,6).map(kpz=>{
+          const niMpya=niliona?String(kpz.created_at||'')>niliona:true;
+          return <button key={kpz.id} onClick={()=>setSoma(kpz)} style={{
             width:'100%',textAlign:'left',border:'none',cursor:'pointer',
             borderBottom:'1px solid #F6F8F7',padding:'12px 16px',
             background:niMpya?SOFT+'88':'#fff',
             display:'flex',gap:11,alignItems:'flex-start',flexWrap:'wrap'}}>
             <div style={{width:7,height:7,borderRadius:999,marginTop:6,flex:'none',
-              background:t.priority==='urgent'?NYEKUNDU:imechelewa(t)?MANJANO:G1}}/>
+              background:kpz.priority==='urgent'?NYEKUNDU:imechelewa(kpz)?MANJANO:G1}}/>
             <div style={{flex:'1 1 200px',minWidth:0}}>
               <div style={{display:'flex',gap:7,alignItems:'center',flexWrap:'wrap'}}>
                 <span style={{fontFamily:'ui-monospace,Menlo,monospace',fontSize:11.5,fontWeight:800,color:G1}}>
-                  {t.ticket_no||'—'}</span>
-                <Badge color={haliRangi(t.status)}>{haliLab(t.status)}</Badge>
-                {t.priority==='urgent'&&<Badge color={NYEKUNDU}>DHARURA</Badge>}
-                {imechelewa(t)&&<Badge color={MANJANO}>Imechelewa</Badge>}
+                  {kpz.ticket_no||'—'}</span>
+                <Badge color={haliRangi(kpz.status)}>{haliLab(kpz.status)}</Badge>
+                {kpz.priority==='urgent'&&<Badge color={NYEKUNDU}>DHARURA</Badge>}
+                {imechelewa(kpz)&&<Badge color={MANJANO}>Imechelewa</Badge>}
               </div>
               <div style={{fontSize:13,fontWeight:700,color:INK,marginTop:3,
-                overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{t.subject||'(hakuna kichwa)'}</div>
+                overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{kpz.subject||t('(hakuna kichwa)')}</div>
               <div style={{fontSize:11,color:MUT,marginTop:2}}>
-                {t.business_name||'Mteja'} · {kitengoLab(t.kitengo)} · {tanguLini(t.created_at)} iliyopita
+                {kpz.business_name||t('Mteja')} · {kitengoLab(kpz.kitengo)} · {tanguLini(kpz.created_at)} iliyopita
               </div>
             </div>
           </button>;
@@ -153,11 +155,11 @@ export default function TiketiKaziBar({onNav}){
       </div>}
     </div>
 
-    <Modal open={!!soma} onClose={()=>setSoma(null)} title={soma?.ticket_no||'Tiketi'} wide>
+    <Modal open={!!soma} onClose={()=>setSoma(null)} title={soma?.ticket_no||t('Tiketi')} wide>
       {soma&&<>
         <div style={{fontSize:14,fontWeight:800,color:INK,marginBottom:3}}>{soma.subject}</div>
         <div style={{fontSize:11.5,color:MUT,marginBottom:12}}>
-          {soma.business_name||'Mteja'} · {kitengoLab(soma.kitengo)} · {kipaumbeleLab(soma.priority)}
+          {soma.business_name||t('Mteja')} · {kitengoLab(soma.kitengo)} · {kipaumbeleLab(soma.priority)}
           {soma.phone?` · ${soma.phone}`:''}
         </div>
         <TiketiMazungumzo t={soma}/>

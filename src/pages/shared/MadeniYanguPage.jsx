@@ -1,4 +1,5 @@
 import React,{useState,useEffect,useMemo,useCallback} from 'react';
+import {useLugha} from '../../context/LughaContext';
 import {useApp} from '../../context/AppContext';
 import {supabase} from '../../config/supabase';
 import {Modal,Btn,Input,Badge,Empty} from '../../components/UI';
@@ -38,6 +39,7 @@ const ombi=async(action,mwili)=>{
 };
 
 export default function MadeniYanguPage(){
+  const{t}=useLugha();
   const{user}=useApp();
   const[madeni,setMadeni]=useState(null);
   const[malipo,setMalipo]=useState([]);
@@ -72,13 +74,13 @@ export default function MadeniYanguPage(){
   return <div className="page-enter" style={{maxWidth:680}}>
     <div style={{marginBottom:14}}>
       <h2 style={{fontSize:21,fontWeight:900,color:G1,margin:'0 0 3px'}}>💳 Deni Langu</h2>
-      <p style={{fontSize:12,color:MUT,margin:0}}>Madeni yaliyoandikwa kwenye akaunti yako</p>
+      <p style={{fontSize:12,color:MUT,margin:0}}>{t('Madeni yaliyoandikwa kwenye akaunti yako')}</p>
     </div>
 
     {jumlaSalio>0
       ?<div style={{background:zimechelewa?'linear-gradient(135deg,#C2412D,#991B1B)':`linear-gradient(140deg,${G2},${G1})`,
         borderRadius:20,padding:'20px 22px',marginBottom:14,color:'#fff'}}>
-        <div style={{fontSize:10.5,fontWeight:800,opacity:.88,letterSpacing:'.1em'}}>JUMLA UNAYODAIWA</div>
+        <div style={{fontSize:10.5,fontWeight:800,opacity:.88,letterSpacing:'.1em'}}>{t('JUMLA UNAYODAIWA')}</div>
         <div style={{fontSize:34,fontWeight:900,lineHeight:1.15,margin:'2px 0 4px'}}>{fmtMoney(jumlaSalio)}</div>
         <div style={{fontSize:12,opacity:.9,lineHeight:1.6}}>
           {zimechelewa>0
@@ -87,9 +89,7 @@ export default function MadeniYanguPage(){
         </div>
       </div>
       :<div style={{background:'#E6F2EC',border:'1px solid #BFE0CE',borderRadius:16,padding:'16px 18px',
-        marginBottom:14,fontSize:13.5,fontWeight:700,color:'#15803D'}}>
-        Hauna deni lolote. Safi.
-      </div>}
+        marginBottom:14,fontSize:13.5,fontWeight:700,color:'#15803D'}}>{t('Hauna deni lolote. Safi.')}</div>}
 
     {yaliyokwama.length>0&&<div style={{background:'#FFF8E6',border:'1px solid #F2D98B',borderRadius:13,
       padding:'12px 15px',marginBottom:14,fontSize:12.5,color:'#92400E',lineHeight:1.7}}>
@@ -120,6 +120,7 @@ export default function MadeniYanguPage(){
 }
 
 function KadiYaDeni({d,malipo,user,onLipa,onPakua}){
+  const{t}=useLugha();
   const[funua,setFunua]=useState(false);
   const hali=d.hali||'unpaid';
   const asilimia=Number(d.amount)>0?Math.round((Number(d.kulipwa||0)/Number(d.amount))*100):0;
@@ -157,7 +158,7 @@ function KadiYaDeni({d,malipo,user,onLipa,onPakua}){
 
     <div style={{display:'flex',gap:7,marginTop:12,flexWrap:'wrap'}}>
       {Number(d.salio)>0&&anawezaKulipa(user,d)&&
-        <Btn style={{flex:'1 1 150px'}} onClick={onLipa}>Lipa sasa</Btn>}
+        <Btn style={{flex:'1 1 150px'}} onClick={onLipa}>{t('Lipa sasa')}</Btn>}
       {malipo.length>0&&<Btn v="ghost" style={{flex:'0 0 auto',padding:'9px 14px',fontSize:12}}
         onClick={()=>setFunua(v=>!v)}>
         {funua?'Ficha malipo':`Malipo (${yaliyolipwa.length})`}
@@ -174,7 +175,7 @@ function KadiYaDeni({d,malipo,user,onLipa,onPakua}){
           <div>
             <b style={{color:INK}}>{fmtMoney(m.amount)}</b>
             <span style={{fontSize:11,color:MUT,marginLeft:7}}>
-              {m.njia==='mkono'?`taslimu — ${m.recorded_by_name||'mhasibu'}`:'kwa simu'}
+              {m.njia==='mkono'?`taslimu — ${m.recorded_by_name||'mhasibu'}`:t('kwa simu')}
             </span>
           </div>
           <Badge color={m.status==='paid'?G1:m.status==='pending'?MANJANO:NYEKUNDU}>
@@ -214,6 +215,7 @@ function Yaliyofutwa({madeni}){
 // KULIPA — namba, kiasi, push, PIN
 // ============================================================
 function LipaDeni({d,user,onClose,onLipwa}){
+  const{t}=useLugha();
   const[simu,setSimu]=useState('');
   const[kiasi,setKiasi]=useState('');
   const[hatua,setHatua]=useState('fomu');   // fomu | inasubiri | imefaulu | imeshindwa
@@ -260,29 +262,29 @@ function LipaDeni({d,user,onClose,onLipwa}){
 
   const anza=async()=>{
     setKosa('');
-    if(!simuNiSahihi(simu))return setKosa('Namba ya simu si sahihi — tumia 0713000000.');
-    if(kiasiN<1)return setKosa('Weka kiasi unachotaka kulipa.');
+    if(!simuNiSahihi(simu))return setKosa(t('Namba ya simu si sahihi — tumia 0713000000.'));
+    if(kiasiN<1)return setKosa(t('Weka kiasi unachotaka kulipa.'));
     if(kiasiN>salioLa)return setKosa(`Deni lako ni ${fmtMoney(salioLa)}. Huwezi kulipa zaidi.`);
-    setHatua('inasubiri');setUjumbe('Inatuma ombi…');
+    setHatua('inasubiri');setUjumbe(t('Inatuma ombi…'));
     const r=await ombi('deni_lipa',{debt_id:d.id,phone:safishaSimu(simu),amount:kiasiN});
-    if(!r?.success){setHatua('fomu');setKosa(r?.error||'Imeshindikana kuanzisha malipo.');return}
-    setRef(r.reference);setUjumbe(r.message||'Angalia simu yako — weka PIN.');
+    if(!r?.success){setHatua('fomu');setKosa(r?.error||t('Imeshindikana kuanzisha malipo.'));return}
+    setRef(r.reference);setUjumbe(r.message||t('Angalia simu yako — weka PIN.'));
   };
 
-  return <Modal open onClose={hatua==='inasubiri'?undefined:onClose} title="Lipa deni">
+  return <Modal open onClose={hatua==='inasubiri'?undefined:onClose} title={t('Lipa deni')}>
     <div style={{background:'#F6F8F7',borderRadius:13,padding:'13px 15px',marginBottom:14}}>
       <div style={{fontSize:13.5,fontWeight:800,color:INK}}>{d.kichwa}</div>
       <div style={{fontSize:12,color:MUT,marginTop:3}}>Unadaiwa {fmtMoney(salioLa)}</div>
     </div>
 
     {hatua==='fomu'&&<>
-      <Input label="Namba ya simu ya kulipia *" value={simu}
+      <Input label={t('Namba ya simu ya kulipia *')} value={simu}
         onChange={e=>setSimu(safishaSimu(e.target.value))} placeholder="0713000000"/>
       <div style={{fontSize:11,color:MUT,marginTop:-6,marginBottom:10,lineHeight:1.6}}>
         Push itakuja kwenye namba hii. Weka namba yenye pesa.
       </div>
 
-      <Input label="Kiasi unacholipa *" type="number" value={kiasi}
+      <Input label={t('Kiasi unacholipa *')} type="number" value={kiasi}
         onChange={e=>setKiasi(e.target.value)}/>
       <div style={{display:'flex',gap:6,marginTop:-4,marginBottom:12,flexWrap:'wrap'}}>
         {[0.25,0.5,1].map(x=>{
@@ -318,14 +320,14 @@ function LipaDeni({d,user,onClose,onLipwa}){
 
     {hatua==='imefaulu'&&<div style={{textAlign:'center',padding:'10px 0'}}>
       <div style={{fontSize:40,marginBottom:10}}>✅</div>
-      <div style={{fontSize:15,fontWeight:800,color:G1,marginBottom:6}}>Malipo yamethibitishwa</div>
+      <div style={{fontSize:15,fontWeight:800,color:G1,marginBottom:6}}>{t('Malipo yamethibitishwa')}</div>
       <div style={{fontSize:12.5,color:MUT,lineHeight:1.7,marginBottom:14}}>
         Umelipa {fmtMoney(kiasiN)}.
         {salioJipya!=null&&(Number(salioJipya)>0
           ?` Salio lako sasa ni ${fmtMoney(salioJipya)}.`
           :' Deni lako limeisha kabisa.')}
       </div>
-      <Btn style={{width:'100%'}} onClick={onClose}>Sawa</Btn>
+      <Btn style={{width:'100%'}} onClick={onClose}>{t('Sawa')}</Btn>
     </div>}
 
     {hatua==='imeshindwa'&&<div style={{textAlign:'center',padding:'10px 0'}}>
@@ -334,7 +336,7 @@ function LipaDeni({d,user,onClose,onLipwa}){
       <div style={{fontSize:12.5,color:MUT,lineHeight:1.7,marginBottom:14}}>{kosa}</div>
       <div style={{display:'flex',gap:8}}>
         <Btn v="ghost" style={{flex:1}} onClick={onClose}>Funga</Btn>
-        <Btn style={{flex:1}} onClick={()=>{setHatua('fomu');setKosa('')}}>Jaribu tena</Btn>
+        <Btn style={{flex:1}} onClick={()=>{setHatua('fomu');setKosa('')}}>{t('Jaribu tena')}</Btn>
       </div>
     </div>}
   </Modal>;
@@ -345,14 +347,15 @@ function hitilafu(e){
   if(e?.code==='PGRST205'||/staff_debts/.test(m))
     return 'Mfumo wa madeni bado haujaandaliwa. Mwambie msimamizi aendeshe madeni-migration.sql.';
   if(e?.code==='42501'||/permission denied/i.test(m))
-    return 'Hauruhusiwi kuona madeni haya.';
-  return m||'Imeshindikana kusoma madeni.';
+    return t('Hauruhusiwi kuona madeni haya.');
+  return m||t('Imeshindikana kusoma madeni.');
 }
 
 // ============================================================
 // UKUMBUSHO WA DASHIBODI
 // ============================================================
 export function DeniUkumbusho({onNav}){
+  const{t}=useLugha();
   const{user}=useApp();
   const[salioL,setSalioL]=useState(0);
   const[zimechelewa,setZimechelewa]=useState(0);
@@ -382,11 +385,11 @@ export function DeniUkumbusho({onNav}){
         Unadaiwa {fmtMoney(salioL)}
       </div>
       <div style={{fontSize:11.5,color:zimechelewa?'#7F1D1D':'#92400E',marginTop:3,lineHeight:1.6}}>
-        {zimechelewa>0?`Madeni ${zimechelewa} muda wake umepita — lipa leo.`:'Lipa mapema.'}
+        {zimechelewa>0?`Madeni ${zimechelewa} muda wake umepita — lipa leo.`:t('Lipa mapema.')}
       </div>
     </div>
     {onNav&&<button onClick={()=>onNav('madeni')} style={{flex:'none',padding:'9px 16px',
       borderRadius:11,cursor:'pointer',fontSize:12.5,fontWeight:800,border:'none',
-      background:zimechelewa?NYEKUNDU:G1,color:'#fff'}}>Lipa sasa</button>}
+      background:zimechelewa?NYEKUNDU:G1,color:'#fff'}}>{t('Lipa sasa')}</button>}
   </div>;
 }

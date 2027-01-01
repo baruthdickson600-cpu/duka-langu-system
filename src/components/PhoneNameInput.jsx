@@ -1,4 +1,5 @@
 import React,{useState,useEffect,useRef} from 'react';
+import {useLugha} from '../context/LughaContext';
 import { API_BASE } from '../config/api';
 import {Input} from './UI';
 
@@ -20,6 +21,7 @@ export default function PhoneNameInput({
   required=false,
   ...rest
 }){
+  const{t}=useLugha();
   const[state,setState]=useState('idle');   // idle | loading | found | notfound
   const[found,setFound]=useState('');
   const lastFilled=useRef('');
@@ -62,7 +64,7 @@ export default function PhoneNameInput({
     <Input label={label+(required?' *':'')} value={value} onChange={onChange} placeholder={placeholder} {...rest}/>
     {state==='loading'&&<div style={{fontSize:11.5,color:'#5C6A62',margin:'-8px 0 10px'}}>🔎 Inaangalia jina...</div>}
     {state==='found'&&<div style={{fontSize:11.5,color:'#0A6E47',margin:'-8px 0 10px',fontWeight:600}}>✅ {found}</div>}
-    {state==='notfound'&&<div style={{fontSize:11.5,color:'#9AA5A0',margin:'-8px 0 10px'}}>Jina halikupatikana — andika mwenyewe</div>}
+    {state==='notfound'&&<div style={{fontSize:11.5,color:'#9AA5A0',margin:'-8px 0 10px'}}>{t('Jina halikupatikana — andika mwenyewe')}</div>}
   </div>;
 }
 
@@ -92,8 +94,9 @@ export function useNameLookup(phone){
 
 // Mstari mdogo wa hali (kwa fomu zisizotumia <Input>)
 export function NameHint({state,name}){
+  const{t}=useLugha();
   if(state==='loading')return <div style={{fontSize:11.5,color:'#5C6A62',marginTop:4}}>🔎 Inaangalia jina...</div>;
   if(state==='found')return <div style={{fontSize:11.5,color:'#0A6E47',marginTop:4,fontWeight:600}}>✅ {name}</div>;
-  if(state==='notfound')return <div style={{fontSize:11.5,color:'#9AA5A0',marginTop:4}}>Jina halikupatikana — andika mwenyewe</div>;
+  if(state==='notfound')return <div style={{fontSize:11.5,color:'#9AA5A0',marginTop:4}}>{t('Jina halikupatikana — andika mwenyewe')}</div>;
   return null;
 }

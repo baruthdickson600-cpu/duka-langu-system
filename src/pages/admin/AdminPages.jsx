@@ -1,4 +1,5 @@
 import React,{useState,useEffect} from 'react';
+import {useLugha} from '../../context/LughaContext';
 import { API_BASE, ombiLaAdmin } from '../../config/api';
 import { supabase } from '../../config/supabase';
 import TiketiKaziBar from '../../components/TiketiKaziBar';
@@ -15,6 +16,7 @@ const CL=['#0A6E47','#3B82F6','#F2B705','#C2412D','#8B5CF6','#EC4899'];
 
 // ===== ADMIN DASHBOARD =====
 export function AdminDashboard({onNav}){
+  const{t}=useLugha();
   const{businesses,tokens,promoCodes,notifications,loginLogs,settings,churnRisk,expiringBiz,agentLeaderboard,sales,paymentRequests}=useApp();
   
   // Comprehensive stats
@@ -52,8 +54,8 @@ export function AdminDashboard({onNav}){
   const convRate=totalEverSignedUp>0?Math.round(activeBiz.length/totalEverSignedUp*100):0;
 
   const hour=new Date().getHours();
-  const greet=hour<12?'Habari za asubuhi':hour<16?'Habari za mchana':hour<19?'Habari za jioni':'Habari za usiku';
-  const QA=[{p:'stores',i:'🏪',l:'Maduka'},{p:'payments',i:'💰',l:'Malipo'},{p:'payout_approvals',i:'✅',l:'Idhini'},{p:'reports',i:'📊',l:'Ripoti'}];
+  const greet=hour<12?'Habari za asubuhi':hour<16?'Habari za mchana':hour<19?'Habari za jioni':t('Habari za usiku');
+  const QA=[{p:'stores',i:'🏪',l:t('Maduka')},{p:'payments',i:'💰',l:t('Malipo')},{p:'payout_approvals',i:'✅',l:'Idhini'},{p:'reports',i:'📊',l:t('Ripoti')}];
 
   return <div className="page-enter">
     <h3 style={{fontSize:20,fontWeight:900,margin:'0 0 4px',color:'#0A6E47'}}>🛡️ ADMIN — Dashboard</h3>
@@ -76,7 +78,7 @@ export function AdminDashboard({onNav}){
       <div style={{position:'relative',zIndex:1}}>
         <div style={{fontSize:11,fontWeight:700,opacity:0.85,letterSpacing:1.5}}>💰 MAPATO JUMLA (YALIYOINGIA)</div>
         <div style={{fontSize:38,fontWeight:900,letterSpacing:-1.5,lineHeight:1.1,margin:'2px 0 4px'}}>{fmtMoney(totalRevenue)}</div>
-        <div style={{fontSize:12,opacity:0.9}}>Mwezi huu: <b>{fmtMoney(monthRevenue)}</b> • Malipo: <b>{paidTx.length}</b></div>
+        <div style={{fontSize:12,opacity:0.9}}>{t('Mwezi huu:')}<b>{fmtMoney(monthRevenue)}</b> • Malipo: <b>{paidTx.length}</b></div>
         <div style={{display:'flex',gap:10,marginTop:18,paddingTop:16,borderTop:'1px solid rgba(255,255,255,.18)'}}>
           <div style={{flex:1,minWidth:0}}><div style={{fontSize:9.5,opacity:.8,fontWeight:700}}>CONVERSION</div><div style={{fontSize:15.5,fontWeight:800,whiteSpace:'nowrap'}}>{convRate}%</div></div>
           <div style={{flex:1,minWidth:0}}><div style={{fontSize:9.5,opacity:.8,fontWeight:700}}>TARAJIWA</div><div style={{fontSize:15.5,fontWeight:800,whiteSpace:'nowrap',color:'#FDE68A'}}>{(expectedRevenue||0).toLocaleString()}</div></div>
@@ -100,7 +102,7 @@ export function AdminDashboard({onNav}){
           <div style={{fontSize:32}}>🏪</div>
           <Badge color="#0A6E47">+{todayBiz.length} leo</Badge>
         </div>
-        <div style={{fontSize:11,color:'#5C6A62',fontWeight:600,textTransform:'uppercase',letterSpacing:0.5}}>MADUKA JUMLA</div>
+        <div style={{fontSize:11,color:'#5C6A62',fontWeight:600,textTransform:'uppercase',letterSpacing:0.5}}>{t('MADUKA JUMLA')}</div>
         <div style={{fontSize:32,fontWeight:900,color:'#0A6E47',lineHeight:1}}>{businesses.length}</div>
         <div style={{fontSize:11,color:'#9AA5A0',marginTop:4}}>+{weekBiz.length} wiki • +{monthBiz.length} mwezi</div>
       </div>
@@ -141,7 +143,7 @@ export function AdminDashboard({onNav}){
         <div style={{fontSize:22,fontWeight:900,color:'#8B5CF6'}}>{suspendedBiz.length}</div>
       </div>
       <div className="card" style={{padding:14,borderLeft:'4px solid #3B82F6'}}>
-        <div style={{fontSize:11,color:'#5C6A62',fontWeight:600}}>EXPIRING (5 SIKU)</div>
+        <div style={{fontSize:11,color:'#5C6A62',fontWeight:600}}>{t('EXPIRING (5 SIKU)')}</div>
         <div style={{fontSize:22,fontWeight:900,color:'#3B82F6'}}>{expiringBiz.length}</div>
       </div>
       <div className="card" style={{padding:14,borderLeft:'4px solid #EC4899'}}>
@@ -189,7 +191,7 @@ export function AdminDashboard({onNav}){
         </h3>
         {(paymentRequests||[]).filter(p=>p.status==='pending').slice(0,5).map(p=><div key={p.id} style={{padding:'10px 0',borderBottom:'1px solid #F2D98B',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
           <div>
-            <div style={{fontWeight:700,fontSize:13}}>{p.business_name||'Mteja'}</div>
+            <div style={{fontWeight:700,fontSize:13}}>{p.business_name||t('Mteja')}</div>
             <div style={{fontSize:11,color:'#92400E'}}>{fmtDate(p.created_at)}</div>
           </div>
           <div style={{textAlign:'right'}}>
@@ -197,7 +199,7 @@ export function AdminDashboard({onNav}){
             <div style={{fontSize:10,color:'#92400E'}}>{p.payment_method||'HALOPESA'}</div>
           </div>
         </div>)}
-        <div style={{marginTop:10,fontSize:11,color:'#92400E',fontStyle:'italic'}}>👈 Nenda kwenye "Malipo" kuthibitisha</div>
+        <div style={{marginTop:10,fontSize:11,color:'#92400E',fontStyle:'italic'}}>👈 Nenda kwenye t('Malipo') kuthibitisha</div>
       </div>}
 
       {/* Churn Risk */}
@@ -240,7 +242,7 @@ export function AdminDashboard({onNav}){
             <div style={{fontSize:10,color:'#5C6A62',marginTop:2}}>{fmtMoney(a.tier?.bonus||0)}</div>
           </div>
         </div>)}
-        {!agentLeaderboard.length&&<Empty icon="👥" text="Hakuna masupervaiza"/>}
+        {!agentLeaderboard.length&&<Empty icon="👥" text={t('Hakuna masupervaiza')}/>}
       </div>
 
       {/* Recent Activity */}
@@ -268,7 +270,7 @@ export function AdminDashboard({onNav}){
             <div style={{fontSize:11,color:'#9AA5A0'}}>{fmtDate(n.created_at)}</div>
           </div>
         </div>)}
-        {!notifications.length&&<Empty icon="📢" text="Hakuna arifa"/>}
+        {!notifications.length&&<Empty icon="📢" text={t('Hakuna arifa')}/>}
       </div>
     </div>
   </div>;
@@ -276,6 +278,7 @@ export function AdminDashboard({onNav}){
 
 // ===== STORES (with Customer Detail Card) =====
 export function StoresPage(){
+  const{t}=useLugha();
   const{businesses,suspendBiz,deleteBiz,updateBiz,updateSetting,settings,quickExtend,quickUpgrade,quickTransfer,deleteAllCustomerData,promoCodes,loginLogs,sales,products,employees,branches,supabase}=useApp();
   const[search,setSearch]=useState('');const[filter,setFilter]=useState('all');const[sortBy,setSortBy]=useState('recent');
   const[detail,setDetail]=useState(null);
@@ -375,7 +378,7 @@ export function StoresPage(){
       ?new Date(o.wakala_paid_until):new Date();
     base.setDate(base.getDate()+days);
     const r=await updateBiz(bid,{wakala_enabled:true,wakala_paid_until:base.toISOString()});
-    if(r&&r.success===false)alert('⚠️ '+(r.error||'Imeshindwa kuongeza siku'));
+    if(r&&r.success===false)alert('⚠️ '+(r.error||t('Imeshindwa kuongeza siku')));
     else alert(`✅ Uwakala umeongezewa siku ${days}.`);
   };
 
@@ -423,7 +426,7 @@ export function StoresPage(){
         <h3 style={{fontSize:15,fontWeight:700,margin:0}}>Orodha ({filtered.length})</h3>
         <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
           <div style={{position:'relative'}}><span style={{position:'absolute',left:10,top:'50%',transform:'translateY(-50%)',color:'#9AA5A0'}}>{IC.find}</span>
-            <input placeholder="Tafuta jina, email, simu..." value={search} onChange={e=>setSearch(e.target.value)} style={{padding:'8px 8px 8px 34px',borderRadius:8,border:'1px solid #D6E2DB',fontSize:13,outline:'none',width:200}}/></div>
+            <input placeholder={t('Tafuta jina, email, simu...')} value={search} onChange={e=>setSearch(e.target.value)} style={{padding:'8px 8px 8px 34px',borderRadius:8,border:'1px solid #D6E2DB',fontSize:13,outline:'none',width:200}}/></div>
           <Sel options={[{value:'all',label:'Zote'},{value:'active',label:'Active'},{value:'trial',label:'Trial'},{value:'suspended',label:'Suspended'},{value:'expiring',label:'Zinaisha'}]} value={filter} onChange={e=>setFilter(e.target.value)}/>
           <Sel options={[{value:'recent',label:'📅 Mpya'},{value:'expiring',label:'⏳ Zinaisha'},{value:'revenue',label:'💰 Mapato'},{value:'name',label:'🔤 Jina'}]} value={sortBy} onChange={e=>setSortBy(e.target.value)}/>
         </div>
@@ -454,11 +457,11 @@ export function StoresPage(){
               <div style={{fontWeight:700,fontSize:13,color:'#8B5CF6'}}>{(b.plan||'trial').toUpperCase()}</div>
             </div>
             <div style={{background:'#F6F8F7',borderRadius:8,padding:'6px 8px',textAlign:'center'}}>
-              <div style={{fontSize:9,color:'#9AA5A0'}}>Siku</div>
+              <div style={{fontSize:9,color:'#9AA5A0'}}>{t('Siku')}</div>
               <div style={{fontWeight:700,fontSize:13,color:dl<=3?'#C2412D':dl<=7?'#F2B705':'#0A6E47'}}>{dl}</div>
             </div>
             <div style={{background:'#F6F8F7',borderRadius:8,padding:'6px 8px',textAlign:'center'}}>
-              <div style={{fontSize:9,color:'#9AA5A0'}}>Mauzo</div>
+              <div style={{fontSize:9,color:'#9AA5A0'}}>{t('Mauzo')}</div>
               <div style={{fontWeight:700,fontSize:13}}>{st.sales}</div>
             </div>
           </div>
@@ -492,7 +495,7 @@ export function StoresPage(){
         </div>;
       })}
     </div>
-    {!filtered.length&&<Empty icon="🏪" text="Hakuna"/>}
+    {!filtered.length&&<Empty icon="🏪" text={t('Hakuna')}/>}
 
     {/* ===== CUSTOMER DETAIL MODAL ===== */}
     <Modal open={!!detail} onClose={()=>setDetail(null)} title={`📋 ${detail?.name||''}`} wide>
@@ -510,7 +513,7 @@ export function StoresPage(){
           {/* Contact Info */}
           <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,marginBottom:16}}>
             <div style={{background:'#F6F8F7',borderRadius:10,padding:12}}>
-              <div style={{fontSize:11,color:'#9AA5A0',fontWeight:600,marginBottom:6}}>TAARIFA</div>
+              <div style={{fontSize:11,color:'#9AA5A0',fontWeight:600,marginBottom:6}}>{t('TAARIFA')}</div>
               <div style={{fontSize:13,marginBottom:4}}>📧 {detail.email}</div>
               {detail.phone&&<div style={{fontSize:13,marginBottom:4}}>📱 {detail.phone}</div>}
               <div style={{fontSize:13,marginBottom:4}}>📅 Alisajili: {fmtDate(detail.created_at)}</div>
@@ -541,8 +544,7 @@ export function StoresPage(){
               {/* Uwakala Toggle — usajili wake ni tofauti na wa duka */}
               <div style={{background:isWakalaOn(detail.id)?'#E6F2EC':'#F6F8F7',border:isWakalaOn(detail.id)?'1.5px solid #0A6E47':'1.5px solid #D6E2DB',borderRadius:12,padding:'12px 16px',flex:1,minWidth:200}}>
                 <div style={{fontSize:11,fontWeight:700,color:'#5C6A62',marginBottom:4}}>📲 HUDUMA YA UWAKALA</div>
-                <div style={{fontSize:12,color:'#5C6A62',marginBottom:8}}>
-                  Kutuma na kutoa pesa. <b>{detail.akaunti_aina==='uwakala'?'TZS 18,300':'TZS 13,000'}/mwezi</b> — hauhusiani na malipo ya duka.
+                <div style={{fontSize:12,color:'#5C6A62',marginBottom:8}}>{t('Kutuma na kutoa pesa.')}<b>{detail.akaunti_aina==='uwakala'?'TZS 18,300':'TZS 13,000'}/mwezi</b> — hauhusiani na malipo ya duka.
                 </div>
                 {isWakalaOn(detail.id)&&<div style={{fontSize:11.5,fontWeight:800,marginBottom:8,color:wakalaDays(detail.id)===null?'#C2412D':wakalaDays(detail.id)<=5?'#B45309':'#0A6E47'}}>
                   {wakalaDays(detail.id)===null?'⚠️ Hajalipa kabisa'
@@ -561,7 +563,7 @@ export function StoresPage(){
               {/* Branch Toggle */}
               <div style={{background:isBranchOn(detail.id)?'#E6F2EC':'#F6F8F7',border:isBranchOn(detail.id)?'1.5px solid #0A6E47':'1.5px solid #D6E2DB',borderRadius:12,padding:'12px 16px',flex:1,minWidth:160}}>
                 <div style={{fontSize:11,fontWeight:700,color:'#5C6A62',marginBottom:4}}>🏪 MATAWI</div>
-                <div style={{fontSize:12,color:'#5C6A62',marginBottom:10}}>Mteja aweze kusimamia matawi mengi</div>
+                <div style={{fontSize:12,color:'#5C6A62',marginBottom:10}}>{t('Mteja aweze kusimamia matawi mengi')}</div>
                 <button onClick={()=>toggleBranch(detail.id)} style={{width:'100%',padding:'8px 12px',borderRadius:8,border:'none',background:isBranchOn(detail.id)?'#0A6E47':'#5C6A62',color:'#fff',fontWeight:800,fontSize:12,cursor:'pointer'}}>
                   {isBranchOn(detail.id)?'✅ IMEWASHWA — Zima':'❌ IMEZIMWA — Washa'}
                 </button>
@@ -570,7 +572,7 @@ export function StoresPage(){
           </div>
 
           {/* Quick Actions */}
-          <div style={{fontSize:13,fontWeight:700,color:'#475569',marginBottom:8}}>Vitendo vya Haraka</div>
+          <div style={{fontSize:13,fontWeight:700,color:'#475569',marginBottom:8}}>{t('Vitendo vya Haraka')}</div>
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(140px,100%),1fr))',gap:8,marginBottom:16}}>
             <button onClick={()=>{setDetail(null);setActionModal({type:'extend',biz:detail})}} style={{padding:'12px',borderRadius:10,border:'1px solid #C2DED1',background:'#E6F2EC',color:'#15803D',fontWeight:700,fontSize:13,cursor:'pointer',textAlign:'center'}}>⏳ Ongeza Siku</button>
             <button onClick={()=>{setEditForm({name:detail.name||'',email:detail.email||'',phone:detail.phone||'',owner_name:detail.owner_name||''});setDetail(null);setActionModal({type:'edit',biz:detail})}} style={{padding:'12px',borderRadius:10,border:'1px solid #F2D98B',background:'#FFF8E6',color:'#B45309',fontWeight:700,fontSize:13,cursor:'pointer',textAlign:'center'}}>✏️ Hariri Taarifa</button>
@@ -588,43 +590,43 @@ export function StoresPage(){
     {/* ===== EXTEND MODAL ===== */}
     <Modal open={actionModal.type==='extend'} onClose={()=>setActionModal({type:null,biz:null})} title={`⏳ Ongeza Siku — ${actionModal.biz?.name||''}`}>
       <div style={{background:'#E6F2EC',borderRadius:10,padding:12,marginBottom:14,textAlign:'center'}}>
-        <div style={{fontSize:12,color:'#15803D'}}>Siku zilizobaki sasa</div>
+        <div style={{fontSize:12,color:'#15803D'}}>{t('Siku zilizobaki sasa')}</div>
         <div style={{fontSize:28,fontWeight:900,color:'#0A6E47'}}>{actionModal.biz?getDaysLeft(actionModal.biz):0}</div>
-        <div style={{fontSize:11,color:'#5C6A62',marginTop:2}}>Baada ya kuongeza: <b style={{color:'#0A6E47'}}>{(actionModal.biz?getDaysLeft(actionModal.biz):0)+(+extendDays||0)} siku</b></div>
+        <div style={{fontSize:11,color:'#5C6A62',marginTop:2}}>{t('Baada ya kuongeza:')}<b style={{color:'#0A6E47'}}>{(actionModal.biz?getDaysLeft(actionModal.biz):0)+(+extendDays||0)} siku</b></div>
       </div>
 
-      <Input label="Ongeza siku ngapi?" type="number" value={extendDays} onChange={e=>setExtendDays(e.target.value)}/>
+      <Input label={t('Ongeza siku ngapi?')} type="number" value={extendDays} onChange={e=>setExtendDays(e.target.value)}/>
       <div style={{display:'flex',gap:6,marginBottom:14,flexWrap:'wrap'}}>
         {[7,14,30,60,90,365].map(d=><button key={d} onClick={()=>setExtendDays(String(d))} style={{padding:'6px 14px',borderRadius:8,border:extendDays===String(d)?'2px solid #0A6E47':'1px solid #D6E2DB',background:extendDays===String(d)?'#E6F2EC':'#fff',fontWeight:600,fontSize:12,cursor:'pointer',color:extendDays===String(d)?'#0A6E47':'#5C6A62'}}>{d}</button>)}
       </div>
 
       {/* AINA YA MUAMALA */}
-      <label style={{fontSize:12,fontWeight:600,color:'#475569',display:'block',marginBottom:6}}>Aina ya Muamala</label>
+      <label style={{fontSize:12,fontWeight:600,color:'#475569',display:'block',marginBottom:6}}>{t('Aina ya Muamala')}</label>
       <div style={{display:'flex',gap:6,marginBottom:14,flexWrap:'wrap'}}>
         {[
-          {v:'sale',l:'💰 Mauzo',c:'#0A6E47',d:'Mteja amelipa'},
-          {v:'gift',l:'🎁 Zawadi',c:'#8B5CF6',d:'Bure'},
-          {v:'compensation',l:'🔧 Fidia',c:'#EA580C',d:'Tatizo la mfumo'},
-        ].map(t=>(
-          <button key={t.v} onClick={()=>{setExtendType(t.v);if(t.v!=='sale')setExtendAmount('0');else setExtendAmount('15000')}} style={{
+          {v:'sale',l:'💰 Mauzo',c:'#0A6E47',d:t('Mteja amelipa')},
+          {v:'gift',l:'🎁 Zawadi',c:'#8B5CF6',d:t('Bure')},
+          {v:'compensation',l:'🔧 Fidia',c:'#EA580C',d:t('Tatizo la mfumo')},
+        ].map(kpz=>(
+          <button key={kpz.v} onClick={()=>{setExtendType(kpz.v);if(kpz.v!=='sale')setExtendAmount('0');else setExtendAmount('15000')}} style={{
             flex:1,minWidth:95,padding:'9px 8px',borderRadius:9,cursor:'pointer',
-            border:extendType===t.v?`2px solid ${t.c}`:'1.5px solid #D6E2DB',
-            background:extendType===t.v?`${t.c}0A`:'#fff',
+            border:extendType===kpz.v?`2px solid ${kpz.c}`:'1.5px solid #D6E2DB',
+            background:extendType===kpz.v?`${kpz.c}0A`:'#fff',
           }}>
-            <div style={{fontSize:12,fontWeight:700,color:extendType===t.v?t.c:'#5C6A62'}}>{t.l}</div>
-            <div style={{fontSize:9.5,color:'#9AA5A0',marginTop:1}}>{t.d}</div>
+            <div style={{fontSize:12,fontWeight:700,color:extendType===kpz.v?kpz.c:'#5C6A62'}}>{kpz.l}</div>
+            <div style={{fontSize:9.5,color:'#9AA5A0',marginTop:1}}>{kpz.d}</div>
           </button>
         ))}
       </div>
 
       {/* KIASI (kwa mauzo pekee) */}
       {extendType==='sale'&&<>
-        <Input label="Kiasi alicholipa (TZS)" type="number" value={extendAmount} onChange={e=>setExtendAmount(e.target.value)}/>
+        <Input label={t('Kiasi alicholipa (TZS)')} type="number" value={extendAmount} onChange={e=>setExtendAmount(e.target.value)}/>
         <div style={{display:'flex',gap:6,marginBottom:14,flexWrap:'wrap'}}>
           {[15000,25000,30000,50000,75000].map(a=><button key={a} onClick={()=>setExtendAmount(String(a))} style={{padding:'6px 12px',borderRadius:8,border:extendAmount===String(a)?'2px solid #0A6E47':'1px solid #D6E2DB',background:extendAmount===String(a)?'#E6F2EC':'#fff',fontWeight:600,fontSize:11.5,cursor:'pointer',color:extendAmount===String(a)?'#0A6E47':'#5C6A62'}}>{a.toLocaleString()}</button>)}
         </div>
 
-        <Sel label="Njia ya Malipo" value={extendMethod} onChange={e=>setExtendMethod(e.target.value)} options={[
+        <Sel label={t('Njia ya Malipo')} value={extendMethod} onChange={e=>setExtendMethod(e.target.value)} options={[
           {value:'HALOPESA',label:'HALOPESA'},
           {value:'M-PESA',label:'M-Pesa'},
           {value:'TIGO PESA',label:'Tigo Pesa'},
@@ -634,7 +636,7 @@ export function StoresPage(){
         ]}/>
       </>}
 
-      <Input label="Maelezo (si lazima)" value={extendNote} onChange={e=>setExtendNote(e.target.value)} placeholder="Mfano: Namba ya risiti..."/>
+      <Input label={t('Maelezo (si lazima)')} value={extendNote} onChange={e=>setExtendNote(e.target.value)} placeholder={t('Mfano: Namba ya risiti...')}/>
 
       {/* Muhtasari */}
       <div style={{padding:'11px 13px',background:extendType==='sale'?'#E6F2EC':'#F6F8F7',border:`1px solid ${extendType==='sale'?'#C2DED1':'#D6E2DB'}`,borderRadius:10,marginBottom:12,fontSize:12.5}}>
@@ -646,7 +648,7 @@ export function StoresPage(){
       </div>
 
       <Btn onClick={async()=>{
-        if(extendType==='sale'&&(!extendAmount||+extendAmount<=0))return alert('Weka kiasi alicholipa!');
+        if(extendType==='sale'&&(!extendAmount||+extendAmount<=0))return alert(t('Weka kiasi alicholipa!'));
         setExtending(true);
         await quickExtend(actionModal.biz.id,+extendDays,{
           amount:extendType==='sale'?+extendAmount:0,
@@ -665,17 +667,17 @@ export function StoresPage(){
     {/* ===== UPGRADE MODAL ===== */}
     <Modal open={actionModal.type==='upgrade'} onClose={()=>setActionModal({type:null,biz:null})} title={`⬆️ Upgrade — ${actionModal.biz?.name||''}`}>
       <div style={{background:'#F5F3FF',borderRadius:10,padding:12,marginBottom:14,textAlign:'center'}}>
-        <div style={{fontSize:12,color:'#7C3AED'}}>Plan ya sasa</div>
+        <div style={{fontSize:12,color:'#7C3AED'}}>{t('Plan ya sasa')}</div>
         <div style={{fontSize:22,fontWeight:900,color:'#8B5CF6'}}>{(actionModal.biz?.plan||'trial').toUpperCase()}</div>
       </div>
-      <Sel label="Plan Mpya" value={upgradePlan} onChange={e=>setUpgradePlan(e.target.value)} options={[{value:'trial',label:'Trial'},...PLAN_LIST.map(p=>({value:p.id,label:`${p.icon} ${p.name}`}))]}/>
+      <Sel label={t('Plan Mpya')} value={upgradePlan} onChange={e=>setUpgradePlan(e.target.value)} options={[{value:'trial',label:'Trial'},...PLAN_LIST.map(p=>({value:p.id,label:`${p.icon} ${p.name}`}))]}/>
       <Btn onClick={async()=>{await quickUpgrade(actionModal.biz.id,upgradePlan);alert(`${actionModal.biz.name} → ${upgradePlan.toUpperCase()}!`);setActionModal({type:null,biz:null})}} style={{width:'100%',justifyContent:'center',marginTop:8}}>⬆️ Badilisha Plan</Btn>
     </Modal>
 
     {/* ===== TRANSFER MODAL ===== */}
     <Modal open={actionModal.type==='transfer'} onClose={()=>setActionModal({type:null,biz:null})} title={`🔄 Hamisha — ${actionModal.biz?.name||''}`}>
-      <div style={{fontSize:13,color:'#5C6A62',marginBottom:12}}>Supervisor wa sasa: <b>{actionModal.biz?.promo_code||'Hakuna'}</b></div>
-      <Sel label="Supervisor Mpya" value={transferCode} onChange={e=>setTransferCode(e.target.value)} options={[{value:'',label:'— Ondoa Supervisor —'},...promoCodes.map(p=>({value:p.code,label:`${p.agent_name} (${p.code})`}))]}/>
+      <div style={{fontSize:13,color:'#5C6A62',marginBottom:12}}>{t('Supervisor wa sasa:')}<b>{actionModal.biz?.promo_code||t('Hakuna')}</b></div>
+      <Sel label={t('Supervisor Mpya')} value={transferCode} onChange={e=>setTransferCode(e.target.value)} options={[{value:'',label:'— Ondoa Supervisor —'},...promoCodes.map(p=>({value:p.code,label:`${p.agent_name} (${p.code})`}))]}/>
       <Btn onClick={async()=>{await quickTransfer(actionModal.biz.id,transferCode);alert('Imehamishwa!');setActionModal({type:null,biz:null})}} style={{width:'100%',justifyContent:'center',marginTop:8}}>🔄 Hamisha</Btn>
     </Modal>
 
@@ -688,8 +690,8 @@ export function StoresPage(){
       {editMsg&&<div style={{background:editMsg.ok?'#E6F2EC':'#FBECE9',color:editMsg.ok?'#15803D':'#B91C1C',padding:'10px 14px',borderRadius:10,fontSize:13,marginBottom:12,borderLeft:`4px solid ${editMsg.ok?'#0A6E47':'#C2412D'}`}}>{editMsg.msg}</div>}
       
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
-        <Input label="Jina la Biashara" placeholder="Mf: Duka la Rehema" value={editForm.name} onChange={e=>setEditForm(p=>({...p,name:e.target.value}))}/>
-        <Input label="Jina la Mmiliki" placeholder="Mf: Asha Hassan" value={editForm.owner_name} onChange={e=>setEditForm(p=>({...p,owner_name:e.target.value}))}/>
+        <Input label={t('Jina la Biashara')} placeholder={t('Mf: Duka la Rehema')} value={editForm.name} onChange={e=>setEditForm(p=>({...p,name:e.target.value}))}/>
+        <Input label={t('Jina la Mmiliki')} placeholder="Mf: Asha Hassan" value={editForm.owner_name} onChange={e=>setEditForm(p=>({...p,owner_name:e.target.value}))}/>
         <Input label="Email" type="email" placeholder="email@mfano.com" value={editForm.email} onChange={e=>setEditForm(p=>({...p,email:e.target.value}))}/>
         <Input label="📱 Namba ya Simu" placeholder="07XXXXXXXX" value={editForm.phone} onChange={e=>setEditForm(p=>({...p,phone:e.target.value}))}/>
       </div>
@@ -747,7 +749,7 @@ export function StoresPage(){
 
       {resetMsg&&<div style={{background:resetMsg.ok?'#E6F2EC':'#FBECE9',color:resetMsg.ok?'#15803D':'#B91C1C',padding:'10px 14px',borderRadius:10,fontSize:13,marginBottom:12,borderLeft:`4px solid ${resetMsg.ok?'#0A6E47':'#C2412D'}`}}>{resetMsg.msg}</div>}
 
-      <Input label="Password Mpya (herufi 6+)" value={resetPass} onChange={e=>setResetPass(e.target.value)} placeholder="Mf: Duka2026"/>
+      <Input label={t('Password Mpya (herufi 6+)')} value={resetPass} onChange={e=>setResetPass(e.target.value)} placeholder="Mf: Duka2026"/>
       <div style={{display:'flex',gap:6,marginBottom:14,flexWrap:'wrap'}}>
         {['Duka1234','Pesa2026','Mteja123'].map(p=><button key={p} onClick={()=>setResetPass(p)} style={{padding:'6px 12px',borderRadius:8,border:'1px solid #D6E2DB',background:'#fff',fontWeight:600,fontSize:12,cursor:'pointer',color:'#5C6A62'}}>{p}</button>)}
         <button onClick={()=>setResetPass('DL'+Math.random().toString(36).slice(2,8))} style={{padding:'6px 12px',borderRadius:8,border:'1px solid #C2DED1',background:'#E6F2EC',fontWeight:700,fontSize:12,cursor:'pointer',color:'#0A6E47'}}>🎲 Tengeneza</button>
@@ -762,6 +764,7 @@ export function StoresPage(){
 
 // ===== TOKENS =====
 export function TokensPage(){
+  const{t}=useLugha();
   const{tokens,genToken,partners,businesses,paymentRequests,user}=useApp();
   const[days,setDays]=useState('30');const[plan,setPlan]=useState('basic');
   const[assignTo,setAssignTo]=useState('');const[assignName,setAssignName]=useState('');
@@ -773,9 +776,8 @@ export function TokensPage(){
   if(user?.role!=='accountant'){
     return <div style={{padding:40,textAlign:'center',background:'#FFF8E6',borderRadius:16,border:'2px solid #F2B705'}}>
       <div style={{fontSize:60,marginBottom:14}}>🔒</div>
-      <h2 style={{fontSize:22,fontWeight:900,color:'#92400E',margin:'0 0 10px'}}>UKURASA WA MUHASIBU TU</h2>
-      <p style={{fontSize:14,color:'#78350F',lineHeight:1.6,maxWidth:500,margin:'0 auto'}}>
-        Ukurasa huu wa Tokens unasimamiwa na <b>Muhasibu pekee</b> kwa udhibiti wa fedha za biashara.
+      <h2 style={{fontSize:22,fontWeight:900,color:'#92400E',margin:'0 0 10px'}}>{t('UKURASA WA MUHASIBU TU')}</h2>
+      <p style={{fontSize:14,color:'#78350F',lineHeight:1.6,maxWidth:500,margin:'0 auto'}}>{t('Ukurasa huu wa Tokens unasimamiwa na')}<b>Muhasibu pekee</b> kwa udhibiti wa fedha za biashara.
         <br/><br/>
         Kama unahitaji kutoa token kwa mteja, wasiliana na Muhasibu.
       </p>
@@ -832,7 +834,7 @@ export function TokensPage(){
   const filtered=(tab==='used'?usedTokens:tab==='free'?freeTokens:periodTokens).filter(matchesSearch);
 
   const handleGenerate=async()=>{
-    if(!days||days<1)return alert('Weka siku!');
+    if(!days||days<1)return alert(t('Weka siku!'));
     setGenerating(true);
     const count=Math.min(parseInt(qty)||1,50);
     const codes=[];
@@ -889,11 +891,11 @@ export function TokensPage(){
       gap:20,
     }}>
       <div>
-        <div style={{fontSize:12,opacity:0.85,fontWeight:600,letterSpacing:1,textTransform:'uppercase',marginBottom:6}}>JUMLA YA MAPATO</div>
+        <div style={{fontSize:12,opacity:0.85,fontWeight:600,letterSpacing:1,textTransform:'uppercase',marginBottom:6}}>{t('JUMLA YA MAPATO')}</div>
         <div style={{fontSize:36,fontWeight:900,marginBottom:6,letterSpacing:-1}}>TZS {totalRevenue.toLocaleString()}</div>
         <div style={{fontSize:12,opacity:0.85}}>
           Malipo {approvedPay.length} yaliyothibitishwa
-          {period!=='all'&&` • ${period==='today'?'Leo':period==='week'?'Wiki Hii':period==='month'?'Mwezi Huu':'Mwaka Huu'}`}
+          {period!=='all'&&` • ${period==='today'?'Leo':period==='week'?'Wiki Hii':period==='month'?'Mwezi Huu':t('Mwaka Huu')}`}
         </div>
       </div>
       <div style={{textAlign:'right'}}>
@@ -916,12 +918,12 @@ export function TokensPage(){
         <div style={{fontSize:10,color:'#9AA5A0'}}>na wateja</div>
       </div>
       <div style={{background:'#fff',borderRadius:12,padding:16,borderLeft:'4px solid #3B82F6',boxShadow:'0 2px 8px rgba(0,0,0,0.04)'}}>
-        <div style={{fontSize:11,color:'#1D4ED8',fontWeight:700,letterSpacing:0.5}}>MAPATO YA TOKENS</div>
+        <div style={{fontSize:11,color:'#1D4ED8',fontWeight:700,letterSpacing:0.5}}>{t('MAPATO YA TOKENS')}</div>
         <div style={{fontSize:20,fontWeight:900,color:'#3B82F6',marginTop:4}}>TZS {estimatedRevenue.toLocaleString()}</div>
         <div style={{fontSize:10,color:'#9AA5A0'}}>kulingana na plans</div>
       </div>
       <div style={{background:'#fff',borderRadius:12,padding:16,borderLeft:'4px solid #8B5CF6',boxShadow:'0 2px 8px rgba(0,0,0,0.04)'}}>
-        <div style={{fontSize:11,color:'#6D28D9',fontWeight:700,letterSpacing:0.5}}>WATEJA WAPYA</div>
+        <div style={{fontSize:11,color:'#6D28D9',fontWeight:700,letterSpacing:0.5}}>{t('WATEJA WAPYA')}</div>
         <div style={{fontSize:28,fontWeight:900,color:'#8B5CF6',marginTop:4}}>{new Set(usedTokens.map(t=>t.used_by)).size}</div>
         <div style={{fontSize:10,color:'#9AA5A0'}}>biashara zilizofunguliwa</div>
       </div>
@@ -966,13 +968,13 @@ export function TokensPage(){
       <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:14}}>
         <div style={{width:42,height:42,borderRadius:10,background:'#0A6E47',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontSize:22}}>🔑</div>
         <div>
-          <h3 style={{fontSize:16,fontWeight:800,margin:0,color:'#0A6E47'}}>Tengeneza Token Mpya</h3>
-          <div style={{fontSize:11,color:'#5C6A62'}}>Token itamruhusu mteja kufungua mfumo</div>
+          <h3 style={{fontSize:16,fontWeight:800,margin:0,color:'#0A6E47'}}>{t('Tengeneza Token Mpya')}</h3>
+          <div style={{fontSize:11,color:'#5C6A62'}}>{t('Token itamruhusu mteja kufungua mfumo')}</div>
         </div>
       </div>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(160px,100%),1fr))',gap:10,marginBottom:14}}>
         <div>
-          <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>Muda (Siku)</label>
+          <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>{t('Muda (Siku)')}</label>
           <div style={{display:'flex',gap:4,flexWrap:'wrap'}}>
             {[7,14,30,60,90].map(d=><button key={d} onClick={()=>setDays(String(d))} style={{padding:'7px 12px',borderRadius:8,border:days===String(d)?'2px solid #0A6E47':'1px solid #D6E2DB',background:days===String(d)?'#0A6E47':'#fff',fontWeight:700,fontSize:12,cursor:'pointer',color:days===String(d)?'#fff':'#5C6A62'}}>{d}</button>)}
           </div>
@@ -980,8 +982,8 @@ export function TokensPage(){
         <div><Sel label="Plan" value={plan} onChange={e=>setPlan(e.target.value)} options={
           PLAN_LIST.map(p=>({value:p.id,label:`${p.icon} ${p.name} — TZS ${p.price.toLocaleString()}`}))
         }/></div>
-        <div><Input label="Idadi" type="number" value={qty} onChange={e=>setQty(e.target.value)}/></div>
-        <div><Sel label="Weka kwa Mshirika (Optional)" value={assignTo} onChange={e=>{setAssignTo(e.target.value);const p=partners.find(x=>x.id===e.target.value);if(p)setAssignName(p.name)}} options={[{value:'',label:'— Muhasibu (Mimi) —'},...partners.map(p=>({value:p.id,label:p.name||p.email}))]}/></div>
+        <div><Input label={t('Idadi')} type="number" value={qty} onChange={e=>setQty(e.target.value)}/></div>
+        <div><Sel label={t('Weka kwa Mshirika (Optional)')} value={assignTo} onChange={e=>{setAssignTo(e.target.value);const p=partners.find(x=>x.id===e.target.value);if(p)setAssignName(p.name)}} options={[{value:'',label:'— Muhasibu (Mimi) —'},...partners.map(p=>({value:p.id,label:p.name||p.email}))]}/></div>
       </div>
       <button onClick={handleGenerate} disabled={generating} style={{width:'100%',padding:14,background:generating?'#86EFAC':'linear-gradient(140deg,#06502F,#0A6E47)',color:'#fff',border:'none',borderRadius:12,fontWeight:800,fontSize:15,cursor:generating?'wait':'pointer',boxShadow:'0 4px 15px rgba(11,122,59,0.3)'}}>
         {generating?'⏳ Inatengeneza...':`🔑 Tengeneza Token ${qty>1?qty+' ':''}— Siku ${days} (${plan})`}
@@ -1020,13 +1022,13 @@ export function TokensPage(){
       <h3 style={{fontSize:14,fontWeight:800,margin:'0 0 12px',color:'#0A6E47'}}>📋 Orodha ya Tokens ({filtered.length})</h3>
       
       {filtered.length>0?<div style={{display:'flex',flexDirection:'column',gap:8}}>
-        {filtered.map(t=>{
-          const biz=getBizInfo(t);
-          return <div key={t.id} style={{
+        {filtered.map(kpz=>{
+          const biz=getBizInfo(kpz);
+          return <div key={kpz.id} style={{
             padding:'14px 16px',
-            background:t.used?'#FFFBEB':'#E6F2EC',
+            background:kpz.used?'#FFFBEB':'#E6F2EC',
             borderRadius:12,
-            border:`1px solid ${t.used?'#FDF0CC':'#C2DED1'}`,
+            border:`1px solid ${kpz.used?'#FDF0CC':'#C2DED1'}`,
             display:'grid',
             gridTemplateColumns:'auto 1fr auto',
             gap:14,
@@ -1036,42 +1038,42 @@ export function TokensPage(){
               width:46,
               height:46,
               borderRadius:12,
-              background:t.used?'#F2B705':'#0A6E47',
+              background:kpz.used?'#F2B705':'#0A6E47',
               display:'flex',
               alignItems:'center',
               justifyContent:'center',
               color:'#fff',
               fontSize:22,
               fontWeight:900,
-              boxShadow:`0 4px 12px ${t.used?'#F2B705':'#0A6E47'}40`,
-            }}>{t.used?'✓':'🔑'}</div>
+              boxShadow:`0 4px 12px ${kpz.used?'#F2B705':'#0A6E47'}40`,
+            }}>{kpz.used?'✓':'🔑'}</div>
             
             <div style={{minWidth:0}}>
               <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',marginBottom:4}}>
-                <span style={{fontFamily:'monospace',fontWeight:900,fontSize:15,background:'#fff',padding:'4px 10px',borderRadius:6,color:t.used?'#92400E':'#0A6E47',border:`1px solid ${t.used?'#FCD34D':'#86EFAC'}`}}>{t.code}</span>
-                <span style={{padding:'2px 10px',borderRadius:6,background:PLAN_COLORS[t.plan||'basic'],color:'#fff',fontWeight:700,fontSize:10,textTransform:'uppercase',letterSpacing:0.5}}>{PLAN_ICONS[t.plan||'basic']} {t.plan||'basic'}</span>
-                <span style={{padding:'2px 10px',borderRadius:6,background:'#fff',color:'#5C6A62',fontWeight:700,fontSize:10,border:'1px solid #D6E2DB'}}>📅 Siku {t.days}</span>
-                <span style={{padding:'2px 10px',borderRadius:6,background:'#fff',color:'#0A6E47',fontWeight:800,fontSize:10,border:'1px solid #C2DED1'}}>💰 TZS {(PLAN_PRICES[t.plan]||PLAN_PRICES.basic).toLocaleString()}</span>
+                <span style={{fontFamily:'monospace',fontWeight:900,fontSize:15,background:'#fff',padding:'4px 10px',borderRadius:6,color:kpz.used?'#92400E':'#0A6E47',border:`1px solid ${kpz.used?'#FCD34D':'#86EFAC'}`}}>{kpz.code}</span>
+                <span style={{padding:'2px 10px',borderRadius:6,background:PLAN_COLORS[kpz.plan||'basic'],color:'#fff',fontWeight:700,fontSize:10,textTransform:'uppercase',letterSpacing:0.5}}>{PLAN_ICONS[kpz.plan||'basic']} {kpz.plan||'basic'}</span>
+                <span style={{padding:'2px 10px',borderRadius:6,background:'#fff',color:'#5C6A62',fontWeight:700,fontSize:10,border:'1px solid #D6E2DB'}}>📅 Siku {kpz.days}</span>
+                <span style={{padding:'2px 10px',borderRadius:6,background:'#fff',color:'#0A6E47',fontWeight:800,fontSize:10,border:'1px solid #C2DED1'}}>💰 TZS {(PLAN_PRICES[kpz.plan]||PLAN_PRICES.basic).toLocaleString()}</span>
               </div>
               <div style={{fontSize:11,color:'#5C6A62',display:'flex',gap:8,flexWrap:'wrap'}}>
-                <span>🕒 Imetolewa: {fmtTime(t.created_at)}</span>
-                {t.assigned_name&&<span style={{color:'#8B5CF6',fontWeight:600}}>• 👤 Mshirika: {t.assigned_name}</span>}
+                <span>🕒 Imetolewa: {fmtTime(kpz.created_at)}</span>
+                {kpz.assigned_name&&<span style={{color:'#8B5CF6',fontWeight:600}}>• 👤 Mshirika: {kpz.assigned_name}</span>}
               </div>
-              {t.used&&biz&&<div style={{marginTop:8,padding:'8px 12px',background:'#fff',borderRadius:8,border:'1px solid #FDF0CC'}}>
+              {kpz.used&&biz&&<div style={{marginTop:8,padding:'8px 12px',background:'#fff',borderRadius:8,border:'1px solid #FDF0CC'}}>
                 <div style={{fontSize:11,color:'#92400E',fontWeight:700,marginBottom:2}}>🏪 ALIYETUMIA TOKEN HII:</div>
                 <div style={{fontWeight:700,fontSize:13,color:'#17231D'}}>{biz.name}</div>
                 <div style={{fontSize:11,color:'#5C6A62'}}>📞 {biz.phone} • 📧 {biz.email}</div>
-                {t.used_at&&<div style={{fontSize:10,color:'#9AA5A0',marginTop:2}}>Alitumia: {fmtTime(t.used_at)}</div>}
+                {kpz.used_at&&<div style={{fontSize:10,color:'#9AA5A0',marginTop:2}}>Alitumia: {fmtTime(kpz.used_at)}</div>}
               </div>}
             </div>
             
-            {!t.used&&<button onClick={()=>{navigator.clipboard.writeText(t.code);alert('Token imecopy:\n\n'+t.code)}} style={{padding:'8px 14px',borderRadius:8,border:'2px solid #0A6E47',background:'#fff',fontSize:11,fontWeight:700,cursor:'pointer',color:'#0A6E47'}}>📋 Copy</button>}
+            {!kpz.used&&<button onClick={()=>{navigator.clipboard.writeText(kpz.code);alert('Token imecopy:\n\n'+kpz.code)}} style={{padding:'8px 14px',borderRadius:8,border:'2px solid #0A6E47',background:'#fff',fontSize:11,fontWeight:700,cursor:'pointer',color:'#0A6E47'}}>📋 Copy</button>}
           </div>;
         })}
       </div>:<div style={{textAlign:'center',padding:40,color:'#9AA5A0'}}>
         <div style={{fontSize:50,marginBottom:10}}>🔑</div>
-        <div style={{fontWeight:700,color:'#5C6A62'}}>Hakuna tokens</div>
-        <div style={{fontSize:12,marginTop:4}}>Tengeneza token mpya juu</div>
+        <div style={{fontWeight:700,color:'#5C6A62'}}>{t('Hakuna tokens')}</div>
+        <div style={{fontSize:12,marginTop:4}}>{t('Tengeneza token mpya juu')}</div>
       </div>}
     </div>
 
@@ -1091,7 +1093,7 @@ export function TokensPage(){
         </div>)}
       </div>
       <div style={{background:'linear-gradient(140deg,#06502F,#0A6E47)',borderRadius:12,padding:'14px 18px',marginTop:12,display:'flex',justifyContent:'space-between',alignItems:'center',color:'#fff'}}>
-        <span style={{fontWeight:800,fontSize:14}}>JUMLA YA MAPATO HALISI</span>
+        <span style={{fontWeight:800,fontSize:14}}>{t('JUMLA YA MAPATO HALISI')}</span>
         <span style={{fontWeight:900,fontSize:24}}>TZS {totalRevenue.toLocaleString()}</span>
       </div>
     </div>}
@@ -1101,6 +1103,7 @@ export function TokensPage(){
 // ===== PROMO + LEADERBOARD =====
 // ===== MASUPERVAIZA (Admin View — Supevaiza anasajiliwa na Marketing Partner) =====
 export function PromoPage(){
+  const{t}=useLugha();
   const{promoCodes,deletePromo,agentLeaderboard,businesses,AGENT_TIERS}=useApp();
   const[detail,setDetail]=useState(null);
 
@@ -1152,7 +1155,7 @@ export function PromoPage(){
             <div style={{width:44,height:44,borderRadius:'50%',background:a.tier?.color+'20',display:'flex',alignItems:'center',justifyContent:'center',fontSize:18,fontWeight:800,color:a.tier?.color||'#5C6A62'}}>{a.agent_name?.[0]?.toUpperCase()}</div>
             <div style={{flex:1}}>
               <div style={{fontWeight:800,fontSize:16}}>{a.agent_name}</div>
-              <div style={{fontSize:12,color:'#5C6A62'}}>{a.agent_phone||'Hakuna simu'}</div>
+              <div style={{fontSize:12,color:'#5C6A62'}}>{a.agent_phone||t('Hakuna simu')}</div>
               <div style={{fontSize:11,fontFamily:'monospace',color:'#8B5CF6',background:'#F5F3FF',padding:'1px 8px',borderRadius:4,display:'inline-block',marginTop:2}}>{a.code}</div>
             </div>
           </div>
@@ -1160,7 +1163,7 @@ export function PromoPage(){
           {/* Stats */}
           <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:6,marginBottom:10}}>
             <div style={{background:'#F6F8F7',borderRadius:8,padding:'6px',textAlign:'center'}}>
-              <div style={{fontSize:9,color:'#9AA5A0'}}>Jumla</div>
+              <div style={{fontSize:9,color:'#9AA5A0'}}>{t('Jumla')}</div>
               <div style={{fontWeight:800,fontSize:16,color:'#17231D'}}>{a.clients}</div>
             </div>
             <div style={{background:'#E6F2EC',borderRadius:8,padding:'6px',textAlign:'center'}}>
@@ -1208,7 +1211,7 @@ export function PromoPage(){
         return <>
           <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:8,marginBottom:14}}>
             <div style={{background:'#E6F2EC',borderRadius:10,padding:'8px',textAlign:'center'}}>
-              <div style={{fontSize:10,color:'#9AA5A0'}}>Jumla</div>
+              <div style={{fontSize:10,color:'#9AA5A0'}}>{t('Jumla')}</div>
               <div style={{fontWeight:800,fontSize:20,color:'#0A6E47'}}>{agentBiz.length}</div>
             </div>
             <div style={{background:'#F5F3FF',borderRadius:10,padding:'8px',textAlign:'center'}}>
@@ -1243,6 +1246,7 @@ export function PromoPage(){
 // ===== SETTINGS (with branch toggle, announcement, white label) =====
 // ===== ACCOUNTANT MANAGEMENT =====
 function AccountantSection(){
+  const{t}=useLugha();
   const{supabase}=useApp();
   const[accName,setAccName]=useState('');const[accEmail,setAccEmail]=useState('');
   const[accPass,setAccPass]=useState('');const[accPhone,setAccPhone]=useState('');
@@ -1257,7 +1261,7 @@ function AccountantSection(){
   },[loaded]);
 
   const createAccountant=async()=>{
-    if(!accName||!accEmail||!accPass)return setResult({ok:false,msg:'Jaza taarifa zote!'});
+    if(!accName||!accEmail||!accPass)return setResult({ok:false,msg:t('Jaza taarifa zote!')});
     if(accPass.length<6)return setResult({ok:false,msg:'Password lazima herufi 6+'});
     setCreating(true);setResult(null);
     try{
@@ -1309,10 +1313,10 @@ function AccountantSection(){
     <div style={{fontSize:13,fontWeight:700,color:'#475569',marginBottom:8}}>+ Ongeza Muhasibu Mpya</div>
     {result&&<div style={{background:result.ok?'#E6F2EC':'#FBECE9',color:result.ok?'#15803D':'#B91C1C',padding:'10px 14px',borderRadius:10,fontSize:13,marginBottom:12,borderLeft:`4px solid ${result.ok?'#0A6E47':'#C2412D'}`}}>{result.msg}</div>}
     <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
-      <Input label="Jina" placeholder="Jina la Muhasibu" value={accName} onChange={e=>setAccName(e.target.value)}/>
+      <Input label={t('Jina')} placeholder={t('Jina la Muhasibu')} value={accName} onChange={e=>setAccName(e.target.value)}/>
       <Input label="Email" type="email" placeholder="muhasibu@email.com" value={accEmail} onChange={e=>setAccEmail(e.target.value)}/>
       <Input label="Password" type="password" placeholder="Password (6+)" value={accPass} onChange={e=>setAccPass(e.target.value)}/>
-      <Input label="Simu" placeholder="07XXXXXXXX" value={accPhone} onChange={e=>setAccPhone(e.target.value)}/>
+      <Input label={t('Simu')} placeholder="07XXXXXXXX" value={accPhone} onChange={e=>setAccPhone(e.target.value)}/>
     </div>
     <button onClick={createAccountant} disabled={creating} style={{width:'100%',marginTop:10,padding:14,background:creating?'#C4B5FD':'linear-gradient(135deg,#7C3AED,#6D28D9)',color:'#fff',border:'none',borderRadius:12,fontWeight:700,fontSize:14,cursor:'pointer'}}>
       {creating?'⏳ Inatengeneza...':'🧮 Tengeneza Akaunti ya Muhasibu'}
@@ -1322,6 +1326,7 @@ function AccountantSection(){
 
 // ===== DATA CLEANUP =====
 function DataCleanupSection(){
+  const{t}=useLugha();
   const{supabase}=useApp();
   const[deleting,setDeleting]=useState('');const[result,setResult]=useState(null);
 
@@ -1338,18 +1343,18 @@ function DataCleanupSection(){
   };
 
   const tables=[
-    {key:'payment_requests',label:'Malipo (Payment Requests)',icon:'💰',color:'#F2B705',desc:'Malipo yote — approved, pending, rejected'},
-    {key:'system_expenses',label:'Matumizi ya Mfumo',icon:'💸',color:'#C2412D',desc:'Matumizi yote yaliyorekodiwa na muhasibu'},
-    {key:'budgets',label:'Bajeti',icon:'📋',color:'#8B5CF6',desc:'Bajeti zote za kila mwezi'},
-    {key:'payroll',label:'Payroll / Mishahara',icon:'👥',color:'#3B82F6',desc:'Rekodi za mishahara zote'},
-    {key:'marketing_debts',label:'Madeni ya Marketing',icon:'💳',color:'#C2412D',desc:'Madeni yote ya washirika'},
-    {key:'debt_payments',label:'Malipo ya Madeni',icon:'💰',color:'#0A6E47',desc:'Rekodi za malipo ya madeni'},
-    {key:'audit_logs',label:'Audit Logs',icon:'📝',color:'#5C6A62',desc:'Historia ya shughuli za muhasibu'},
-    {key:'smart_alerts',label:'Smart Alerts',icon:'⚠️',color:'#F2B705',desc:'Arifa za mfumo'},
-    {key:'notifications',label:'Notifications',icon:'🔔',color:'#3B82F6',desc:'Arifa zote za mfumo'},
-    {key:'login_logs',label:'Login Logs',icon:'🔑',color:'#5C6A62',desc:'Historia ya kuingia mfumo'},
+    {key:'payment_requests',label:t('Malipo (Payment Requests)'),icon:'💰',color:'#F2B705',desc:'Malipo yote — approved, pending, rejected'},
+    {key:'system_expenses',label:t('Matumizi ya Mfumo'),icon:'💸',color:'#C2412D',desc:t('Matumizi yote yaliyorekodiwa na muhasibu')},
+    {key:'budgets',label:'Bajeti',icon:'📋',color:'#8B5CF6',desc:t('Bajeti zote za kila mwezi')},
+    {key:'payroll',label:'Payroll / Mishahara',icon:'👥',color:'#3B82F6',desc:t('Rekodi za mishahara zote')},
+    {key:'marketing_debts',label:t('Madeni ya Marketing'),icon:'💳',color:'#C2412D',desc:t('Madeni yote ya washirika')},
+    {key:'debt_payments',label:t('Malipo ya Madeni'),icon:'💰',color:'#0A6E47',desc:t('Rekodi za malipo ya madeni')},
+    {key:'audit_logs',label:'Audit Logs',icon:'📝',color:'#5C6A62',desc:t('Historia ya shughuli za muhasibu')},
+    {key:'smart_alerts',label:'Smart Alerts',icon:'⚠️',color:'#F2B705',desc:t('Arifa za mfumo')},
+    {key:'notifications',label:'Notifications',icon:'🔔',color:'#3B82F6',desc:t('Arifa zote za mfumo')},
+    {key:'login_logs',label:'Login Logs',icon:'🔑',color:'#5C6A62',desc:t('Historia ya kuingia mfumo')},
     {key:'otp_codes',label:'OTP Codes',icon:'🔐',color:'#5C6A62',desc:'OTP codes zilizomalizika'},
-    {key:'support_tickets',label:'Support Tickets',icon:'🎫',color:'#F2B705',desc:'Tickets za msaada'},
+    {key:'support_tickets',label:'Support Tickets',icon:'🎫',color:'#F2B705',desc:t('Tickets za msaada')},
   ];
 
   const cleanAll=async()=>{
@@ -1418,6 +1423,7 @@ function SystemStatusSection(){
 
 // ===== EMAIL TEST SECTION =====
 function EmailTestSection(){
+  const{t}=useLugha();
   const[testResult,setTestResult]=useState(null);
   const[testing,setTesting]=useState(false);
   const[testEmail,setTestEmail]=useState('pesafly1@gmail.com');
@@ -1435,8 +1441,8 @@ function EmailTestSection(){
   return <div className="card">
     <h3 style={{fontSize:15,fontWeight:700,margin:'0 0 12px'}}>📧 Email System</h3>
     <div style={{background:'#EFF6FF',borderRadius:10,padding:'10px 14px',marginBottom:14,fontSize:12,color:'#1E40AF',lineHeight:1.6}}>
-      <b>Hali ya Email:</b> Mfumo unatumia <b>Gmail SMTP</b> kutuma email kwa wateja WOTE moja kwa moja kutoka <b>pesafly1@gmail.com</b>.<br/><br/>
-      <b>Kama email haifanyi kazi:</b> Hakikisha <code>GMAIL_APP_PASSWORD</code> imewekwa kwenye Vercel Environment Variables. <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer" style={{color:'#0A6E47',fontWeight:700}}>Tengeneza App Password hapa</a>.
+      <b>{t('Hali ya Email:')}</b>{t('Mfumo unatumia')}<b>Gmail SMTP</b> kutuma email kwa wateja WOTE moja kwa moja kutoka <b>pesafly1@gmail.com</b>.<br/><br/>
+      <b>{t('Kama email haifanyi kazi:')}</b> Hakikisha <code>GMAIL_APP_PASSWORD</code> imewekwa kwenye Vercel Environment Variables. <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer" style={{color:'#0A6E47',fontWeight:700}}>Tengeneza App Password hapa</a>.
     </div>
     <div style={{display:'flex',gap:8,alignItems:'flex-end',marginBottom:12}}>
       <div style={{flex:1}}><Input label="Test Email" value={testEmail} onChange={e=>setTestEmail(e.target.value)}/></div>
@@ -1448,7 +1454,7 @@ function EmailTestSection(){
       {testResult.success?<>
         <div style={{color:'#15803D',fontWeight:700,fontSize:14,marginBottom:4}}>✅ Email Imetumwa!</div>
         <div style={{color:'#15803D'}}>ID: {testResult.id}</div>
-        <div style={{color:'#5C6A62',marginTop:4}}>Angalia inbox ya <b>{testEmail}</b> (na spam folder).</div>
+        <div style={{color:'#5C6A62',marginTop:4}}>{t('Angalia inbox ya')}<b>{testEmail}</b> (na spam folder).</div>
         {testResult.note&&<div style={{color:'#92400E',marginTop:6,background:'#FFF8E6',borderRadius:6,padding:8}}>{testResult.note}</div>}
       </>:<>
         <div style={{color:'#B91C1C',fontWeight:700,fontSize:14,marginBottom:4}}>❌ Imeshindwa!</div>
@@ -1474,6 +1480,7 @@ function EmailTestSection(){
 // Kitufe hiki kinauliza server yenyewe, badala ya kubahatisha.
 // ============================================================
 function AfyaYaServer(){
+  const{t}=useLugha();
   const[jibu,setJibu]=useState(null);
   const[busy,setBusy]=useState(false);
 
@@ -1511,15 +1518,15 @@ function AfyaYaServer(){
         :<>
           <div style={{background:sawa?'#E6F2EC':'#FBECE9',color:sawa?'#15803D':'#B91C1C',
             padding:'10px 13px',borderRadius:11,fontWeight:700,marginBottom:9}}>
-            {sawa?'Ufunguo uko sawa':'Ufunguo SI sahihi'} — cheo chake ni{' '}
+            {sawa?'Ufunguo uko sawa':t('Ufunguo SI sahihi')} — cheo chake ni{' '}
             <code style={{fontFamily:'ui-monospace,Menlo,monospace'}}>{jibu.cheo_cha_ufunguo}</code>
           </div>
           <Mstari lab="Umewekwa Vercel" v={jibu.ufunguo_umewekwa?'ndiyo':'HAPANA'}/>
           <Mstari lab="Server inakuona kama" v={jibu.unaonekana_kama}
             bad={!['admin','accountant'].includes(jibu.unaonekana_kama)}/>
-          <Mstari lab="Safu yako imesomeka" v={jibu.safu_yako_imesomeka?'ndiyo':'HAPANA'}
+          <Mstari lab={t('Safu yako imesomeka')} v={jibu.safu_yako_imesomeka?'ndiyo':'HAPANA'}
             bad={!jibu.safu_yako_imesomeka}/>
-          {jibu.kosa_la_safu_yako&&<Mstari lab="Kosa la kusoma users" v={jibu.kosa_la_safu_yako} bad/>}
+          {jibu.kosa_la_safu_yako&&<Mstari lab={t('Kosa la kusoma users')} v={jibu.kosa_la_safu_yako} bad/>}
           <Mstari lab="Kusoma staff_debts"
             v={jibu.staff_debts?.ok?`sawa (${jibu.staff_debts.idadi})`:`IMESHINDWA — ${jibu.staff_debts?.kosa||''}`}
             bad={!jibu.staff_debts?.ok}/>
@@ -1544,7 +1551,7 @@ const Mstari=({lab,v,bad})=>(
 // ============================================================
 // MAPAMBO YA SIKUKUU
 //
-// Chaguo tatu kwa makusudi. "Kwa tarehe" ndiyo ya kawaida —
+// Chaguo tatu kwa makusudi. t('Kwa tarehe') ndiyo ya kawaida —
 // mapambo yanajiwasha Desemba 1 na kujizima Januari 2 bila
 // mtu kukumbuka kuyazima.
 //
@@ -1552,6 +1559,7 @@ const Mstari=({lab,v,bad})=>(
 // sababu splash inaonekana kabla ya mtandao kujibu.
 // ============================================================
 function MapamboYaSikukuu({settings,updateSetting}){
+  const{t}=useLugha();
   const sasa=settings.sikukuu_mapambo||'auto';
   const eat=new Date(Date.now()+3*3600000);
   const niMsimu=eat.getUTCMonth()===11||(eat.getUTCMonth()===0&&eat.getUTCDate()<=2);
@@ -1566,8 +1574,8 @@ function MapamboYaSikukuu({settings,updateSetting}){
   };
 
   const CHAGUO=[
-    {v:'auto',l:'Kwa tarehe',m:'Desemba 1 – Januari 2'},
-    {v:'on',l:'Washa daima',m:'Hata nje ya msimu'},
+    {v:'auto',l:t('Kwa tarehe'),m:'Desemba 1 – Januari 2'},
+    {v:'on',l:'Washa daima',m:t('Hata nje ya msimu')},
     {v:'off',l:'Zima',m:'Hazitaonekana kabisa'},
   ];
 
@@ -1605,6 +1613,7 @@ function MapamboYaSikukuu({settings,updateSetting}){
 }
 
 export function SettingsPage(){
+  const{t}=useLugha();
   const{settings,updateSetting,broadcastUpdateEmail,businesses=[]}=useApp();
   const[updTitle,setUpdTitle]=React.useState('');
   const[updBody,setUpdBody]=React.useState('');
@@ -1612,7 +1621,7 @@ export function SettingsPage(){
   const[updResult,setUpdResult]=React.useState(null);
   const emailCount=React.useMemo(()=>{const s=new Set();(businesses||[]).forEach(b=>{const e=(b.email||'').trim().toLowerCase();if(e)s.add(e);});return s.size;},[businesses]);
   const sendUpdate=async()=>{
-    if(!updTitle.trim()||!updBody.trim())return alert('Weka kichwa na maelezo ya update.');
+    if(!updTitle.trim()||!updBody.trim())return alert(t('Weka kichwa na maelezo ya update.'));
     if(!window.confirm(`Tuma email hii kwa wateja ${emailCount}?`))return;
     setUpdSending(true);setUpdResult(null);
     const res=await broadcastUpdateEmail(updTitle.trim(),updBody.trim());
@@ -1623,11 +1632,11 @@ export function SettingsPage(){
   };
   return <div style={{maxWidth:700}}>
     <div className="card" style={{marginBottom:16}}>
-      <h3 style={{fontSize:15,fontWeight:700,margin:'0 0 16px'}}>Mipangilio ya Mfumo</h3>
-      <Input label="Bei ya Mfumo (TZS)" type="number" value={settings.system_price} onChange={e=>updateSetting('system_price',e.target.value)}/>
-      <Input label="Siku za Bure (Trial)" type="number" value={settings.trial_days} onChange={e=>updateSetting('trial_days',e.target.value)}/>
-      <Input label="Namba ya Malipo" value={settings.payment_number} onChange={e=>updateSetting('payment_number',e.target.value)}/>
-      <Input label="Jina la Malipo" value={settings.payment_name} onChange={e=>updateSetting('payment_name',e.target.value)}/>
+      <h3 style={{fontSize:15,fontWeight:700,margin:'0 0 16px'}}>{t('Mipangilio ya Mfumo')}</h3>
+      <Input label={t('Bei ya Mfumo (TZS)')} type="number" value={settings.system_price} onChange={e=>updateSetting('system_price',e.target.value)}/>
+      <Input label={t('Siku za Bure (Trial)')} type="number" value={settings.trial_days} onChange={e=>updateSetting('trial_days',e.target.value)}/>
+      <Input label={t('Namba ya Malipo')} value={settings.payment_number} onChange={e=>updateSetting('payment_number',e.target.value)}/>
+      <Input label={t('Jina la Malipo')} value={settings.payment_name} onChange={e=>updateSetting('payment_name',e.target.value)}/>
     </div>
 
     {/* MAPAMBO YA SIKUKUU */}
@@ -1648,8 +1657,8 @@ export function SettingsPage(){
     {/* ANNOUNCEMENT BANNER */}
     <div className="card" style={{marginBottom:16}}>
       <h3 style={{fontSize:15,fontWeight:700,margin:'0 0 12px'}}>📢 System Announcement</h3>
-      <Sel label="Aina" value={settings.announcement_type||'info'} onChange={e=>updateSetting('announcement_type',e.target.value)} options={[{value:'info',label:'Taarifa (Kijani)'},{value:'warning',label:'Onyo (Njano)'},{value:'danger',label:'Muhimu (Nyekundu)'}]}/>
-      <Input label="Ujumbe (weka tupu kuondoa)" value={settings.announcement||''} onChange={e=>updateSetting('announcement',e.target.value)} placeholder="Mf: Mfumo utafanyiwa matengenezo Jumamosi..."/>
+      <Sel label={t('Aina')} value={settings.announcement_type||'info'} onChange={e=>updateSetting('announcement_type',e.target.value)} options={[{value:'info',label:t('Taarifa (Kijani)')},{value:'warning',label:'Onyo (Njano)'},{value:'danger',label:'Muhimu (Nyekundu)'}]}/>
+      <Input label={t('Ujumbe (weka tupu kuondoa)')} value={settings.announcement||''} onChange={e=>updateSetting('announcement',e.target.value)} placeholder="Mf: Mfumo utafanyiwa matengenezo Jumamosi..."/>
       {settings.announcement&&<div style={{background:'#E6F2EC',borderRadius:8,padding:8,fontSize:12,color:'#15803D'}}>Preview: 📢 {settings.announcement}</div>}
     </div>
 
@@ -1657,12 +1666,12 @@ export function SettingsPage(){
     <div className="card" style={{marginBottom:16,border:'1.5px solid #C2DED1'}}>
       <h3 style={{fontSize:15,fontWeight:700,margin:'0 0 4px',color:'#0A6E47'}}>✉️ Tuma Update kwa Wateja Wote</h3>
       <p style={{fontSize:12,color:'#5C6A62',margin:'0 0 14px'}}>Andika taarifa ya feature mpya. Email nzuri itatumwa kwa wateja <b>{emailCount}</b> wenye email.</p>
-      <Input label="Kichwa cha Update *" value={updTitle} onChange={e=>setUpdTitle(e.target.value)} placeholder="Mf: Risiti Mpya ya Kitaalamu Imezinduliwa!"/>
+      <Input label={t('Kichwa cha Update *')} value={updTitle} onChange={e=>setUpdTitle(e.target.value)} placeholder="Mf: Risiti Mpya ya Kitaalamu Imezinduliwa!"/>
       <label style={{fontSize:12.5,fontWeight:600,color:'#475569',display:'block',marginBottom:6}}>Maelezo *</label>
       <textarea value={updBody} onChange={e=>setUpdBody(e.target.value)} rows={6} placeholder={"Andika kilichoongezwa na jinsi kinavyofanya kazi.\n\nMf:\nSasa unaweza kuchapisha risiti ya kitaalamu ya 58mm/80mm.\nInaonyesha QR code, njia ya malipo, na hali ya deni.\nNenda Mauzo, uze, kisha bonyeza Chapisha."} style={{width:'100%',padding:'11px 13px',borderRadius:10,border:'1.5px solid #D6E2DB',fontSize:13.5,lineHeight:1.5,boxSizing:'border-box',outline:'none',fontFamily:'inherit',resize:'vertical',marginBottom:12}}/>
 
       {(updTitle||updBody)&&<div style={{background:'#F6F8F7',border:'1px dashed #CBD5E1',borderRadius:10,padding:14,marginBottom:12}}>
-        <div style={{fontSize:10,color:'#9AA5A0',fontWeight:700,marginBottom:8,letterSpacing:1}}>PREVIEW YA EMAIL</div>
+        <div style={{fontSize:10,color:'#9AA5A0',fontWeight:700,marginBottom:8,letterSpacing:1}}>{t('PREVIEW YA EMAIL')}</div>
         <div style={{display:'inline-block',background:'#E6F2EC',color:'#15803D',fontSize:11,fontWeight:700,padding:'4px 10px',borderRadius:16,marginBottom:8}}>✨ TAARIFA MPYA</div>
         <div style={{fontSize:16,fontWeight:800,color:'#0A6E47',marginBottom:6}}>{updTitle||'(Kichwa)'}</div>
         <div style={{fontSize:13,color:'#475569',lineHeight:1.6,whiteSpace:'pre-wrap'}}>{updBody||'(Maelezo)'}</div>
@@ -1682,8 +1691,8 @@ export function SettingsPage(){
     {/* WHITE LABEL */}
     <div className="card" style={{marginBottom:16}}>
       <h3 style={{fontSize:15,fontWeight:700,margin:'0 0 12px'}}>🏷️ White Label</h3>
-      <Input label="Jina la Brand (Default: Duka Langu)" value={settings.white_label_name||''} onChange={e=>updateSetting('white_label_name',e.target.value)} placeholder="Duka Langu"/>
-      <Input label="Tagline" value={settings.white_label_tagline||''} onChange={e=>updateSetting('white_label_tagline',e.target.value)} placeholder="Together for the better"/>
+      <Input label={t('Jina la Brand (Default: Duka Langu)')} value={settings.white_label_name||''} onChange={e=>updateSetting('white_label_name',e.target.value)} placeholder={t('Duka Langu')}/>
+      <Input label="Tagline" value={settings.white_label_tagline||''} onChange={e=>updateSetting('white_label_tagline',e.target.value)} placeholder={t('Together for the better')}/>
       <div style={{fontSize:12,color:'#5C6A62'}}>Wateja wa Premium wanaweza kubadilisha jina na logo ya mfumo.</div>
     </div>
     {/* SMS */}
@@ -1716,13 +1725,14 @@ export function SettingsPage(){
 
 // ===== BROADCAST =====
 export function BroadcastPage(){
+  const{t}=useLugha();
   const{broadcastNotif}=useApp();const[title,setTitle]=useState('');const[msg,setMsg]=useState('');const[type,setType]=useState('info');
   return <div className="card" style={{maxWidth:500}}>
     <h3 style={{fontSize:15,fontWeight:700,margin:'0 0 16px'}}>📢 Tuma kwa Wote</h3>
-    <Sel label="Aina" value={type} onChange={e=>setType(e.target.value)} options={[{value:'info',label:'Taarifa'},{value:'warning',label:'Onyo'},{value:'success',label:'Mafanikio'}]}/>
+    <Sel label={t('Aina')} value={type} onChange={e=>setType(e.target.value)} options={[{value:'info',label:t('Taarifa')},{value:'warning',label:'Onyo'},{value:'success',label:'Mafanikio'}]}/>
     <Input label="Kichwa" value={title} onChange={e=>setTitle(e.target.value)} placeholder="Mf: System Update"/>
-    <Area label="Ujumbe" value={msg} onChange={e=>setMsg(e.target.value)} placeholder="Ujumbe..."/>
-    <Btn onClick={()=>{if(!title||!msg)return alert('Jaza!');broadcastNotif(type,title,msg);alert('Ujumbe umetumwa!');setTitle('');setMsg('')}}>{IC.send} Tuma</Btn>
+    <Area label={t('Ujumbe')} value={msg} onChange={e=>setMsg(e.target.value)} placeholder={t('Ujumbe...')}/>
+    <Btn onClick={()=>{if(!title||!msg)return alert(t('Jaza!'));broadcastNotif(type,title,msg);alert(t('Ujumbe umetumwa!'));setTitle('');setMsg('')}}>{IC.send} Tuma</Btn>
   </div>;
 }
 
@@ -1765,6 +1775,7 @@ export function TicketsPage(){
 
 // ===== SECURITY =====
 export function SecurityPage(){
+  const{t}=useLugha();
   const{loginLogs,systemLogs,exportAllData}=useApp();const[tab,setTab]=useState('login');
   return <div className="card">
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
@@ -1775,13 +1786,13 @@ export function SecurityPage(){
       {loginLogs.map((l,i)=><div key={i} style={{padding:'6px 0',borderBottom:'1px solid #F6F8F7',fontSize:12,display:'flex',justifyContent:'space-between',flexWrap:'wrap',gap:4}}>
         <div><span style={{fontWeight:600}}>{l.email}</span> <Badge color={l.action==='login'?'#0A6E47':'#9AA5A0'}>{l.action}</Badge></div>
         <span style={{color:'#9AA5A0',fontSize:11}}>{fmtDate(l.created_at)}</span>
-      </div>)}{!loginLogs.length&&<Empty text="Hakuna"/>}
+      </div>)}{!loginLogs.length&&<Empty text={t('Hakuna')}/>}
     </div>}
     {tab==='system'&&<div style={{maxHeight:500,overflowY:'auto'}}>
       {systemLogs.map((l,i)=><div key={i} style={{padding:'6px 0',borderBottom:'1px solid #F6F8F7',fontSize:12}}>
         <span style={{fontWeight:600}}>{l.action}</span> <span style={{color:'#5C6A62'}}>{l.details?.text||''}</span>
         <div style={{fontSize:11,color:'#9AA5A0'}}>{l.user_email} • {fmtDate(l.created_at)}</div>
-      </div>)}{!systemLogs.length&&<Empty text="Hakuna"/>}
+      </div>)}{!systemLogs.length&&<Empty text={t('Hakuna')}/>}
     </div>}
   </div>;
 }
@@ -1791,6 +1802,7 @@ export function SecurityPage(){
 // Admin anaweza ku-trigger backup manually + kuona historia
 // =====================================================
 export function BackupPage(){
+  const{t}=useLugha();
   const{supabase,user}=useApp();
   const[backups,setBackups]=React.useState([]);
   const[loading,setLoading]=React.useState(false);
@@ -1815,7 +1827,7 @@ export function BackupPage(){
   // Security: Admin only
   if(user?.role!=='admin')return <div style={{padding:40,textAlign:'center',background:'#FFF8E6',borderRadius:16,border:'2px solid #F2B705'}}>
     <div style={{fontSize:60,marginBottom:14}}>🔒</div>
-    <h2 style={{fontSize:22,fontWeight:900,color:'#92400E',margin:'0 0 10px'}}>UKURASA WA ADMIN TU</h2>
+    <h2 style={{fontSize:22,fontWeight:900,color:'#92400E',margin:'0 0 10px'}}>{t('UKURASA WA ADMIN TU')}</h2>
     <p style={{fontSize:14,color:'#78350F'}}>Ukurasa wa backup unasimamiwa na Admin pekee.</p>
   </div>;
   
@@ -1861,7 +1873,7 @@ export function BackupPage(){
   return <div className="page-enter">
     <div style={{marginBottom:16}}>
       <h2 style={{fontSize:22,fontWeight:900,color:'#0A6E47',margin:'0 0 4px'}}>💾 Backup ya Database</h2>
-      <p style={{fontSize:12,color:'#5C6A62',margin:0}}>Hifadhi na simamia backups za mfumo</p>
+      <p style={{fontSize:12,color:'#5C6A62',margin:0}}>{t('Hifadhi na simamia backups za mfumo')}</p>
     </div>
     
     <div style={{
@@ -1873,10 +1885,10 @@ export function BackupPage(){
         <div style={{fontSize:42}}>{isHealthy?'✅':'⚠️'}</div>
         <div>
           <div style={{fontSize:18,fontWeight:900}}>
-            {isHealthy?'Mfumo Salama':lastBackup?'Backup Imechelewa':'Hakuna Backup Bado'}
+            {isHealthy?'Mfumo Salama':lastBackup?'Backup Imechelewa':t('Hakuna Backup Bado')}
           </div>
           <div style={{fontSize:12,opacity:0.9}}>
-            {lastBackup?`Backup ya mwisho: ${hoursAgo} saa zilizopita`:'Anza backup ya kwanza chini'}
+            {lastBackup?`Backup ya mwisho: ${hoursAgo} saa zilizopita`:t('Anza backup ya kwanza chini')}
           </div>
         </div>
       </div>
@@ -1895,7 +1907,7 @@ export function BackupPage(){
           <div style={{fontSize:18,fontWeight:900}}>{fmtSize(lastBackup.size_bytes)}</div>
         </div>
         <div>
-          <div style={{fontSize:10,opacity:0.85,letterSpacing:1}}>MUDA</div>
+          <div style={{fontSize:10,opacity:0.85,letterSpacing:1}}>{t('MUDA')}</div>
           <div style={{fontSize:18,fontWeight:900}}>{fmtDuration(lastBackup.duration_ms)}</div>
         </div>
       </div>}
@@ -1913,7 +1925,7 @@ export function BackupPage(){
         <div style={{fontSize:10,color:'#9AA5A0'}}>{backups.length>0?Math.round(successCount/backups.length*100):0}%</div>
       </div>
       <div style={{background:'#fff',borderRadius:12,padding:16,borderLeft:'4px solid #3B82F6'}}>
-        <div style={{fontSize:11,color:'#1D4ED8',fontWeight:700,letterSpacing:0.5}}>JUMLA YA DATA</div>
+        <div style={{fontSize:11,color:'#1D4ED8',fontWeight:700,letterSpacing:0.5}}>{t('JUMLA YA DATA')}</div>
         <div style={{fontSize:18,fontWeight:900,color:'#3B82F6',marginTop:4}}>{fmtSize(totalSize)}</div>
         <div style={{fontSize:10,color:'#9AA5A0'}}>hifadhiwa</div>
       </div>
@@ -1928,7 +1940,7 @@ export function BackupPage(){
       <div style={{display:'flex',alignItems:'center',gap:14,flexWrap:'wrap'}}>
         <div style={{width:54,height:54,borderRadius:14,background:'#0A6E47',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontSize:28}}>⚡</div>
         <div style={{flex:1,minWidth:200}}>
-          <h3 style={{fontSize:16,fontWeight:800,margin:0,color:'#0A6E47'}}>Backup ya Haraka</h3>
+          <h3 style={{fontSize:16,fontWeight:800,margin:0,color:'#0A6E47'}}>{t('Backup ya Haraka')}</h3>
           <p style={{fontSize:12,color:'#5C6A62',margin:'4px 0 0'}}>Anza backup mara moja — itahifadhiwa kwenye email yako</p>
         </div>
         <button onClick={triggerBackup} disabled={triggering} style={{
@@ -1944,7 +1956,7 @@ export function BackupPage(){
     <div style={{background:'#EFF6FF',border:'1.5px solid #93C5FD',borderRadius:12,padding:'14px 18px',marginBottom:16,display:'flex',gap:12}}>
       <div style={{fontSize:24}}>💡</div>
       <div style={{flex:1,fontSize:12,color:'#1E40AF',lineHeight:1.6}}>
-        <b>Jinsi backup inavyofanya kazi:</b><br/>
+        <b>{t('Jinsi backup inavyofanya kazi:')}</b><br/>
         • Backup automatic inakuja kila usiku <b>saa 2:00 alfajiri</b><br/>
         • Email yenye backup inatumwa kwa: <b>dukalangusolution@gmail.com</b><br/>
         • Backup ina <b>data zote</b> za mfumo: maduka, mauzo, bidhaa, wateja, n.k.<br/>
@@ -1992,8 +2004,8 @@ export function BackupPage(){
         </div>)}
       </div>:<div style={{textAlign:'center',padding:40,color:'#9AA5A0'}}>
         <div style={{fontSize:50,marginBottom:10}}>💾</div>
-        <div style={{fontWeight:700,color:'#5C6A62'}}>Hakuna backup bado</div>
-        <div style={{fontSize:12,marginTop:4}}>Bonyeza "Anza Backup" juu kuanza ya kwanza</div>
+        <div style={{fontWeight:700,color:'#5C6A62'}}>{t('Hakuna backup bado')}</div>
+        <div style={{fontSize:12,marginTop:4}}>Bonyeza t('Anza Backup') juu kuanza ya kwanza</div>
       </div>}
     </div>
   </div>;
@@ -2001,6 +2013,7 @@ export function BackupPage(){
 
 // ===== PAYMENTS (Approve/Reject) =====
 export function PaymentsPage(){
+  const{t}=useLugha();
   const{paymentRequests,approvePayment,rejectPayment,pendingPayments,settings,loadData,user}=useApp();
   const[tab,setTab]=useState('pending');
   const[days,setDays]=useState('30');
@@ -2031,7 +2044,7 @@ export function PaymentsPage(){
       }
     }catch(e){
       console.error('Approve error:',e);
-      alert('Tatizo la mfumo. Jaribu tena.');
+      alert(t('Tatizo la mfumo. Jaribu tena.'));
     }
     setProcessing(null);
   };
@@ -2042,7 +2055,7 @@ export function PaymentsPage(){
     if(!rejectId)return;
     setProcessing(rejectId);
     try{
-      await rejectPayment(rejectId,rejectReason||'Transaction ID si sahihi');
+      await rejectPayment(rejectId,rejectReason||t('Transaction ID si sahihi'));
       alert('Malipo yamekataliwa. Mteja atapata taarifa.');
     }catch(e){console.error('Reject error:',e)}
     setProcessing(null);setRejectId(null);setRejectReason('');
@@ -2071,8 +2084,7 @@ export function PaymentsPage(){
       <div style={{fontSize:32}}>🔒</div>
       <div style={{flex:1}}>
         <div style={{fontWeight:800,fontSize:14,color:'#92400E',marginBottom:4}}>USALAMA WA FEDHA — Tu Muhasibu Anaweza Kuthibitisha</div>
-        <div style={{fontSize:12,color:'#78350F',lineHeight:1.5}}>
-          Malipo yote yanasimamiwa na <b>Muhasibu</b> pekee. Wewe Admin unaweza kuona malipo lakini huwezi kuthibitisha au kutoa tokens. Hii ni kwa udhibiti wa fedha za biashara.
+        <div style={{fontSize:12,color:'#78350F',lineHeight:1.5}}>{t('Malipo yote yanasimamiwa na')}<b>Muhasibu</b> pekee. Wewe Admin unaweza kuona malipo lakini huwezi kuthibitisha au kutoa tokens. Hii ni kwa udhibiti wa fedha za biashara.
         </div>
       </div>
     </div>}
@@ -2082,12 +2094,12 @@ export function PaymentsPage(){
       <Stat icon={IC.bell} label="Inasubiri" value={pendingPayments.length} color="#F2B705"/>
       <Stat icon={IC.ok} label="Zimethibitishwa" value={paymentRequests.filter(p=>p.status==='approved').length} color="#0A6E47"/>
       <Stat icon={IC.warn} label="Zimekataliwa" value={paymentRequests.filter(p=>p.status==='rejected').length} color="#C2412D"/>
-      <Stat icon={IC.dollar} label="Mapato" value={`TZS ${totalRevenue.toLocaleString()}`} color="#0A6E47"/>
+      <Stat icon={IC.dollar} label={t('Mapato')} value={`TZS ${totalRevenue.toLocaleString()}`} color="#0A6E47"/>
     </div>
 
     {/* Days + Refresh */}
     <div className="card" style={{marginBottom:16,display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
-      <span style={{fontSize:13,fontWeight:600}}>Siku za Token:</span>
+      <span style={{fontSize:13,fontWeight:600}}>{t('Siku za Token:')}</span>
       <div style={{width:80}}><Input type="number" value={days} onChange={e=>setDays(e.target.value)}/></div>
       <div style={{display:'flex',gap:4}}>
         {[7,14,30,60,90].map(d=><button key={d} onClick={()=>setDays(String(d))} style={{padding:'5px 10px',borderRadius:6,border:days===String(d)?'2px solid #0A6E47':'1px solid #D6E2DB',background:days===String(d)?'#E6F2EC':'#fff',fontSize:11,fontWeight:600,cursor:'pointer',color:days===String(d)?'#0A6E47':'#5C6A62'}}>{d}</button>)}
@@ -2140,7 +2152,7 @@ export function PaymentsPage(){
             <div style={{fontWeight:700,fontFamily:'monospace',fontSize:14,color:'#17231D',marginTop:2}}>{p.transaction_id}</div>
           </div>
           <div>
-            <div style={{fontSize:10,color:'#9AA5A0',fontWeight:600}}>KIASI</div>
+            <div style={{fontSize:10,color:'#9AA5A0',fontWeight:600}}>{t('KIASI')}</div>
             <div style={{fontWeight:800,fontSize:18,color:'#0A6E47',marginTop:2}}>TZS {(p.amount||0).toLocaleString()}</div>
           </div>
           <div>
@@ -2148,7 +2160,7 @@ export function PaymentsPage(){
             <div style={{fontWeight:600,fontSize:13,marginTop:2}}>{p.payment_method||'HALOPESA'}</div>
           </div>
           <div>
-            <div style={{fontSize:10,color:'#9AA5A0',fontWeight:600}}>SIMU</div>
+            <div style={{fontSize:10,color:'#9AA5A0',fontWeight:600}}>{t('SIMU')}</div>
             <div style={{fontWeight:600,fontSize:13,marginTop:2}}>{p.phone||'—'}</div>
           </div>
         </div>
@@ -2161,7 +2173,7 @@ export function PaymentsPage(){
 
         {/* Rejected info */}
         {p.status==='rejected'&&<div style={{background:'#FBECE9',borderRadius:10,padding:'8px 12px',marginTop:8,fontSize:12,color:'#B91C1C',border:'1px solid #F0D9D4'}}>
-          ❌ Sababu: {p.reject_reason||'Transaction ID si sahihi'}
+          ❌ Sababu: {p.reject_reason||t('Transaction ID si sahihi')}
         </div>}
 
         {/* Vitendo — kwa Muhasibu PEKEE (wengine wanaona tu) */}
@@ -2177,8 +2189,8 @@ export function PaymentsPage(){
           </div>)}
       </div>):<div style={{textAlign:'center',padding:40}}>
         <div style={{fontSize:40,marginBottom:12}}>{tab==='pending'?'✅':'📋'}</div>
-        <div style={{fontSize:16,fontWeight:700,color:'#17231D',marginBottom:6}}>{tab==='pending'?'Hakuna Malipo Yanasubiri':'Hakuna Malipo'}</div>
-        <div style={{fontSize:13,color:'#5C6A62'}}>{tab==='pending'?'Mteja akilipa na kutuma ombi, litaonekana hapa.':'Badilisha tab kuona malipo mengine.'}</div>
+        <div style={{fontSize:16,fontWeight:700,color:'#17231D',marginBottom:6}}>{tab==='pending'?'Hakuna Malipo Yanasubiri':t('Hakuna Malipo')}</div>
+        <div style={{fontSize:13,color:'#5C6A62'}}>{tab==='pending'?'Mteja akilipa na kutuma ombi, litaonekana hapa.':t('Badilisha tab kuona malipo mengine.')}</div>
         <button onClick={handleRefresh} style={{marginTop:16,padding:'8px 20px',borderRadius:10,border:'1px solid #D6E2DB',background:'#fff',fontSize:13,fontWeight:600,cursor:'pointer',color:'#0A6E47'}}>🔄 Refresh</button>
       </div>}
     </div>
@@ -2187,7 +2199,7 @@ export function PaymentsPage(){
     {rejectId&&<div style={{position:'fixed',inset:0,background:'rgba(0,0,0,.5)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:9999,padding:16}} onClick={()=>setRejectId(null)}>
       <div style={{background:'#fff',borderRadius:16,padding:24,maxWidth:400,width:'100%'}} onClick={e=>e.stopPropagation()}>
         <h3 style={{margin:'0 0 12px',fontSize:16,fontWeight:700}}>❌ Sababu ya Kukataa</h3>
-        <Input label="Sababu" value={rejectReason} onChange={e=>setRejectReason(e.target.value)} placeholder="Mf: Transaction ID si sahihi"/>
+        <Input label="Sababu" value={rejectReason} onChange={e=>setRejectReason(e.target.value)} placeholder={t('Mf: Transaction ID si sahihi')}/>
         <div style={{display:'flex',gap:8,marginTop:12}}>
           <button onClick={confirmReject} disabled={!!processing} style={{flex:1,padding:12,background:'#C2412D',color:'#fff',border:'none',borderRadius:10,fontWeight:700,cursor:'pointer'}}>Kataa</button>
           <button onClick={()=>setRejectId(null)} style={{flex:1,padding:12,background:'#F6F8F7',color:'#475569',border:'none',borderRadius:10,fontWeight:700,cursor:'pointer'}}>Ghairi</button>
@@ -2199,6 +2211,7 @@ export function PaymentsPage(){
 
 // ===== MARKETING PARTNERS MANAGEMENT =====
 export function PartnersPage(){
+  const{t}=useLugha();
   const{partners,createPartner,updatePartner,deletePartner}=useApp();
   const[modal,setModal]=useState(false);
   const[f,setF]=useState({name:'',email:'',phone:'',password:'partner123',commission:10});
@@ -2226,24 +2239,24 @@ export function PartnersPage(){
         </div>
         <div style={{display:'flex',gap:6}}>
           <Btn v={p.status==='active'?'warning':'primary'} style={{flex:1,justifyContent:'center',padding:'6px 10px',fontSize:11}} onClick={()=>updatePartner(p.id,{status:p.status==='active'?'disabled':'active'})}>{p.status==='active'?'Zima':'Washa'}</Btn>
-          <Btn v="danger" style={{padding:'6px 10px',fontSize:11}} onClick={()=>window.confirm(`Futa "${p.name}"?`)&&deletePartner(p.id)}>Futa</Btn>
+          <Btn v="danger" style={{padding:'6px 10px',fontSize:11}} onClick={()=>window.confirm(`Futa "${p.name}"?`)&&deletePartner(p.id)}>{t('Futa')}</Btn>
         </div>
       </div>)}
     </div>
     {!partners.length&&<div className="card" style={{marginTop:12}}><Empty icon="🤝" text="Ongeza mshirika wa kwanza wa masoko"/></div>}
 
     <div style={{background:'#EFF6FF',borderRadius:12,padding:'12px 16px',marginTop:16,fontSize:12,color:'#1E40AF',lineHeight:1.6}}>
-      <b>Jinsi inavyofanya kazi:</b> Mshirika anaingia kwa email na password yake. Anaona Dashboard ya Masoko yenye wateja, masupervaiza, pipeline, kamisheni, na ripoti. HAONI data za mauzo ya wateja — usalama umehakikishwa.
+      <b>{t('Jinsi inavyofanya kazi:')}</b> Mshirika anaingia kwa email na password yake. Anaona Dashboard ya Masoko yenye wateja, masupervaiza, pipeline, kamisheni, na ripoti. HAONI data za mauzo ya wateja — usalama umehakikishwa.
     </div>
 
-    <Modal open={modal} onClose={()=>setModal(false)} title="Ongeza Mshirika wa Masoko">
-      <PhoneNameInput label="Simu" value={f.phone} onChange={e=>setF({...f,phone:e.target.value})} currentName={f.name} onName={n=>setF(p=>({...p,name:n}))}/>
-      <Input label="Jina Kamili *" value={f.name} onChange={e=>setF({...f,name:e.target.value})} placeholder="Jina kamili"/>
-      <Input label="Email *" type="email" value={f.email} onChange={e=>setF({...f,email:e.target.value})} placeholder="email@mfano.com"/>
+    <Modal open={modal} onClose={()=>setModal(false)} title={t('Ongeza Mshirika wa Masoko')}>
+      <PhoneNameInput label={t('Simu')} value={f.phone} onChange={e=>setF({...f,phone:e.target.value})} currentName={f.name} onName={n=>setF(p=>({...p,name:n}))}/>
+      <Input label={t('Jina Kamili *')} value={f.name} onChange={e=>setF({...f,name:e.target.value})} placeholder={t('Jina kamili')}/>
+      <Input label={t('Email *')} type="email" value={f.email} onChange={e=>setF({...f,email:e.target.value})} placeholder="email@mfano.com"/>
       <Input label="Password" value={f.password} onChange={e=>setF({...f,password:e.target.value})}/>
       <Input label="Commission %" type="number" value={f.commission} onChange={e=>setF({...f,commission:+e.target.value})}/>
       <Btn onClick={async()=>{
-        if(!f.name||!f.email)return alert('Jaza jina na email!');
+        if(!f.name||!f.email)return alert(t('Jaza jina na email!'));
         const result=await createPartner(f.name,f.email,f.password,f.phone,f.commission);
         if(result){alert('Mshirika amesajiliwa! Anaweza kuingia kwa email: '+f.email);setModal(false);setF({name:'',email:'',phone:'',password:'partner123',commission:10})}
       }} style={{width:'100%',justifyContent:'center',marginTop:8}}>{IC.ok} Sajili Mshirika</Btn>
@@ -2284,14 +2297,15 @@ export function ActivityFeedPage(){
 
 // ===== SYSTEM USAGE REPORT =====
 export function SystemUsagePage(){
+  const{t}=useLugha();
   const{systemUsage}=useApp();const su=systemUsage;
   return <div className="page-enter">
     <h3 style={{fontSize:16,fontWeight:700,margin:'0 0 16px'}}>📊 System Usage Report</h3>
     <div className="flex-wrap" style={{marginBottom:20}}>
-      <Stat icon={IC.people} label="Active Leo" value={su.activeToday} color="#0A6E47" sub="wanatumia leo"/>
-      <Stat icon={IC.people} label="Active Wiki" value={su.activeWeek} color="#3B82F6" sub="wiki hii"/>
-      <Stat icon={IC.cart} label="Mauzo Leo" value={su.salesToday} color="#0A6E47"/>
-      <Stat icon={IC.store} label="Maduka" value={su.totalBiz} color="#8B5CF6"/>
+      <Stat icon={IC.people} label={t('Active Leo')} value={su.activeToday} color="#0A6E47" sub={t('wanatumia leo')}/>
+      <Stat icon={IC.people} label={t('Active Wiki')} value={su.activeWeek} color="#3B82F6" sub={t('wiki hii')}/>
+      <Stat icon={IC.cart} label={t('Mauzo Leo')} value={su.salesToday} color="#0A6E47"/>
+      <Stat icon={IC.store} label={t('Maduka')} value={su.totalBiz} color="#8B5CF6"/>
     </div>
 
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(300px,100%),1fr))',gap:16}}>
@@ -2318,13 +2332,13 @@ export function SystemUsagePage(){
       <div className="card">
         <h3 style={{fontSize:14,fontWeight:700,margin:'0 0 12px'}}>📋 Takwimu Muhimu</h3>
         {[
-          {label:'Wanatumia Leo',value:su.activeToday,icon:'👤'},
-          {label:'Wanatumia Wiki',value:su.activeWeek,icon:'👥'},
-          {label:'Mauzo Leo',value:su.salesToday,icon:'🛒'},
-          {label:'Mauzo Wiki',value:su.salesWeek,icon:'📈'},
-          {label:'Bidhaa Jumla',value:su.prodTotal,icon:'📦'},
-          {label:'Wateja Jumla',value:su.custTotal,icon:'🤝'},
-          {label:'Maduka',value:su.totalBiz,icon:'🏪'},
+          {label:t('Wanatumia Leo'),value:su.activeToday,icon:'👤'},
+          {label:t('Wanatumia Wiki'),value:su.activeWeek,icon:'👥'},
+          {label:t('Mauzo Leo'),value:su.salesToday,icon:'🛒'},
+          {label:t('Mauzo Wiki'),value:su.salesWeek,icon:'📈'},
+          {label:t('Bidhaa Jumla'),value:su.prodTotal,icon:'📦'},
+          {label:t('Wateja Jumla'),value:su.custTotal,icon:'🤝'},
+          {label:t('Maduka'),value:su.totalBiz,icon:'🏪'},
           {label:'Feature Bora',value:su.topFeature?`${su.topFeature.name} (${su.topFeature.count})`:'-',icon:'⭐'},
         ].map(m=><div key={m.label} style={{display:'flex',justifyContent:'space-between',padding:'8px 0',borderBottom:'1px solid #F6F8F7'}}>
           <span style={{fontSize:13}}>{m.icon} {m.label}</span>
@@ -2337,18 +2351,19 @@ export function SystemUsagePage(){
 
 // ===== EMAIL TEMPLATES EDITOR =====
 export function EmailTemplatesPage(){
+  const{t}=useLugha();
   const{updateSetting,settings}=useApp();
   const templates=[
     {key:'email_welcome_subject',label:'Welcome Email — Kichwa',default:'🎉 Karibu kwenye Duka Langu!'},
-    {key:'email_welcome_body',label:'Welcome Email — Ujumbe',default:'Asante kwa kujisajili! Tumia mfumo wote kwa siku 5 bure.'},
-    {key:'email_expiry_subject',label:'Muda Unaisha — Kichwa',default:'⏳ Muda Unakaribia Kuisha!'},
-    {key:'email_expiry_body',label:'Muda Unaisha — Ujumbe',default:'Muda wako wa mfumo utaisha hivi karibuni. Lipa sasa kuendelea.'},
-    {key:'email_payment_subject',label:'Malipo Mapya — Kichwa',default:'💰 MALIPO MAPYA!'},
+    {key:'email_welcome_body',label:t('Welcome Email — Ujumbe'),default:'Asante kwa kujisajili! Tumia mfumo wote kwa siku 5 bure.'},
+    {key:'email_expiry_subject',label:t('Muda Unaisha — Kichwa'),default:'⏳ Muda Unakaribia Kuisha!'},
+    {key:'email_expiry_body',label:t('Muda Unaisha — Ujumbe'),default:'Muda wako wa mfumo utaisha hivi karibuni. Lipa sasa kuendelea.'},
+    {key:'email_payment_subject',label:t('Malipo Mapya — Kichwa'),default:'💰 MALIPO MAPYA!'},
     {key:'email_lowstock_subject',label:'Stock Inaisha — Kichwa',default:'📦 Bidhaa Zinaisha!'},
-    {key:'email_lowstock_body',label:'Stock Inaisha — Ujumbe',default:'Bidhaa zifuatazo ziko chini ya kiwango. Agiza haraka!'},
+    {key:'email_lowstock_body',label:t('Stock Inaisha — Ujumbe'),default:'Bidhaa zifuatazo ziko chini ya kiwango. Agiza haraka!'},
     {key:'email_promo_subject',label:'Promotion — Kichwa',default:'🎉 Offer Maalum!'},
-    {key:'email_promo_body',label:'Promotion — Ujumbe',default:''},
-    {key:'email_footer',label:'Footer ya Email Zote',default:'Duka Langu — Together for the better'},
+    {key:'email_promo_body',label:t('Promotion — Ujumbe'),default:''},
+    {key:'email_footer',label:t('Footer ya Email Zote'),default:t('Duka Langu — Together for the better')},
   ];
   const[saved,setSaved]=useState(false);
 
@@ -2367,7 +2382,7 @@ export function EmailTemplatesPage(){
     ))}
 
     <div style={{background:'#EFF6FF',borderRadius:10,padding:'10px 14px',marginBottom:14,fontSize:12,color:'#1E40AF'}}>
-      💡 <b>Jinsi inavyofanya kazi:</b> Email templates zinabadilishwa moja kwa moja. Ukibadilisha kichwa au ujumbe hapa, email zitakuja na ujumbe mpya.
+      💡 <b>{t('Jinsi inavyofanya kazi:')}</b> Email templates zinabadilishwa moja kwa moja. Ukibadilisha kichwa au ujumbe hapa, email zitakuja na ujumbe mpya.
     </div>
 
     <Btn onClick={()=>{setSaved(true);alert('Templates zimehifadhiwa!')}} style={{width:'100%',justifyContent:'center'}}>💾 Hifadhi Templates</Btn>
@@ -2376,6 +2391,7 @@ export function EmailTemplatesPage(){
 
 // ===== ADMIN FULL REPORTS =====
 export function AdminReportsPage(){
+  const{t}=useLugha();
   const{businesses,paymentRequests,promoCodes,agentLeaderboard,loginLogs,sales}=useApp();
   const active=businesses.filter(b=>b.token_active&&!b.is_suspended);
   const trial=businesses.filter(b=>!b.token_active&&!b.is_suspended);
@@ -2387,7 +2403,7 @@ export function AdminReportsPage(){
 
   const exportPDF=()=>{
     const w=window.open('','_blank');
-    w.document.write(`<!DOCTYPE html><html><head><title>Duka Langu Report</title><style>
+    w.document.write(`<!DOCTYPE html><html><head><title>{t('Duka Langu Report')}</title><style>
       body{font-family:Arial,sans-serif;margin:30px;color:#17231D}
       h1{color:#0A6E47;border-bottom:3px solid #0A6E47;padding-bottom:8px}
       h2{color:#17231D;margin-top:24px}
@@ -2405,31 +2421,31 @@ export function AdminReportsPage(){
       @media print{body{margin:15px}}
     </style></head><body>
     <div style="display:flex;align-items:center;gap:14;margin-bottom:20px">
-      <div><h1 style="margin:0;font-size:24px">DUKA LANGU — RIPOTI KAMILI</h1>
+      <div><h1 style="margin:0;font-size:24px">{t('DUKA LANGU — RIPOTI KAMILI')}</h1>
       <div style="color:#5C6A62;font-size:12px">Tarehe: ${new Date().toLocaleDateString('sw-TZ')} | Duka Langu</div></div>
     </div>
     <div style="margin:16px 0">
-      <div class="stat"><div class="num">${businesses.length}</div><div class="lbl">Maduka Jumla</div></div>
+      <div class="stat"><div class="num">${businesses.length}</div><div class="lbl">{t('Maduka Jumla')}</div></div>
       <div class="stat"><div class="num">${active.length}</div><div class="lbl">Active</div></div>
       <div class="stat"><div class="num">${trial.length}</div><div class="lbl">Trial</div></div>
       <div class="stat"><div class="num">${expired.length}</div><div class="lbl">Expired</div></div>
-      <div class="stat"><div class="num">TZS ${totalRev.toLocaleString()}</div><div class="lbl">Mapato Jumla</div></div>
-      <div class="stat"><div class="num">${promoCodes.length}</div><div class="lbl">Mawakala</div></div>
+      <div class="stat"><div class="num">TZS ${totalRev.toLocaleString()}</div><div class="lbl">{t('Mapato Jumla')}</div></div>
+      <div class="stat"><div class="num">${promoCodes.length}</div><div class="lbl">{t('Mawakala')}</div></div>
     </div>
     <h2>Wateja Wote (${businesses.length})</h2>
-    <table><tr><th>#</th><th>Jina</th><th>Email</th><th>Simu</th><th>Plan</th><th>Hali</th><th>Tarehe</th></tr>
+    <table><tr><th>#</th><th>{t('Jina')}</th><th>Email</th><th>{t('Simu')}</th><th>Plan</th><th>{t('Hali')}</th><th>Tarehe</th></tr>
     ${businesses.map((b,i)=>`<tr><td>${i+1}</td><td><b>${b.name||''}</b></td><td>${b.email||''}</td><td>${b.phone||''}</td><td>${(b.plan||'trial').toUpperCase()}</td><td><span class="badge ${b.token_active?'active':b.is_suspended?'expired':'trial'}">${b.token_active?'Active':b.is_suspended?'Expired':'Trial'}</span></td><td>${new Date(b.created_at).toLocaleDateString('sw-TZ')}</td></tr>`).join('')}
     </table>
     <h2>Malipo Yaliyothibitishwa (${approved.length})</h2>
-    <table><tr><th>#</th><th>Biashara</th><th>Kiasi</th><th>Transaction</th><th>Njia</th><th>Tarehe</th></tr>
+    <table><tr><th>#</th><th>{t('Biashara')}</th><th>{t('Kiasi')}</th><th>Transaction</th><th>Njia</th><th>Tarehe</th></tr>
     ${approved.map((p,i)=>`<tr><td>${i+1}</td><td>${p.business_name||''}</td><td>TZS ${(p.amount||0).toLocaleString()}</td><td>${p.transaction_id||''}</td><td>${p.payment_method||''}</td><td>${new Date(p.created_at).toLocaleDateString('sw-TZ')}</td></tr>`).join('')}
     </table>
     <h2>Mawakala (${agentLeaderboard.length})</h2>
-    <table><tr><th>#</th><th>Jina</th><th>Simu</th><th>Code</th><th>Wateja</th><th>Active</th><th>Daraja</th><th>Kamisheni</th></tr>
+    <table><tr><th>#</th><th>{t('Jina')}</th><th>{t('Simu')}</th><th>Code</th><th>{t('Wateja')}</th><th>Active</th><th>Daraja</th><th>Kamisheni</th></tr>
     ${agentLeaderboard.map((a,i)=>`<tr><td>${i+1}</td><td>${a.agent_name||''}</td><td>${a.agent_phone||''}</td><td>${a.code||''}</td><td>${a.clients}</td><td>${a.activeClients}</td><td>${a.tier?.emoji||''} ${a.tier?.name||''}</td><td>TZS ${(a.commission||0).toLocaleString()}</td></tr>`).join('')}
     </table>
-    <h2>Usajili kwa Mwezi</h2>
-    <table><tr><th>Mwezi</th><th>Wateja Wapya</th></tr>
+    <h2>{t('Usajili kwa Mwezi')}</h2>
+    <table><tr><th>{t('Mwezi')}</th><th>{t('Wateja Wapya')}</th></tr>
     ${monthData.map(d=>`<tr><td>${d.month}</td><td>${d.count}</td></tr>`).join('')}
     </table>
     <div style="margin-top:30px;border-top:2px solid #0A6E47;padding-top:12px;text-align:center;color:#5C6A62;font-size:11px">
@@ -2447,10 +2463,10 @@ export function AdminReportsPage(){
       <button onClick={exportPDF} style={{padding:'8px 18px',borderRadius:10,border:'none',background:'#0A6E47',color:'#fff',fontWeight:700,fontSize:13,cursor:'pointer',display:'flex',alignItems:'center',gap:6}}>📥 Pakua PDF</button>
     </div>
     <div className="flex-wrap" style={{marginBottom:20}}>
-      <Stat icon={IC.store} label="Maduka" value={businesses.length} color="#0A6E47" sub={`${active.length} active`}/>
+      <Stat icon={IC.store} label={t('Maduka')} value={businesses.length} color="#0A6E47" sub={`${active.length} active`}/>
       <Stat icon={IC.clock} label="Trial" value={trial.length} color="#F2B705"/>
       <Stat icon={IC.warn} label="Expired" value={expired.length} color="#C2412D"/>
-      <Stat icon={IC.dollar} label="Mapato" value={`TZS ${totalRev.toLocaleString()}`} color="#3B82F6"/>
+      <Stat icon={IC.dollar} label={t('Mapato')} value={`TZS ${totalRev.toLocaleString()}`} color="#3B82F6"/>
     </div>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(340px,100%),1fr))',gap:16}}>
       {/* Active Customers */}
@@ -2458,21 +2474,21 @@ export function AdminReportsPage(){
         <div style={{maxHeight:300,overflowY:'auto'}}>{active.map(b=><div key={b.id} style={{padding:'6px 0',borderBottom:'1px solid #F6F8F7',display:'flex',justifyContent:'space-between',fontSize:12}}>
           <div><b>{b.name}</b><br/><span style={{color:'#9AA5A0'}}>{b.email}</span></div>
           <div style={{textAlign:'right'}}><Badge color="#8B5CF6">{b.plan||'basic'}</Badge><br/><span style={{fontSize:10,color:'#9AA5A0'}}>{b.phone||''}</span></div>
-        </div>)}{!active.length&&<Empty icon="✅" text="Hakuna"/>}</div>
+        </div>)}{!active.length&&<Empty icon="✅" text={t('Hakuna')}/>}</div>
       </div>
       {/* Trial */}
       <div className="card"><h3 style={{fontSize:14,fontWeight:700,margin:'0 0 10px',color:'#F2B705'}}>⏳ Trial ({trial.length})</h3>
         <div style={{maxHeight:300,overflowY:'auto'}}>{trial.map(b=><div key={b.id} style={{padding:'6px 0',borderBottom:'1px solid #F6F8F7',display:'flex',justifyContent:'space-between',fontSize:12}}>
           <div><b>{b.name}</b><br/><span style={{color:'#9AA5A0'}}>{b.email}</span></div>
           <Badge color="#F2B705">Trial</Badge>
-        </div>)}{!trial.length&&<Empty icon="⏳" text="Hakuna"/>}</div>
+        </div>)}{!trial.length&&<Empty icon="⏳" text={t('Hakuna')}/>}</div>
       </div>
       {/* Expired */}
       <div className="card"><h3 style={{fontSize:14,fontWeight:700,margin:'0 0 10px',color:'#C2412D'}}>❌ Expired / Suspended ({expired.length})</h3>
         <div style={{maxHeight:300,overflowY:'auto'}}>{expired.map(b=><div key={b.id} style={{padding:'6px 0',borderBottom:'1px solid #F6F8F7',display:'flex',justifyContent:'space-between',fontSize:12}}>
           <div><b>{b.name}</b><br/><span style={{color:'#9AA5A0'}}>{b.email}</span></div>
           <Badge color="#C2412D">Expired</Badge>
-        </div>)}{!expired.length&&<Empty icon="❌" text="Hakuna"/>}</div>
+        </div>)}{!expired.length&&<Empty icon="❌" text={t('Hakuna')}/>}</div>
       </div>
       {/* Revenue */}
       <div className="card"><h3 style={{fontSize:14,fontWeight:700,margin:'0 0 10px'}}>💰 Malipo ({approved.length})</h3>
@@ -2487,6 +2503,7 @@ export function AdminReportsPage(){
 
 // ===== INFO UPDATE REQUESTS PAGE =====
 export function InfoRequestsPage(){
+  const{t}=useLugha();
   const{updateBiz,supabase}=useApp();
   const[requests,setRequests]=useState([]);
   const[loaded,setLoaded]=useState(false);
@@ -2544,12 +2561,12 @@ export function InfoRequestsPage(){
   };
 
   const rejectRequest=async(req)=>{
-    const reason=prompt('Sababu ya kukataa ombi:');
+    const reason=prompt(t('Sababu ya kukataa ombi:'));
     if(!reason)return;
     setProcessing(req.id);
     try{await supabase.from('info_update_requests').update({status:'rejected',reject_reason:reason,processed_at:new Date().toISOString()}).eq('id',req.id)}catch(e){}
     setRequests(p=>p.map(r=>r.id===req.id?{...r,status:'rejected',reject_reason:reason}:r));
-    alert('Ombi limekataliwa');
+    alert(t('Ombi limekataliwa'));
     setProcessing(null);
   };
 
@@ -2577,12 +2594,12 @@ export function InfoRequestsPage(){
             {/* Old vs New comparison */}
             <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:8}}>
               <div style={{background:'#FBECE9',borderRadius:8,padding:'8px 10px',fontSize:11}}>
-                <div style={{color:'#B91C1C',fontWeight:700,marginBottom:2}}>YA SASA:</div>
+                <div style={{color:'#B91C1C',fontWeight:700,marginBottom:2}}>{t('YA SASA:')}</div>
                 <div>📧 {r.old_email||'—'}</div>
                 <div>📱 {r.old_phone||'—'}</div>
               </div>
               <div style={{background:'#E6F2EC',borderRadius:8,padding:'8px 10px',fontSize:11}}>
-                <div style={{color:'#15803D',fontWeight:700,marginBottom:2}}>MPYA:</div>
+                <div style={{color:'#15803D',fontWeight:700,marginBottom:2}}>{t('MPYA:')}</div>
                 {r.new_email&&<div>📧 {r.new_email}</div>}
                 {r.new_phone&&<div>📱 {r.new_phone}</div>}
                 {r.new_name&&<div>🏪 {r.new_name}</div>}
@@ -2618,6 +2635,7 @@ export function InfoRequestsPage(){
 
 // ===== REFERRAL MANAGEMENT — Tier-Based Token System (Admin Manual) =====
 export function ReferralManagementPage(){
+  const{t}=useLugha();
   const{businesses,supabase,user,sendMail,sendSMS}=useApp();
   const[referrals,setReferrals]=useState([]);
   const[loading,setLoading]=useState(false);
@@ -2718,7 +2736,7 @@ export function ReferralManagementPage(){
 
   // Reject
   const rejectReferral=async(ref)=>{
-    const reason=prompt('Sababu ya kukataa:');
+    const reason=prompt(t('Sababu ya kukataa:'));
     if(!reason)return;
     try{
       await supabase.from('referrals').update({status:'rejected',reject_reason:reason,confirmed_by:user?.id}).eq('id',ref.id);
@@ -2846,7 +2864,7 @@ export function ReferralManagementPage(){
     <div style={{display:'flex',gap:8,marginBottom:12,flexWrap:'wrap'}}>
       <input type="text" placeholder="🔍 Tafuta mteja..." value={search} onChange={e=>setSearch(e.target.value)} style={{flex:1,minWidth:200,padding:'10px 14px',borderRadius:10,border:'1.5px solid #D6E2DB',fontSize:13}}/>
       <select value={filter} onChange={e=>setFilter(e.target.value)} style={{padding:'10px 14px',borderRadius:10,border:'1.5px solid #D6E2DB',fontSize:13,cursor:'pointer'}}>
-        <option value="all">Wote</option>
+        <option value="all">{t('Wote')}</option>
         <option value="pending">⏳ Wenye Pending</option>
         <option value="ready">✅ Wamefikia Kiwango</option>
         <option value="gold">🥇 Gold (3+ wateja)</option>
@@ -2929,26 +2947,26 @@ export function ReferralManagementPage(){
         💡 Badilisha thamani za tokens kulingana na idadi ya wateja walioletwa. Mfumo utatumia hizi automatic.
       </div>
       
-      {tiers.map((t,i)=><div key={t.id} style={{padding:14,background:'#F6F8F7',borderRadius:12,marginBottom:10,border:`2px solid ${t.color}40`}}>
+      {tiers.map((kpz,i)=><div key={kpz.id} style={{padding:14,background:'#F6F8F7',borderRadius:12,marginBottom:10,border:`2px solid ${kpz.color}40`}}>
         <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10}}>
-          <span style={{fontSize:24}}>{t.icon}</span>
+          <span style={{fontSize:24}}>{kpz.icon}</span>
           <div style={{flex:1}}>
-            <div style={{fontWeight:800,color:t.color,fontSize:14}}>{t.label}</div>
-            <div style={{fontSize:11,color:'#5C6A62'}}>{t.desc}</div>
+            <div style={{fontWeight:800,color:kpz.color,fontSize:14}}>{kpz.label}</div>
+            <div style={{fontSize:11,color:'#5C6A62'}}>{kpz.desc}</div>
           </div>
         </div>
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8}}>
           <div>
-            <label style={{fontSize:11,fontWeight:700,color:'#475569'}}>Wateja Wanaohitajika</label>
-            <input type="number" value={t.minRefs} onChange={e=>{const nt=[...tiers];nt[i].minRefs=+e.target.value||0;setTiers(nt)}} style={{width:'100%',padding:'8px 10px',borderRadius:8,border:'1px solid #D6E2DB',fontSize:13,boxSizing:'border-box'}}/>
+            <label style={{fontSize:11,fontWeight:700,color:'#475569'}}>{t('Wateja Wanaohitajika')}</label>
+            <input type="number" value={kpz.minRefs} onChange={e=>{const nt=[...tiers];nt[i].minRefs=+e.target.value||0;setTiers(nt)}} style={{width:'100%',padding:'8px 10px',borderRadius:8,border:'1px solid #D6E2DB',fontSize:13,boxSizing:'border-box'}}/>
           </div>
           <div>
-            <label style={{fontSize:11,fontWeight:700,color:'#475569'}}>Thamani ya Token (TZS)</label>
-            <input type="number" value={t.tokenValue} onChange={e=>{const nt=[...tiers];nt[i].tokenValue=+e.target.value||0;setTiers(nt)}} style={{width:'100%',padding:'8px 10px',borderRadius:8,border:'1px solid #D6E2DB',fontSize:13,boxSizing:'border-box'}}/>
+            <label style={{fontSize:11,fontWeight:700,color:'#475569'}}>{t('Thamani ya Token (TZS)')}</label>
+            <input type="number" value={kpz.tokenValue} onChange={e=>{const nt=[...tiers];nt[i].tokenValue=+e.target.value||0;setTiers(nt)}} style={{width:'100%',padding:'8px 10px',borderRadius:8,border:'1px solid #D6E2DB',fontSize:13,boxSizing:'border-box'}}/>
           </div>
           <div>
-            <label style={{fontSize:11,fontWeight:700,color:'#475569'}}>Jina la Kiwango</label>
-            <input value={t.label} onChange={e=>{const nt=[...tiers];nt[i].label=e.target.value;setTiers(nt)}} style={{width:'100%',padding:'8px 10px',borderRadius:8,border:'1px solid #D6E2DB',fontSize:13,boxSizing:'border-box'}}/>
+            <label style={{fontSize:11,fontWeight:700,color:'#475569'}}>{t('Jina la Kiwango')}</label>
+            <input value={kpz.label} onChange={e=>{const nt=[...tiers];nt[i].label=e.target.value;setTiers(nt)}} style={{width:'100%',padding:'8px 10px',borderRadius:8,border:'1px solid #D6E2DB',fontSize:13,boxSizing:'border-box'}}/>
           </div>
         </div>
       </div>)}
@@ -2963,6 +2981,7 @@ export function ReferralManagementPage(){
 // Admin anaona ziara za masupervaiza kwa wateja - tiketi za utekelezaji
 // =====================================================
 export function SupervisorVisitsAdminPage(){
+  const{t}=useLugha();
   const{supabase,user,partners}=useApp();
   const[visits,setVisits]=React.useState([]);
   const[loading,setLoading]=React.useState(true);
@@ -2974,7 +2993,7 @@ export function SupervisorVisitsAdminPage(){
   
   if(user?.role!=='admin')return <div style={{padding:40,textAlign:'center',background:'#FFF8E6',borderRadius:16,border:'2px solid #F2B705'}}>
     <div style={{fontSize:60,marginBottom:14}}>🔒</div>
-    <h2 style={{fontSize:22,fontWeight:900,color:'#92400E',margin:'0 0 10px'}}>UKURASA WA ADMIN TU</h2>
+    <h2 style={{fontSize:22,fontWeight:900,color:'#92400E',margin:'0 0 10px'}}>{t('UKURASA WA ADMIN TU')}</h2>
   </div>;
   
   React.useEffect(()=>{
@@ -3067,18 +3086,18 @@ export function SupervisorVisitsAdminPage(){
       <div style={{fontSize:32}}>🚨</div>
       <div style={{flex:1}}>
         <div style={{fontWeight:900,fontSize:15}}>DHARURA! Tiketi {stats.critical} zinahitaji utekelezaji wa haraka</div>
-        <div style={{fontSize:12,opacity:0.9,marginTop:3}}>Bonyeza filter "Mpya" kuona na kushughulikia</div>
+        <div style={{fontSize:12,opacity:0.9,marginTop:3}}>Bonyeza filter t('Mpya') kuona na kushughulikia</div>
       </div>
     </div>}
     
     {/* Stats */}
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(150px,100%),1fr))',gap:10,marginBottom:16}}>
       <div style={{background:'#fff',borderRadius:12,padding:14,borderLeft:'4px solid #0A6E47'}}>
-        <div style={{fontSize:10,color:'#15803D',fontWeight:700}}>JUMLA</div>
+        <div style={{fontSize:10,color:'#15803D',fontWeight:700}}>{t('JUMLA')}</div>
         <div style={{fontSize:24,fontWeight:900,color:'#0A6E47',marginTop:4}}>{stats.total}</div>
       </div>
       <div style={{background:'#fff',borderRadius:12,padding:14,borderLeft:'4px solid #F2B705'}}>
-        <div style={{fontSize:10,color:'#B45309',fontWeight:700}}>MPYA</div>
+        <div style={{fontSize:10,color:'#B45309',fontWeight:700}}>{t('MPYA')}</div>
         <div style={{fontSize:24,fontWeight:900,color:'#F2B705',marginTop:4}}>{stats.new}</div>
       </div>
       <div style={{background:'#fff',borderRadius:12,padding:14,borderLeft:'4px solid #3B82F6'}}>
@@ -3188,7 +3207,7 @@ export function SupervisorVisitsAdminPage(){
         <div style={{background:'#F6F8F7',padding:'12px 14px',borderRadius:10,marginBottom:10}}>
           <div style={{fontSize:11,color:'#5C6A62',fontWeight:700,marginBottom:5}}>📅 TAARIFA YA ZIARA</div>
           <div style={{fontSize:12,color:'#475569'}}><b>Tarehe:</b> {new Date(viewing.visit_date||viewing.created_at).toLocaleDateString('sw-TZ')}</div>
-          <div style={{fontSize:12,color:'#475569'}}><b>Aina:</b> {viewing.visit_type}</div>
+          <div style={{fontSize:12,color:'#475569'}}><b>{t('Aina:')}</b> {viewing.visit_type}</div>
           {viewing.visit_purpose&&<div style={{fontSize:12,color:'#475569',marginTop:6}}><b>Lengo:</b><br/>{viewing.visit_purpose}</div>}
         </div>
         
@@ -3202,7 +3221,7 @@ export function SupervisorVisitsAdminPage(){
         {/* Issues */}
         {viewing.has_issues&&<div style={{background:'#FBECE9',padding:'12px 14px',borderRadius:10,marginBottom:10,border:'1px solid #FCA5A5'}}>
           <div style={{fontSize:11,color:'#991B1B',fontWeight:700,marginBottom:5}}>⚠️ CHANGAMOTO</div>
-          {viewing.issue_category&&<div style={{fontSize:12,color:'#7F1D1D',marginBottom:4}}><b>Aina:</b> {viewing.issue_category}</div>}
+          {viewing.issue_category&&<div style={{fontSize:12,color:'#7F1D1D',marginBottom:4}}><b>{t('Aina:')}</b> {viewing.issue_category}</div>}
           <div style={{fontSize:12,color:'#7F1D1D'}}>{viewing.issues_description}</div>
         </div>}
         
@@ -3243,6 +3262,7 @@ export function SupervisorVisitsAdminPage(){
 // Admin anaweka targets na anaona performance ya masupervaiza
 // =====================================================
 export function SupervisorTargetsPage(){
+  const{t}=useLugha();
   const{supabase,user,businesses}=useApp();
   const[supervisors,setAgents]=React.useState([]);
   const[targets,setTargets]=React.useState([]);
@@ -3259,7 +3279,7 @@ export function SupervisorTargetsPage(){
   // Security: Admin only
   if(user?.role!=='admin')return <div style={{padding:40,textAlign:'center',background:'#FFF8E6',borderRadius:16,border:'2px solid #F2B705'}}>
     <div style={{fontSize:60,marginBottom:14}}>🔒</div>
-    <h2 style={{fontSize:22,fontWeight:900,color:'#92400E',margin:'0 0 10px'}}>UKURASA WA ADMIN TU</h2>
+    <h2 style={{fontSize:22,fontWeight:900,color:'#92400E',margin:'0 0 10px'}}>{t('UKURASA WA ADMIN TU')}</h2>
   </div>;
   
   // Load data — supervisors from users table + promo_codes
@@ -3418,7 +3438,7 @@ export function SupervisorTargetsPage(){
   
   const exportReport=()=>{
     const csvRows=[
-      ['Mwezi','Supevaiza','Wateja Wapya','Target','%','Ziara (Unique)','Ziara Target','%','Changamoto','Bonasi (TZS)'],
+      [t('Mwezi'),'Supevaiza',t('Wateja Wapya'),'Target','%',t('Ziara (Unique)'),t('Ziara Target'),'%','Changamoto','Bonasi (TZS)'],
       ...sortedByPerformance.map(p=>[
         `${monthLabel} ${period.year}`,
         p.supervisor.name||p.supervisor.email,
@@ -3454,7 +3474,7 @@ export function SupervisorTargetsPage(){
       <div style={{display:'flex',alignItems:'center',gap:14,flexWrap:'wrap'}}>
         <div style={{fontSize:32}}>📅</div>
         <div style={{flex:1,minWidth:180}}>
-          <div style={{fontSize:11,opacity:0.85,fontWeight:700,letterSpacing:1}}>MWEZI WA KUSAJILI</div>
+          <div style={{fontSize:11,opacity:0.85,fontWeight:700,letterSpacing:1}}>{t('MWEZI WA KUSAJILI')}</div>
           <div style={{fontSize:24,fontWeight:900}}>{monthLabel} {period.year}</div>
         </div>
         <div style={{display:'flex',gap:6}}>
@@ -3476,12 +3496,12 @@ export function SupervisorTargetsPage(){
         <div style={{fontSize:10,color:'#9AA5A0',marginTop:2}}>{totalStats.agentsWithTargets} wana target</div>
       </div>
       <div style={{background:'#fff',borderRadius:12,padding:14,borderLeft:'4px solid #3B82F6'}}>
-        <div style={{fontSize:10,color:'#1D4ED8',fontWeight:700}}>WATEJA WAPYA</div>
+        <div style={{fontSize:10,color:'#1D4ED8',fontWeight:700}}>{t('WATEJA WAPYA')}</div>
         <div style={{fontSize:24,fontWeight:900,color:'#3B82F6',marginTop:4}}>{totalStats.totalNewCustomers}</div>
         <div style={{fontSize:10,color:'#9AA5A0',marginTop:2}}>wameongezwa</div>
       </div>
       <div style={{background:'#fff',borderRadius:12,padding:14,borderLeft:'4px solid #8B5CF6'}}>
-        <div style={{fontSize:10,color:'#6D28D9',fontWeight:700}}>ZIARA (UNIQUE)</div>
+        <div style={{fontSize:10,color:'#6D28D9',fontWeight:700}}>{t('ZIARA (UNIQUE)')}</div>
         <div style={{fontSize:24,fontWeight:900,color:'#8B5CF6',marginTop:4}}>{totalStats.totalUniqueVisited}</div>
         <div style={{fontSize:10,color:'#9AA5A0',marginTop:2}}>{totalStats.totalVisits} jumla</div>
       </div>
@@ -3513,7 +3533,7 @@ export function SupervisorTargetsPage(){
         <div>Inaleta data...</div>
       </div>:sortedByPerformance.length===0?<div style={{textAlign:'center',padding:40,color:'#9AA5A0'}}>
         <div style={{fontSize:50,marginBottom:10}}>👥</div>
-        <div style={{fontWeight:700}}>Hakuna masupervaiza</div>
+        <div style={{fontWeight:700}}>{t('Hakuna masupervaiza')}</div>
       </div>:<div style={{display:'flex',flexDirection:'column',gap:12}}>
         {sortedByPerformance.map((p,idx)=>{
           const overallPct=p.target?Math.round(((p.newCustomers/p.targetNewCustomers)+(p.uniqueVisited/p.targetVisits))/2*100):0;
@@ -3599,7 +3619,7 @@ export function SupervisorTargetsPage(){
             </div>}
             
             {!p.target&&<div style={{padding:'8px 12px',background:'#FFF8E6',borderRadius:8,fontSize:11,color:'#92400E',fontWeight:700}}>
-              ⚠️ Hakuna target — bonyeza "Weka Target" kuanza kufuatilia
+              ⚠️ Hakuna target — bonyeza t('Weka Target') kuanza kufuatilia
             </div>}
           </div>;
         })}
@@ -3620,7 +3640,7 @@ export function SupervisorTargetsPage(){
           <div>
             <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>👥 Wateja Wapya</label>
             <input type="number" value={editTarget.target_new_customers} onChange={e=>setEditTarget({...editTarget,target_new_customers:e.target.value})} placeholder="10" style={{width:'100%',padding:'10px 12px',borderRadius:10,border:'1.5px solid #C2DED1',fontSize:14,boxSizing:'border-box'}}/>
-            <div style={{fontSize:10,color:'#9AA5A0',marginTop:3}}>Idadi ya wateja wapya wa kusajili</div>
+            <div style={{fontSize:10,color:'#9AA5A0',marginTop:3}}>{t('Idadi ya wateja wapya wa kusajili')}</div>
           </div>
           <div>
             <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>📋 Ziara (Unique)</label>
@@ -3633,11 +3653,11 @@ export function SupervisorTargetsPage(){
         
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:12}}>
           <div>
-            <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>Kwa Mteja Mpya (TZS)</label>
+            <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>{t('Kwa Mteja Mpya (TZS)')}</label>
             <input type="number" value={editTarget.bonus_per_customer} onChange={e=>setEditTarget({...editTarget,bonus_per_customer:e.target.value})} placeholder="5000" style={{width:'100%',padding:'10px 12px',borderRadius:10,border:'1.5px solid #FDF0CC',fontSize:14,boxSizing:'border-box'}}/>
           </div>
           <div>
-            <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>Kwa Ziara (TZS)</label>
+            <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>{t('Kwa Ziara (TZS)')}</label>
             <input type="number" value={editTarget.bonus_per_visit} onChange={e=>setEditTarget({...editTarget,bonus_per_visit:e.target.value})} placeholder="1000" style={{width:'100%',padding:'10px 12px',borderRadius:10,border:'1.5px solid #FDF0CC',fontSize:14,boxSizing:'border-box'}}/>
           </div>
         </div>
@@ -3675,12 +3695,12 @@ export function SupervisorTargetsPage(){
         {/* Hero stats */}
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:14}}>
           <div style={{background:'linear-gradient(135deg,#3B82F6,#1E40AF)',color:'#fff',padding:'14px 16px',borderRadius:12}}>
-            <div style={{fontSize:11,opacity:0.85,fontWeight:700}}>WATEJA WAPYA</div>
+            <div style={{fontSize:11,opacity:0.85,fontWeight:700}}>{t('WATEJA WAPYA')}</div>
             <div style={{fontSize:32,fontWeight:900}}>{viewAgent.newCustomers}</div>
             {viewAgent.target&&<div style={{fontSize:11,opacity:0.85,marginTop:2}}>Target: {viewAgent.targetNewCustomers} ({viewAgent.customerPct}%)</div>}
           </div>
           <div style={{background:'linear-gradient(135deg,#8B5CF6,#6D28D9)',color:'#fff',padding:'14px 16px',borderRadius:12}}>
-            <div style={{fontSize:11,opacity:0.85,fontWeight:700}}>ZIARA (UNIQUE)</div>
+            <div style={{fontSize:11,opacity:0.85,fontWeight:700}}>{t('ZIARA (UNIQUE)')}</div>
             <div style={{fontSize:32,fontWeight:900}}>{viewAgent.uniqueVisited}</div>
             {viewAgent.target&&<div style={{fontSize:11,opacity:0.85,marginTop:2}}>Target: {viewAgent.targetVisits} ({viewAgent.visitPct}%)</div>}
           </div>
@@ -3722,7 +3742,7 @@ export function SupervisorTargetsPage(){
         
         {viewAgent.newCustomers===0&&viewAgent.totalVisits===0&&<div style={{textAlign:'center',padding:30,color:'#9AA5A0'}}>
           <div style={{fontSize:40,marginBottom:8}}>📊</div>
-          <div style={{fontWeight:700}}>Hakuna shughuli mwezi huu</div>
+          <div style={{fontWeight:700}}>{t('Hakuna shughuli mwezi huu')}</div>
         </div>}
       </div>
     </Modal>}

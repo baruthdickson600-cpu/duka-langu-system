@@ -1,4 +1,5 @@
 import React,{useState,useEffect,useMemo,useCallback} from 'react';
+import {useLugha} from '../../context/LughaContext';
 import {useApp} from '../../context/AppContext';
 import {supabase} from '../../config/supabase';
 import {Modal,Btn,Input,Sel,Badge,Empty} from '../../components/UI';
@@ -72,6 +73,7 @@ const ombi=async(action,mwili)=>{
 };
 
 export default function MadeniPage(){
+  const{t}=useLugha();
   const{user}=useApp();
   const[madeni,setMadeni]=useState(null);
   const[malipo,setMalipo]=useState([]);
@@ -153,7 +155,7 @@ export default function MadeniPage(){
       lineHeight:1.6}}>{jibu.text}</div>}
 
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(135px,100%),1fr))',gap:10,marginBottom:14}}>
-      <Kadi lab="Jumla inayodaiwa" v={fmtMoney(m.salio)} rangi={m.salio>0?NYEKUNDU:G1}/>
+      <Kadi lab={t('Jumla inayodaiwa')} v={fmtMoney(m.salio)} rangi={m.salio>0?NYEKUNDU:G1}/>
       <Kadi lab="Wadaiwa" v={m.wadaiwa.size} rangi={INK}/>
       <Kadi lab="Yamechelewa" v={m.zimechelewa} rangi={m.zimechelewa?MANJANO:MUT}/>
       <Kadi lab="Yamelipwa" v={fmtMoney(m.jumla-m.salio)} rangi={G1}/>
@@ -172,7 +174,7 @@ export default function MadeniPage(){
     </div>
 
     <div className="card" style={{marginBottom:12,padding:'12px 14px'}}>
-      <Input placeholder="Tafuta mfanyakazi au deni…" value={tafuta} onChange={e=>setTafuta(e.target.value)}/>
+      <Input placeholder={t('Tafuta mfanyakazi au deni…')} value={tafuta} onChange={e=>setTafuta(e.target.value)}/>
     </div>
 
     {orodha.map(d=>{
@@ -198,8 +200,7 @@ export default function MadeniPage(){
               {d.due_date?` · lipe kabla ya ${d.due_date}`:''}
             </div>
             {d.hali==='cancelled'&&<div style={{fontSize:11.5,color:MUT,marginTop:5,lineHeight:1.6,
-              background:'#F6F8F7',borderRadius:9,padding:'7px 10px'}}>
-              Limefutwa na <b>{d.cancelled_by_name||'—'}</b>
+              background:'#F6F8F7',borderRadius:9,padding:'7px 10px'}}>{t('Limefutwa na')}<b>{d.cancelled_by_name||'—'}</b>
               {d.cancelled_reason?`: ${d.cancelled_reason}`:''}
             </div>}
           </div>
@@ -217,7 +218,7 @@ export default function MadeniPage(){
               fontSize:11.5,padding:'4px 0',flexWrap:'wrap'}}>
               <span style={{color:MUT}}>
                 {fmtMoney(x.amount)} · {x.njia==='mkono'
-                  ?`taslimu, ameandikwa na ${x.recorded_by_name||'—'}`:'kwa simu'}
+                  ?`taslimu, ameandikwa na ${x.recorded_by_name||'—'}`:t('kwa simu')}
               </span>
               <Badge color={x.status==='paid'?G1:x.status==='pending'?MANJANO:NYEKUNDU}>
                 {x.status==='paid'?'Imethibitishwa':x.status==='pending'?'Inasubiri':'Haikufaulu'}
@@ -228,17 +229,17 @@ export default function MadeniPage(){
 
         {(naweza&&d.hali!=='cancelled')&&<div style={{display:'flex',gap:7,marginTop:10,flexWrap:'wrap'}}>
           {Number(d.salio)>0&&<Btn v="ghost" style={{padding:'7px 13px',fontSize:11.5}}
-            onClick={()=>setMkono(d)}>Andika malipo ya taslimu</Btn>}
+            onClick={()=>setMkono(d)}>{t('Andika malipo ya taslimu')}</Btn>}
           {anawezaKufuta(user,d,yake)
             ?<Btn v="ghost" style={{padding:'7px 13px',fontSize:11.5,color:NYEKUNDU}}
-              onClick={()=>setFuta(d)}>Futa deni</Btn>
+              onClick={()=>setFuta(d)}>{t('Futa deni')}</Btn>
             :sababu?<span style={{fontSize:10.5,color:MUT,alignSelf:'center',lineHeight:1.5}}>{sababu}</span>:null}
         </div>}
       </div>;
     })}
 
     {!orodha.length&&<div className="card" style={{padding:'26px 0'}}>
-      <Empty icon="💳" text={tafuta?'Hakuna linalolingana':'Hakuna deni kwenye kundi hili'}/>
+      <Empty icon="💳" text={tafuta?'Hakuna linalolingana':t('Hakuna deni kwenye kundi hili')}/>
     </div>}
 
     {kosa&&<div style={{background:'#FBECE9',borderRadius:12,padding:'11px 14px',marginTop:12,
@@ -268,6 +269,7 @@ function Kadi({lab,v,rangi}){
 // asingeliona wala kuweza kulipa.
 // ============================================================
 function AndikaDeni({open,watu,user,onClose,onAndikwa}){
+  const{t}=useLugha();
   const[f,setF]=useState({user_id:'',kichwa:'',maelezo:'',amount:'',due_date:''});
   const[busy,setBusy]=useState(false);
   const[kosa,setKosa]=useState('');
@@ -281,9 +283,9 @@ function AndikaDeni({open,watu,user,onClose,onAndikwa}){
 
   const hifadhi=async()=>{
     setKosa('');
-    if(!f.user_id)return setKosa('Chagua mfanyakazi.');
-    if(!f.kichwa.trim())return setKosa('Andika deni ni la nini.');
-    if(kiasi<1)return setKosa('Weka kiasi cha deni.');
+    if(!f.user_id)return setKosa(t('Chagua mfanyakazi.'));
+    if(!f.kichwa.trim())return setKosa(t('Andika deni ni la nini.'));
+    if(kiasi<1)return setKosa(t('Weka kiasi cha deni.'));
     setBusy(true);
     try{
       const{data:safu,error}=await supabase.from('staff_debts').insert({
@@ -304,7 +306,7 @@ function AndikaDeni({open,watu,user,onClose,onAndikwa}){
       // SMS linasemwa wazi badala ya kutupa deni zima.
       let habari='';
       if(!mtu?.phone){
-        habari=` ${mtu?.name||'Mfanyakazi'} hana namba ya simu — hajaarifiwa.`;
+        habari=` ${mtu?.name||t('Mfanyakazi')} hana namba ya simu — hajaarifiwa.`;
       }else{
         const r=await tumaSms(mtu.phone,smsDeniJipya({
           kichwa:f.kichwa.trim(),
@@ -321,8 +323,8 @@ function AndikaDeni({open,watu,user,onClose,onAndikwa}){
     setBusy(false);
   };
 
-  return <Modal open onClose={onClose} title="Andika deni">
-    <Sel label="Mfanyakazi *" value={f.user_id} onChange={e=>s('user_id',e.target.value)}
+  return <Modal open onClose={onClose} title={t('Andika deni')}>
+    <Sel label={t('Mfanyakazi *')} value={f.user_id} onChange={e=>s('user_id',e.target.value)}
       options={[{value:'',label:'— Chagua —'},
         ...watu.map(u=>({value:u.id,
           label:`${u.name||u.email} — ${cheoLab(cheoCha(u))}${u.phone?'':' (hana simu)'}`}))]}/>
@@ -336,13 +338,13 @@ function AndikaDeni({open,watu,user,onClose,onAndikwa}){
       {mtu.name||'Huyu'} hana namba ya simu — hatapokea SMS wala ukumbusho. Aijaze kwenye Wasifu Wangu.
     </div>}
 
-    <Input label="Deni ni la nini? *" value={f.kichwa} onChange={e=>s('kichwa',e.target.value)}
-      placeholder="Mfano: Advance ya mshahara wa Desemba"/>
+    <Input label={t('Deni ni la nini? *')} value={f.kichwa} onChange={e=>s('kichwa',e.target.value)}
+      placeholder={t('Mfano: Advance ya mshahara wa Desemba')}/>
     <Input label="Maelezo (hiari)" value={f.maelezo} onChange={e=>s('maelezo',e.target.value)}
-      placeholder="Mfano: Ameomba kwa matibabu"/>
-    <Input label="Kiasi (TZS) *" type="number" value={f.amount} onChange={e=>s('amount',e.target.value)}
+      placeholder={t('Mfano: Ameomba kwa matibabu')}/>
+    <Input label={t('Kiasi (TZS) *')} type="number" value={f.amount} onChange={e=>s('amount',e.target.value)}
       placeholder="200000"/>
-    <Input label="Alipe kabla ya (hiari)" type="date" value={f.due_date}
+    <Input label={t('Alipe kabla ya (hiari)')} type="date" value={f.due_date}
       onChange={e=>s('due_date',e.target.value)} min={leo()}/>
 
     <div style={{background:'#F6F8F7',borderRadius:11,padding:'10px 13px',margin:'12px 0',
@@ -356,7 +358,7 @@ function AndikaDeni({open,watu,user,onClose,onAndikwa}){
 
     <div style={{display:'flex',gap:8}}>
       <Btn v="ghost" style={{flex:1}} onClick={onClose}>Acha</Btn>
-      <Btn style={{flex:2}} disabled={busy} onClick={hifadhi}>{busy?'Inahifadhi…':'Hifadhi deni'}</Btn>
+      <Btn style={{flex:2}} disabled={busy} onClick={hifadhi}>{busy?'Inahifadhi…':t('Hifadhi deni')}</Btn>
     </div>
   </Modal>;
 }
@@ -365,6 +367,7 @@ function AndikaDeni({open,watu,user,onClose,onAndikwa}){
 // FUTA DENI — kwa sababu iliyoandikwa
 // ============================================================
 function FutaDeni({d,onClose,onFutwa}){
+  const{t}=useLugha();
   const[sababu,setSababu]=useState('');
   const[busy,setBusy]=useState(false);
   const[kosa,setKosa]=useState('');
@@ -377,25 +380,24 @@ function FutaDeni({d,onClose,onFutwa}){
     try{
       const{data,error}=await supabase.rpc('dl_deni_futa',{p_id:d.id,p_sababu:sababu.trim()});
       if(error)throw error;
-      if(!data?.ok){setKosa(data?.kosa||'Imeshindikana kufuta.');setBusy(false);return}
+      if(!data?.ok){setKosa(data?.kosa||t('Imeshindikana kufuta.'));setBusy(false);return}
       onFutwa?.(`Deni la ${d.jina||'mfanyakazi'} limefutwa.`);
       onClose();
     }catch(e){setKosa(hitilafu(e))}
     setBusy(false);
   };
 
-  return <Modal open onClose={onClose} title="Futa deni">
+  return <Modal open onClose={onClose} title={t('Futa deni')}>
     <div style={{background:'#F6F8F7',borderRadius:13,padding:'13px 15px',marginBottom:14}}>
       <div style={{fontSize:13.5,fontWeight:800,color:INK}}>{d.jina}</div>
       <div style={{fontSize:12.5,color:MUT,marginTop:3}}>{d.kichwa} — {fmtMoney(d.amount)}</div>
     </div>
 
-    <div style={{fontSize:12.5,color:MUT,lineHeight:1.7,marginBottom:12}}>
-      Deni halitatoweka — litawekwa alama ya <b style={{color:INK}}>limefutwa</b>, pamoja na jina lako,
+    <div style={{fontSize:12.5,color:MUT,lineHeight:1.7,marginBottom:12}}>{t('Deni halitatoweka — litawekwa alama ya')}<b style={{color:INK}}>limefutwa</b>, pamoja na jina lako,
       tarehe na sababu. Mdaiwa na msimamizi wataiona sababu hii.
     </div>
 
-    <Input label="Kwa nini unalifuta? *" value={sababu} onChange={e=>setSababu(e.target.value)}
+    <Input label={t('Kwa nini unalifuta? *')} value={sababu} onChange={e=>setSababu(e.target.value)}
       placeholder="Mfano: Niliandika mara mbili kwa bahati mbaya"/>
 
     {kosa&&<div style={{background:'#FBECE9',color:NYEKUNDU,fontSize:12.5,fontWeight:600,
@@ -404,7 +406,7 @@ function FutaDeni({d,onClose,onFutwa}){
     <div style={{display:'flex',gap:8}}>
       <Btn v="ghost" style={{flex:1}} onClick={onClose}>Acha</Btn>
       <Btn style={{flex:2,background:'linear-gradient(135deg,#C2412D,#991B1B)',borderColor:'transparent'}}
-        disabled={busy} onClick={futa}>{busy?'Inafuta…':'Futa deni'}</Btn>
+        disabled={busy} onClick={futa}>{busy?'Inafuta…':t('Futa deni')}</Btn>
     </div>
   </Modal>;
 }
@@ -417,6 +419,7 @@ function FutaDeni({d,onClose,onFutwa}){
 // malipo asiyoyapokea anaonekana.
 // ============================================================
 function MalipoYaMkono({d,onClose,onLipwa}){
+  const{t}=useLugha();
   const[kiasi,setKiasi]=useState('');
   const[busy,setBusy]=useState(false);
   const[kosa,setKosa]=useState('');
@@ -428,23 +431,23 @@ function MalipoYaMkono({d,onClose,onLipwa}){
 
   const hifadhi=async()=>{
     setKosa('');
-    if(kiasiN<1)return setKosa('Weka kiasi kilicholipwa.');
+    if(kiasiN<1)return setKosa(t('Weka kiasi kilicholipwa.'));
     if(kiasiN>salioLa)return setKosa(`Deni ni ${fmtMoney(salioLa)}. Huwezi kuandika zaidi.`);
     setBusy(true);
     const r=await ombi('deni_mkono',{debt_id:d.id,amount:kiasiN});
-    if(!r?.success){setKosa(r?.error||'Imeshindikana.');setBusy(false);return}
+    if(!r?.success){setKosa(r?.error||t('Imeshindikana.'));setBusy(false);return}
     onLipwa?.(`Malipo ya ${fmtMoney(kiasiN)} yameandikwa. SMS zimetumwa kwa mdaiwa na msimamizi.`);
     onClose();
     setBusy(false);
   };
 
-  return <Modal open onClose={onClose} title="Malipo ya taslimu">
+  return <Modal open onClose={onClose} title={t('Malipo ya taslimu')}>
     <div style={{background:'#F6F8F7',borderRadius:13,padding:'13px 15px',marginBottom:14}}>
       <div style={{fontSize:13.5,fontWeight:800,color:INK}}>{d.jina}</div>
       <div style={{fontSize:12.5,color:MUT,marginTop:3}}>{d.kichwa} — anadaiwa {fmtMoney(salioLa)}</div>
     </div>
 
-    <Input label="Kiasi alicholipa (TZS) *" type="number" value={kiasi}
+    <Input label={t('Kiasi alicholipa (TZS) *')} type="number" value={kiasi}
       onChange={e=>setKiasi(e.target.value)}/>
 
     <div style={{background:'#FFF8E6',border:'1px solid #F2D98B',borderRadius:11,padding:'10px 13px',
@@ -458,7 +461,7 @@ function MalipoYaMkono({d,onClose,onLipwa}){
 
     <div style={{display:'flex',gap:8}}>
       <Btn v="ghost" style={{flex:1}} onClick={onClose}>Acha</Btn>
-      <Btn style={{flex:2}} disabled={busy} onClick={hifadhi}>{busy?'Inahifadhi…':'Andika malipo'}</Btn>
+      <Btn style={{flex:2}} disabled={busy} onClick={hifadhi}>{busy?'Inahifadhi…':t('Andika malipo')}</Btn>
     </div>
   </Modal>;
 }
@@ -471,5 +474,5 @@ function hitilafu(e){
     return 'Hauruhusiwi kufanya hili. Mhasibu na msimamizi pekee ndio wanaoandika madeni.';
   if(e?.code==='23503')return 'Mfanyakazi huyu hayupo tena kwenye mfumo.';
   if(e?.code==='23514')return 'Kiasi cha deni lazima kiwe zaidi ya sifuri.';
-  return m||'Imeshindikana.';
+  return m||t('Imeshindikana.');
 }

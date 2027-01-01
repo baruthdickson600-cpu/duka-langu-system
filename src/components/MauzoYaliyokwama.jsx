@@ -1,4 +1,5 @@
 import React,{useState,useEffect} from 'react';
+import {useLugha} from '../context/LughaContext';
 import {useApp} from '../context/AppContext';
 
 // ============================================================
@@ -19,6 +20,7 @@ import {useApp} from '../context/AppContext';
 // ============================================================
 
 export default function MauzoYaliyokwama({open,onClose}){
+  const{t}=useLugha();
   const{getStuckSales,retryFailedSales}=useApp();
   const[recover,setRecover]=useState([]);
   const[recovering,setRecovering]=useState(false);
@@ -42,12 +44,11 @@ export default function MauzoYaliyokwama({open,onClose}){
     <div onClick={()=>setRecoverOpen(false)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.55)',zIndex:9999,display:'grid',placeItems:'center',padding:16}}>
       <div onClick={e=>e.stopPropagation()} className="card" style={{maxWidth:560,width:'100%',maxHeight:'85vh',overflowY:'auto',cursor:'default'}}>
         <h3 style={{fontSize:17,fontWeight:900,color:'#C2412D',margin:'0 0 6px'}}>⚠️ Mauzo Yaliyokwama</h3>
-        <p style={{fontSize:12,color:'#5C6A62',margin:'0 0 14px',lineHeight:1.55}}>
-          Mauzo haya <b>yapo kwenye kifaa hiki</b> lakini hayajafika kwenye mfumo, kwa hiyo hayaonekani kwenye ripoti.
-          Data yake ni kamili. Bonyeza <b>Rudisha</b> ili yaingie.
+        <p style={{fontSize:12,color:'#5C6A62',margin:'0 0 14px',lineHeight:1.55}}>{t('Mauzo haya')}<b>yapo kwenye kifaa hiki</b> lakini hayajafika kwenye mfumo, kwa hiyo hayaonekani kwenye ripoti.
+          Data yake ni kamili. Bonyeza <b>{t('Rudisha')}</b> ili yaingie.
         </p>
         {recover.length===0
-          ? <p style={{fontSize:13,color:'#5C6A62'}}>Hakuna mauzo yaliyokwama kwenye kifaa hiki.</p>
+          ? <p style={{fontSize:13,color:'#5C6A62'}}>{t('Hakuna mauzo yaliyokwama kwenye kifaa hiki.')}</p>
           : <>
             {/* Muhtasari kwa kila siku — kujua haraka siku zipi zina mauzo yaliyokwama */}
             {(()=>{
@@ -60,7 +61,7 @@ export default function MauzoYaliyokwama({open,onClose}){
               const days=Object.entries(byDay);
               if(days.length<2)return null;
               return <div style={{marginBottom:12,padding:'10px 12px',borderRadius:10,background:'#FFF8E6',border:'1px solid #F2D98B'}}>
-                <div style={{fontSize:10.5,fontWeight:800,color:'#92400E',letterSpacing:.5,marginBottom:7}}>KWA SIKU</div>
+                <div style={{fontSize:10.5,fontWeight:800,color:'#92400E',letterSpacing:.5,marginBottom:7}}>{t('KWA SIKU')}</div>
                 {days.map(([d,v])=><div key={d} style={{display:'flex',justifyContent:'space-between',fontSize:12,padding:'3px 0'}}>
                   <span style={{color:'#17231D',fontWeight:600}}>{d}</span>
                   <span style={{color:'#5C6A62'}}>{v.n} mauzo · <b style={{color:'#92400E'}}>{v.t.toLocaleString()}</b></span>
@@ -76,7 +77,7 @@ export default function MauzoYaliyokwama({open,onClose}){
                       {d.toLocaleDateString('sw-TZ',{day:'numeric',month:'short'})} · {d.toLocaleTimeString('sw-TZ',{hour:'2-digit',minute:'2-digit'})}
                     </div>
                     <div style={{fontSize:10.5,color:'#5C6A62',marginTop:1}}>
-                      {(r.items||[]).length} bidhaa · {r.customer_name||'Mteja wa kawaida'}
+                      {(r.items||[]).length} bidhaa · {r.customer_name||t('Mteja wa kawaida')}
                       {r.sync_status==='failed'&&<span style={{color:'#C2412D',fontWeight:700}}> · ilikataliwa</span>}
                     </div>
                   </div>

@@ -1,4 +1,5 @@
 import React,{useState,useEffect} from 'react';
+import {useLugha} from '../../context/LughaContext';
 import {useApp} from '../../context/AppContext';
 import {supabase} from '../../config/supabase';
 import {Btn,Input,Sel,Badge} from '../../components/UI';
@@ -28,6 +29,7 @@ const MANJANO='#B45309',NYEKUNDU='#C2412D';
 const herufiZa=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'?';
 
 export default function WasifuPage(){
+  const{t}=useLugha();
   const{user,setUser}=useApp();
   const[f,setF]=useState({});
   const[inasoma,setInasoma]=useState(true);
@@ -64,8 +66,8 @@ export default function WasifuPage(){
   const hifadhi=async()=>{
     setKosa('');setJibu('');
     if(!String(f.name||'').trim())return setKosa('Jina linahitajika.');
-    if(!simuNiSahihi(f.phone))return setKosa('Namba ya simu si sahihi — tumia 0713000000.');
-    if(f.ndugu_simu&&!simuNiSahihi(f.ndugu_simu))return setKosa('Namba ya simu ya ndugu si sahihi.');
+    if(!simuNiSahihi(f.phone))return setKosa(t('Namba ya simu si sahihi — tumia 0713000000.'));
+    if(f.ndugu_simu&&!simuNiSahihi(f.ndugu_simu))return setKosa(t('Namba ya simu ya ndugu si sahihi.'));
     setBusy(true);
     try{
       const{data,error}=await supabase.rpc('dl_wasifu_wangu',{
@@ -82,12 +84,12 @@ export default function WasifuPage(){
         p_maelezo:f.maelezo||null,
       });
       if(error)throw error;
-      if(!data?.ok)setKosa(data?.kosa||'Imeshindikana kuhifadhi.');
+      if(!data?.ok)setKosa(data?.kosa||t('Imeshindikana kuhifadhi.'));
       else{
         setF({...data.mtu});
         // Mfumo mzima uone jina na simu mpya mara moja
         if(setUser)setUser(u=>u?{...u,...data.mtu}:u);
-        setJibu('Taarifa zako zimehifadhiwa. Asante.');
+        setJibu(t('Taarifa zako zimehifadhiwa. Asante.'));
       }
     }catch(e){setKosa(hitilafu(e))}
     setBusy(false);
@@ -104,7 +106,7 @@ export default function WasifuPage(){
         {herufiZa(f.name||f.email)}
       </div>
       <div style={{flex:'1 1 180px',minWidth:0}}>
-        <div style={{fontSize:18,fontWeight:900,lineHeight:1.25}}>{f.name||f.email||'Wasifu Wangu'}</div>
+        <div style={{fontSize:18,fontWeight:900,lineHeight:1.25}}>{f.name||f.email||t('Wasifu Wangu')}</div>
         <div style={{fontSize:12,opacity:.85,marginTop:3}}>
           {cheoLab(cheoCha(f))}{f.email?` · ${f.email}`:''}
         </div>
@@ -118,7 +120,7 @@ export default function WasifuPage(){
     {/* ===== KILICHOBAKI ===== */}
     {p<100&&<div style={{background:'#FFF8E6',border:'1px solid #F2D98B',borderRadius:13,
       padding:'12px 15px',marginBottom:14,fontSize:12.5,color:'#92400E',lineHeight:1.7}}>
-      <b>Taarifa zako bado hazijakamilika.</b> Hazijajazwa: {pungufu.join(', ')}.
+      <b>{t('Taarifa zako bado hazijakamilika.')}</b> Hazijajazwa: {pungufu.join(', ')}.
     </div>}
 
     {jibu&&<div style={{background:'#E6F2EC',color:'#15803D',borderRadius:12,padding:'11px 15px',
@@ -126,10 +128,10 @@ export default function WasifuPage(){
 
     <div className="card">
       <Sehemu>Utambulisho</Sehemu>
-      <Input label="Jina kamili *" value={f.name||''} onChange={e=>set('name',e.target.value)}/>
-      <Input label="Namba ya simu *" value={f.phone||''} onChange={e=>set('phone',safishaSimu(e.target.value))}
+      <Input label={t('Jina kamili *')} value={f.name||''} onChange={e=>set('name',e.target.value)}/>
+      <Input label={t('Namba ya simu *')} value={f.phone||''} onChange={e=>set('phone',safishaSimu(e.target.value))}
         placeholder="0713000000"/>
-      {f.phone&&!simuNiSahihi(f.phone)&&<Onyo bad>Namba si sahihi — tumia 0713000000 au 255713000000</Onyo>}
+      {f.phone&&!simuNiSahihi(f.phone)&&<Onyo bad>{t('Namba si sahihi — tumia 0713000000 au 255713000000')}</Onyo>}
       <div style={{fontSize:11,color:MUT,marginTop:-6,marginBottom:10,lineHeight:1.6}}>
         Arifa zote za mfumo zinakuja kwenye namba hii.
       </div>
@@ -142,7 +144,7 @@ export default function WasifuPage(){
 
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:10}}>
         <div>
-          <Input label="Tarehe ya kuzaliwa" type="date" value={f.tarehe_kuzaliwa||''}
+          <Input label={t('Tarehe ya kuzaliwa')} type="date" value={f.tarehe_kuzaliwa||''}
             onChange={e=>set('tarehe_kuzaliwa',e.target.value)}/>
           {onyoDob?<Onyo>{onyoDob}</Onyo>
             :miaka!=null?<div style={{fontSize:11,color:MUT,marginTop:-6,marginBottom:10}}>Miaka {miaka}</div>:null}
@@ -154,29 +156,26 @@ export default function WasifuPage(){
       <Input label="Anwani" value={f.anwani||''} onChange={e=>set('anwani',e.target.value)}
         placeholder="Mfano: Bomavillage, Urambo"/>
 
-      <Sehemu>Kazi</Sehemu>
+      <Sehemu>{t('Kazi')}</Sehemu>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:10}}>
-        <Input label="Cheo cha kazi" value={f.cheo_kazi||''} onChange={e=>set('cheo_kazi',e.target.value)}
+        <Input label={t('Cheo cha kazi')} value={f.cheo_kazi||''} onChange={e=>set('cheo_kazi',e.target.value)}
           placeholder="Mfano: Afisa Masoko Mkuu"/>
-        <Input label="Tarehe ya kuanza kazi" type="date" value={f.tarehe_kuanza||''}
+        <Input label={t('Tarehe ya kuanza kazi')} type="date" value={f.tarehe_kuanza||''}
           onChange={e=>set('tarehe_kuanza',e.target.value)}/>
       </div>
       <div style={{background:'#F6F8F7',borderRadius:11,padding:'9px 12px',marginBottom:10,
-        fontSize:11,color:MUT,lineHeight:1.6}}>
-        Cheo chako mfumoni ni <b style={{color:INK}}>{cheoLab(cheoCha(f))}</b> — hiki kinabadilishwa
+        fontSize:11,color:MUT,lineHeight:1.6}}>{t('Cheo chako mfumoni ni')}<b style={{color:INK}}>{cheoLab(cheoCha(f))}</b> — hiki kinabadilishwa
         na msimamizi pekee, si hapa.
       </div>
 
-      <Sehemu>Ndugu wa karibu</Sehemu>
-      <div style={{fontSize:11,color:MUT,marginTop:-4,marginBottom:9,lineHeight:1.6}}>
-        Mtu wa kumfuata dharura ikitokea.
-      </div>
+      <Sehemu>{t('Ndugu wa karibu')}</Sehemu>
+      <div style={{fontSize:11,color:MUT,marginTop:-4,marginBottom:9,lineHeight:1.6}}>{t('Mtu wa kumfuata dharura ikitokea.')}</div>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:10}}>
-        <Input label="Jina" value={f.ndugu_jina||''} onChange={e=>set('ndugu_jina',e.target.value)}/>
+        <Input label={t('Jina')} value={f.ndugu_jina||''} onChange={e=>set('ndugu_jina',e.target.value)}/>
         <div>
-          <Input label="Namba ya simu" value={f.ndugu_simu||''}
+          <Input label={t('Namba ya simu')} value={f.ndugu_simu||''}
             onChange={e=>set('ndugu_simu',safishaSimu(e.target.value))}/>
-          {f.ndugu_simu&&!simuNiSahihi(f.ndugu_simu)&&<Onyo bad>Namba si sahihi</Onyo>}
+          {f.ndugu_simu&&!simuNiSahihi(f.ndugu_simu)&&<Onyo bad>{t('Namba si sahihi')}</Onyo>}
         </div>
       </div>
 
@@ -192,7 +191,7 @@ export default function WasifuPage(){
         padding:'10px 13px',borderRadius:11,marginBottom:10,lineHeight:1.6}}>{kosa}</div>}
 
       <Btn style={{width:'100%'}} disabled={busy} onClick={hifadhi}>
-        {busy?'Inahifadhi…':'Hifadhi taarifa zangu'}
+        {busy?'Inahifadhi…':t('Hifadhi taarifa zangu')}
       </Btn>
     </div>
   </div>;
@@ -205,7 +204,7 @@ function hitilafu(e){
     return 'Mfumo bado haujaandaliwa kupokea taarifa hizi. Mwambie msimamizi aendeshe wasifu-wangu.sql.';
   if(e?.code==='42501'||/permission denied/i.test(m))
     return 'Hauruhusiwi kuhifadhi — ingia upya kisha jaribu tena.';
-  return m||'Imeshindikana kuhifadhi.';
+  return m||t('Imeshindikana kuhifadhi.');
 }
 
 const Sehemu=({children})=>(

@@ -1,4 +1,5 @@
 import React,{useState,useEffect,useMemo} from 'react';
+import {useLugha} from '../../context/LughaContext';
 import {useApp} from '../../context/AppContext';
 import {supabase} from '../../config/supabase';
 import {ombiLaAdmin} from '../../config/api';
@@ -27,6 +28,7 @@ import {
 const G1='#0A6E47',G2='#06502F',INK='#17231D',MUT='#5C6A62',LINE='#D6E2DB',SOFT='#E6F2EC';
 
 export default function WafanyakaziPage(){
+  const{t}=useLugha();
   const{user}=useApp();
   const[watu,setWatu]=useState([]);
   const[inasoma,setInasoma]=useState(true);
@@ -76,7 +78,7 @@ export default function WafanyakaziPage(){
       const{error}=await supabase.from('users').update({is_active:washa}).eq('id',u.id);
       if(error)throw error;
       setWatu(p=>p.map(x=>x.id===u.id?{...x,is_active:washa}:x));
-      setJibu({ok:true,text:washa?'Amerudishwa kazini.':'Ameondolewa — hatapokea arifa tena.'});
+      setJibu({ok:true,text:washa?'Amerudishwa kazini.':t('Ameondolewa — hatapokea arifa tena.')});
     }catch(e){setJibu({ok:false,text:'Imeshindikana: '+e.message})}
   };
 
@@ -86,7 +88,7 @@ export default function WafanyakaziPage(){
   const futaKabisa=async(u)=>{
     try{
       const{d}=await ombiLaAdmin(supabase,{action:'delete_employee',emp_id:u.id,emp_email:u.email});
-      if(!d?.success)return{error:d?.error||'Imeshindikana kufuta.'};
+      if(!d?.success)return{error:d?.error||t('Imeshindikana kufuta.')};
       setWatu(p=>p.filter(x=>x.id!==u.id));
       setFuta(null);
       setJibu({ok:true,text:`${u.name||u.email} amefutwa kabisa — safu na akaunti ya kuingia.`});
@@ -101,7 +103,7 @@ export default function WafanyakaziPage(){
       const{error}=await supabase.from('users').update(andaaKuhifadhi(f)).eq('id',f.id);
       if(error)return{error:error.message};
       setWatu(p=>p.map(x=>x.id===f.id?{...x,...andaaKuhifadhi(f)}:x));
-      setJibu({ok:true,text:'Taarifa zimehifadhiwa.'});
+      setJibu({ok:true,text:t('Taarifa zimehifadhiwa.')});
       return{ok:true};
     }catch(e){return{error:e.message}}
   };
@@ -118,13 +120,13 @@ export default function WafanyakaziPage(){
       padding:'10px 14px',borderRadius:11,marginBottom:12,fontWeight:600,fontSize:13}}>{jibu.text}</div>}
 
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(130px,100%),1fr))',gap:10,marginBottom:14}}>
-      <Kadi lab="Wanaofanya kazi" n={hai.length} rangi={G1}/>
-      <Kadi lab="Wasio na taarifa kamili" n={wasiokamilika} rangi={wasiokamilika?'#B45309':'#9AA5A0'}/>
-      <Kadi lab="Walioacha kazi" n={walioacha.length} rangi={MUT}/>
+      <Kadi lab={t('Wanaofanya kazi')} n={hai.length} rangi={G1}/>
+      <Kadi lab={t('Wasio na taarifa kamili')} n={wasiokamilika} rangi={wasiokamilika?'#B45309':'#9AA5A0'}/>
+      <Kadi lab={t('Walioacha kazi')} n={walioacha.length} rangi={MUT}/>
     </div>
 
     <div className="card" style={{marginBottom:12,padding:'12px 14px'}}>
-      <Input placeholder="Tafuta jina, simu, NIDA au cheo…" value={tafuta} onChange={e=>setTafuta(e.target.value)}/>
+      <Input placeholder={t('Tafuta jina, simu, NIDA au cheo…')} value={tafuta} onChange={e=>setTafuta(e.target.value)}/>
     </div>
 
     <div className="card" style={{padding:0,overflow:'hidden'}}>
@@ -141,7 +143,7 @@ export default function WafanyakaziPage(){
             </div>
             <div style={{fontSize:11.5,color:MUT,marginTop:3,lineHeight:1.7}}>
               <span style={{fontFamily:'ui-monospace,Menlo,monospace',color:u.phone?MUT:'#C2412D'}}>
-                {u.phone||'hana simu'}
+                {u.phone||t('hana simu')}
               </span>
               {u.cheo_kazi?` · ${u.cheo_kazi}`:''}
               {u.nida?<> · NIDA {fmtNida(u.nida)}</>:<span style={{color:'#B45309'}}> · hana NIDA</span>}
@@ -156,12 +158,12 @@ export default function WafanyakaziPage(){
           <div style={{display:'flex',gap:6,flex:'none',flexWrap:'wrap'}}>
             <Btn v="ghost" style={{padding:'6px 12px',fontSize:11.5}} onClick={()=>setHariri(u)}>Hariri</Btn>
             {!mimi&&<Btn v="ghost" style={{padding:'6px 12px',fontSize:11.5,color:'#B45309'}}
-              onClick={()=>badiliHali(u,false)}>Ameacha kazi</Btn>}
+              onClick={()=>badiliHali(u,false)}>{t('Ameacha kazi')}</Btn>}
           </div>
         </div>;
       })}
       {!inasoma&&!chuja(hai).length&&<div style={{padding:'26px 0'}}>
-        <Empty icon="👤" text={tafuta?'Hakuna anayelingana na utafutaji':'Hakuna mfanyakazi'}/>
+        <Empty icon="👤" text={tafuta?'Hakuna anayelingana na utafutaji':t('Hakuna mfanyakazi')}/>
       </div>}
       {inasoma&&<div style={{padding:'20px 15px',fontSize:12.5,color:MUT}}>Inasoma…</div>}
     </div>
@@ -188,7 +190,7 @@ export default function WafanyakaziPage(){
             </div>
             <div style={{display:'flex',gap:6,flex:'none'}}>
               <Btn v="ghost" style={{padding:'5px 11px',fontSize:11,color:G1}} onClick={()=>badiliHali(u,true)}>Mrudishe</Btn>
-              <Btn v="ghost" style={{padding:'5px 11px',fontSize:11,color:'#C2412D'}} onClick={()=>setFuta(u)}>Futa kabisa</Btn>
+              <Btn v="ghost" style={{padding:'5px 11px',fontSize:11,color:'#C2412D'}} onClick={()=>setFuta(u)}>{t('Futa kabisa')}</Btn>
             </div>
           </div>
         ))}
@@ -218,6 +220,7 @@ function Kadi({lab,n,rangi}){
 // FOMU YA TAARIFA
 // ============================================================
 function HaririMfanyakazi({row,onClose,onSave}){
+  const{t}=useLugha();
   const[f,setF]=useState(row||{});
   const[busy,setBusy]=useState(false);
   const[kosa,setKosa]=useState('');
@@ -250,9 +253,9 @@ function HaririMfanyakazi({row,onClose,onSave}){
     </div>}
 
     <Sehemu>Utambulisho</Sehemu>
-    <Input label="Jina kamili" value={f.name||''} onChange={e=>set('name',e.target.value)}/>
-    <Input label="Namba ya simu" value={f.phone||''} onChange={e=>set('phone',safishaSimu(e.target.value))} placeholder="0713000000"/>
-    {f.phone&&!simuNiSahihi(f.phone)&&<Onyo bad>Namba si sahihi — tumia 0713000000 au 255713000000</Onyo>}
+    <Input label={t('Jina kamili')} value={f.name||''} onChange={e=>set('name',e.target.value)}/>
+    <Input label={t('Namba ya simu')} value={f.phone||''} onChange={e=>set('phone',safishaSimu(e.target.value))} placeholder="0713000000"/>
+    {f.phone&&!simuNiSahihi(f.phone)&&<Onyo bad>{t('Namba si sahihi — tumia 0713000000 au 255713000000')}</Onyo>}
 
     <Input label="NIDA" value={f.nida||''} onChange={e=>set('nida',e.target.value)} placeholder="19900101-12345-00001-12"/>
     {onyoNida?<Onyo>{onyoNida}</Onyo>
@@ -260,7 +263,7 @@ function HaririMfanyakazi({row,onClose,onSave}){
 
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:10}}>
       <div>
-        <Input label="Tarehe ya kuzaliwa" type="date" value={f.tarehe_kuzaliwa||''} onChange={e=>set('tarehe_kuzaliwa',e.target.value)}/>
+        <Input label={t('Tarehe ya kuzaliwa')} type="date" value={f.tarehe_kuzaliwa||''} onChange={e=>set('tarehe_kuzaliwa',e.target.value)}/>
         {onyoDob?<Onyo>{onyoDob}</Onyo>
           :u!=null?<div style={{fontSize:11,color:MUT,marginTop:-6,marginBottom:10}}>Miaka {u}</div>:null}
       </div>
@@ -269,21 +272,19 @@ function HaririMfanyakazi({row,onClose,onSave}){
     </div>
     <Input label="Anwani" value={f.anwani||''} onChange={e=>set('anwani',e.target.value)} placeholder="Mfano: Bomavillage, Urambo"/>
 
-    <Sehemu>Kazi</Sehemu>
+    <Sehemu>{t('Kazi')}</Sehemu>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:10}}>
-      <Input label="Cheo cha kazi" value={f.cheo_kazi||''} onChange={e=>set('cheo_kazi',e.target.value)} placeholder="Mfano: Afisa Masoko Mkuu"/>
-      <Input label="Tarehe ya kuanza" type="date" value={f.tarehe_kuanza||''} onChange={e=>set('tarehe_kuanza',e.target.value)}/>
+      <Input label={t('Cheo cha kazi')} value={f.cheo_kazi||''} onChange={e=>set('cheo_kazi',e.target.value)} placeholder="Mfano: Afisa Masoko Mkuu"/>
+      <Input label={t('Tarehe ya kuanza')} type="date" value={f.tarehe_kuanza||''} onChange={e=>set('tarehe_kuanza',e.target.value)}/>
     </div>
 
-    <Sehemu>Ndugu wa karibu</Sehemu>
-    <div style={{fontSize:11,color:MUT,marginTop:-4,marginBottom:9,lineHeight:1.6}}>
-      Mtu wa kumfuata dharura ikitokea.
-    </div>
+    <Sehemu>{t('Ndugu wa karibu')}</Sehemu>
+    <div style={{fontSize:11,color:MUT,marginTop:-4,marginBottom:9,lineHeight:1.6}}>{t('Mtu wa kumfuata dharura ikitokea.')}</div>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:10}}>
-      <Input label="Jina" value={f.ndugu_jina||''} onChange={e=>set('ndugu_jina',e.target.value)}/>
+      <Input label={t('Jina')} value={f.ndugu_jina||''} onChange={e=>set('ndugu_jina',e.target.value)}/>
       <div>
-        <Input label="Namba ya simu" value={f.ndugu_simu||''} onChange={e=>set('ndugu_simu',safishaSimu(e.target.value))}/>
-        {f.ndugu_simu&&!simuNiSahihi(f.ndugu_simu)&&<Onyo bad>Namba si sahihi</Onyo>}
+        <Input label={t('Namba ya simu')} value={f.ndugu_simu||''} onChange={e=>set('ndugu_simu',safishaSimu(e.target.value))}/>
+        {f.ndugu_simu&&!simuNiSahihi(f.ndugu_simu)&&<Onyo bad>{t('Namba si sahihi')}</Onyo>}
       </div>
     </div>
 
@@ -299,7 +300,7 @@ function HaririMfanyakazi({row,onClose,onSave}){
 
     <div style={{display:'flex',gap:8}}>
       <Btn v="ghost" style={{flex:1}} onClick={onClose}>Acha</Btn>
-      <Btn style={{flex:2}} disabled={busy} onClick={tuma}>{busy?'Inahifadhi…':'Hifadhi'}</Btn>
+      <Btn style={{flex:2}} disabled={busy} onClick={tuma}>{busy?'Inahifadhi…':t('Hifadhi')}</Btn>
     </div>
   </Modal>;
 }
@@ -319,6 +320,7 @@ const Onyo=({children,bad})=>(
 // kisingetosha kwa kitendo kisichoweza kurudishwa.
 // ============================================================
 function FutaKabisa({u,onClose,onFuta}){
+  const{t}=useLugha();
   const[andika,setAndika]=useState('');
   const[busy,setBusy]=useState(false);
   const[kosa,setKosa]=useState('');
@@ -328,11 +330,10 @@ function FutaKabisa({u,onClose,onFuta}){
   const jina=(u.name||u.email||'').trim();
   const sahihi=andika.trim().toLowerCase()===jina.toLowerCase();
 
-  return <Modal open onClose={onClose} title="Futa kabisa">
+  return <Modal open onClose={onClose} title={t('Futa kabisa')}>
     <div style={{background:'#FBECE9',border:'1px solid #F3CFC8',borderRadius:13,padding:'13px 15px',marginBottom:14}}>
-      <div style={{fontSize:14,fontWeight:800,color:'#B91C1C',marginBottom:6}}>Hii haiwezi kurudishwa</div>
-      <div style={{fontSize:12.5,color:'#7F1D1D',lineHeight:1.7}}>
-        Safu ya <b>{jina}</b> itatoweka kabisa kwenye mfumo.
+      <div style={{fontSize:14,fontWeight:800,color:'#B91C1C',marginBottom:6}}>{t('Hii haiwezi kurudishwa')}</div>
+      <div style={{fontSize:12.5,color:'#7F1D1D',lineHeight:1.7}}>{t('Safu ya')}<b>{jina}</b> itatoweka kabisa kwenye mfumo.
         Hataweza kuingia, na hutaweza kumrudisha.
       </div>
     </div>
@@ -341,7 +342,7 @@ function FutaKabisa({u,onClose,onFuta}){
       <b style={{color:INK}}>Kinachobaki:</b> historia ya tiketi alizozishughulikia na mazungumzo yake
       — majina yamehifadhiwa kwenye rekodi zenyewe, si kwenye safu yake.<br/>
       <b style={{color:INK}}>Hakikisha:</b> kama unataka tu akome kupokea arifa, tumia
-      <b> "Ameacha kazi"</b> badala ya hii. Hiyo inarudishika.
+      <b> t('Ameacha kazi')</b> badala ya hii. Hiyo inarudishika.
     </div>
 
     <Input label={`Andika jina lake kuthibitisha: ${jina}`} value={andika}
@@ -363,7 +364,7 @@ function FutaKabisa({u,onClose,onFuta}){
           if(r?.error)setKosa(r.error);
           setBusy(false);
         }}>
-        {busy?'Inafuta…':'Futa kabisa'}
+        {busy?'Inafuta…':t('Futa kabisa')}
       </Btn>
     </div>
   </Modal>;

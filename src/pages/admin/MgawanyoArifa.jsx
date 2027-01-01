@@ -1,4 +1,5 @@
 import React,{useState,useEffect,useMemo} from 'react';
+import {useLugha} from '../../context/LughaContext';
 import {useApp} from '../../context/AppContext';
 import {supabase} from '../../config/supabase';
 import {Badge} from '../../components/UI';
@@ -32,6 +33,7 @@ const SWICHI=[
 ];
 
 export default function MgawanyoArifa(){
+  const{t}=useLugha();
   const{businesses=[],tickets=[],user}=useApp();
   const[cfg,setCfg]=useState({});
   const[watu,setWatu]=useState([]);
@@ -131,7 +133,7 @@ export default function MgawanyoArifa(){
             <div style={{display:'flex',gap:5,flexWrap:'wrap'}}>
               {arifa.length
                 ?arifa.map(a=><Badge key={a} color={G1}>{ainaLab(a)}</Badge>)
-                :<span style={{fontSize:11,color:MUT}}>Hapokei arifa za mfumo</span>}
+                :<span style={{fontSize:11,color:MUT}}>{t('Hapokei arifa za mfumo')}</span>}
             </div>
           </div>
           {wao.length>0&&<div style={{marginTop:6}}>
@@ -139,7 +141,7 @@ export default function MgawanyoArifa(){
               <div key={u.id} style={{display:'flex',alignItems:'center',gap:8,padding:'5px 0',flexWrap:'wrap'}}>
                 <span style={{fontSize:12,color:INK,fontWeight:600}}>{u.name||u.email}</span>
                 <span style={{fontSize:11.5,fontFamily:'ui-monospace,Menlo,monospace',color:u.phone?MUT:'#C2412D'}}>
-                  {u.phone||'(hana simu)'}
+                  {u.phone||t('(hana simu)')}
                 </span>
                 {niWakala(u)&&<span style={{fontSize:11,color:u.promo_code?MUT:'#C2412D'}}>· {u.promo_code||'hana promo code'}</span>}
                 {u.id===user?.id
@@ -148,14 +150,14 @@ export default function MgawanyoArifa(){
             ))}
           </div>}
           {cheo==='agent'
-            ?<div style={{fontSize:10.5,color:MUT,marginTop:4,fontStyle:'italic'}}>Wateja wake pekee, kwa promo code yake</div>
+            ?<div style={{fontSize:10.5,color:MUT,marginTop:4,fontStyle:'italic'}}>{t('Wateja wake pekee, kwa promo code yake')}</div>
             :cheo==='supervisor'
             ?<div style={{fontSize:10.5,color:MUT,marginTop:4,fontStyle:'italic'}}>Wateja WOTE — anasimamia, hana promo code</div>
             :null}
         </div>;
       })}
 
-      {inasoma&&<div style={{fontSize:12,color:MUT,paddingTop:10}}>Inasoma wafanyakazi…</div>}
+      {inasoma&&<div style={{fontSize:12,color:MUT,paddingTop:10}}>{t('Inasoma wafanyakazi…')}</div>}
       {!inasoma&&kosa&&<div style={{background:'#FBECE9',borderRadius:10,padding:'9px 12px',marginTop:10,
         fontSize:11.5,color:'#B91C1C',lineHeight:1.6}}>{kosa}</div>}
 
@@ -166,14 +168,14 @@ export default function MgawanyoArifa(){
       </div>}
       {wakalaBilaCode.length>0&&<div style={{background:'#FFF8E6',color:'#92400E',fontSize:11.5,
         padding:'9px 12px',borderRadius:10,marginTop:8,lineHeight:1.6}}>
-        <b>Mawakala hawa hawana promo code:</b> {wakalaBilaCode.map(u=>u.name||u.email).join(', ')}.
+        <b>{t('Mawakala hawa hawana promo code:')}</b> {wakalaBilaCode.map(u=>u.name||u.email).join(', ')}.
         Bila hiyo hawatambuliwi wateja wao, kwa hiyo hawapokei arifa yoyote ya mteja.
       </div>}
       {msimamiziNaCode.length>0&&<div style={{background:'#FFF8E6',color:'#92400E',fontSize:11.5,
         padding:'9px 12px',borderRadius:10,marginTop:8,lineHeight:1.6}}>
         <b>Supervisor hawa bado wana promo code:</b> {msimamiziNaCode.map(u=>`${u.name||u.email} (${u.promo_code})`).join(', ')}.
         Code haitumiki tena kwa supervisor — anaona wateja wote. Kama aliwahi kuleta wateja kwa code hiyo,
-        amua: mbadilishie cheo kuwa <b>Wakala</b>, au hamishia wateja wake kwa wakala mwingine.
+        amua: mbadilishie cheo kuwa <b>{t('Wakala')}</b>, au hamishia wateja wake kwa wakala mwingine.
       </div>}
 
       <div style={{marginTop:12,paddingTop:10,borderTop:`1px solid ${LINE}`,fontSize:11.5,color:MUT,lineHeight:1.7}}>
@@ -187,7 +189,7 @@ export default function MgawanyoArifa(){
 
     {/* ===== SWICHI ===== */}
     <div className="card" style={{marginBottom:14}}>
-      <h3 style={{fontSize:14.5,fontWeight:800,margin:'0 0 4px',color:INK}}>Arifa zinazofanya kazi</h3>
+      <h3 style={{fontSize:14.5,fontWeight:800,margin:'0 0 4px',color:INK}}>{t('Arifa zinazofanya kazi')}</h3>
       <p style={{fontSize:11.5,color:MUT,margin:'0 0 10px'}}>Zote zimewashwa. Zima kama hutaki gharama ya SMS.</p>
       {SWICHI.map(([k,jina,maelezo],i)=>{
         const hai=imewashwa(k),zimwa=i>0&&kuuImezimwa;
@@ -221,9 +223,9 @@ export default function MgawanyoArifa(){
       <Mfano jina={`Kwa masoko na mawakala — wasiolipa (${wapokeajiWa(watu,'wasiolipa').length})`}
         m={smsWasiolipa({idadi:wasiolipa.length,orodha:wasiolipa})||'(Hakuna mteja anayetakiwa kufuatiliwa leo)'}/>
       <Mfano jina={`Kwa masoko na mawakala — tiketi mpya (${wapokeajiWa(watu,'tiketi').length})`}
-        m={smsTiketiKazi({no:'TK-2026-000123',biashara:businesses?.[0]?.name||'DUKA LA MFANO',
+        m={smsTiketiKazi({no:'TK-2026-000123',biashara:businesses?.[0]?.name||t('DUKA LA MFANO'),
           kitengo:'kiufundi',priority:'urgent',simu:businesses?.[0]?.phone||'0754812390'})}/>
-      <Mfano jina="Kwa mteja — tiketi imepokelewa"
+      <Mfano jina={t('Kwa mteja — tiketi imepokelewa')}
         m={smsTiketiMpya({no:'TK-2026-000123',kitengo:'kiufundi'})}/>
     </div>
   </div>;

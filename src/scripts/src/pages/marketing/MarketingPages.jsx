@@ -512,32 +512,32 @@ export function MktTokensPage(){
 
       {/* Token List */}
       <div className="card">
-        {filtered.map(t=>(
-          <div key={t.id} style={{padding:'14px 0',borderBottom:'1px solid #F6F8F7',display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
+        {filtered.map(kpz=>(
+          <div key={kpz.id} style={{padding:'14px 0',borderBottom:'1px solid #F6F8F7',display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
             {/* Icon */}
-            <div style={{width:44,height:44,borderRadius:12,background:t.used?'#FFF8E6':'#E6F2EC',display:'flex',alignItems:'center',justifyContent:'center',fontSize:20,flexShrink:0}}>
-              {t.used?'✅':'🔑'}
+            <div style={{width:44,height:44,borderRadius:12,background:kpz.used?'#FFF8E6':'#E6F2EC',display:'flex',alignItems:'center',justifyContent:'center',fontSize:20,flexShrink:0}}>
+              {kpz.used?'✅':'🔑'}
             </div>
             
             {/* Details */}
             <div style={{flex:1,minWidth:180}}>
               <div style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
-                <span style={{fontFamily:'monospace',fontWeight:800,fontSize:15,background:t.used?'#FFF8E6':'#E6F2EC',padding:'4px 12px',borderRadius:8,color:t.used?'#92400E':'#0A6E47',letterSpacing:1}}>{t.code}</span>
-                <Badge color={t.plan==='premium'?'#8B5CF6':t.plan==='biashara'?'#F2B705':'#5C6A62'}>{(t.plan||'basic').toUpperCase()}</Badge>
-                <Badge color={t.used?'#F2B705':'#0A6E47'}>{t.used?'Imetumika':'Inapatikana'}</Badge>
+                <span style={{fontFamily:'monospace',fontWeight:800,fontSize:15,background:kpz.used?'#FFF8E6':'#E6F2EC',padding:'4px 12px',borderRadius:8,color:kpz.used?'#92400E':'#0A6E47',letterSpacing:1}}>{kpz.code}</span>
+                <Badge color={kpz.plan==='premium'?'#8B5CF6':kpz.plan==='biashara'?'#F2B705':'#5C6A62'}>{(kpz.plan||'basic').toUpperCase()}</Badge>
+                <Badge color={kpz.used?'#F2B705':'#0A6E47'}>{kpz.used?'Imetumika':'Inapatikana'}</Badge>
               </div>
               <div style={{fontSize:12,color:'#5C6A62',marginTop:5}}>
-                📅 Siku: <b>{t.days}</b> • Imetengenezwa: {fmtDate(t.created_at)}
+                📅 Siku: <b>{kpz.days}</b> • Imetengenezwa: {fmtDate(kpz.created_at)}
               </div>
-              {t.used&&<div style={{fontSize:12,marginTop:4,background:'#FFF8E6',borderRadius:6,padding:'4px 10px',display:'inline-block'}}>
-                <span style={{color:'#92400E'}}>🏪 Imefungua: <b>{getBizName(t)}</b></span>
-                {t.used_at&&<span style={{color:'#9AA5A0',marginLeft:8}}>• {fmtDate(t.used_at)}</span>}
+              {kpz.used&&<div style={{fontSize:12,marginTop:4,background:'#FFF8E6',borderRadius:6,padding:'4px 10px',display:'inline-block'}}>
+                <span style={{color:'#92400E'}}>🏪 Imefungua: <b>{getBizName(kpz)}</b></span>
+                {kpz.used_at&&<span style={{color:'#9AA5A0',marginLeft:8}}>• {fmtDate(kpz.used_at)}</span>}
               </div>}
             </div>
             
             {/* Actions */}
             <div style={{textAlign:'right',flexShrink:0}}>
-              {!t.used&&<button onClick={()=>{navigator.clipboard.writeText(t.code);alert('Token imecopy: '+t.code)}} style={{padding:'8px 16px',borderRadius:10,border:'2px solid #0A6E47',background:'#E6F2EC',fontWeight:700,fontSize:12,cursor:'pointer',color:'#0A6E47',display:'flex',alignItems:'center',gap:4}}>
+              {!kpz.used&&<button onClick={()=>{navigator.clipboard.writeText(kpz.code);alert('Token imecopy: '+kpz.code)}} style={{padding:'8px 16px',borderRadius:10,border:'2px solid #0A6E47',background:'#E6F2EC',fontWeight:700,fontSize:12,cursor:'pointer',color:'#0A6E47',display:'flex',alignItems:'center',gap:4}}>
                 📋 Copy Code
               </button>}
             </div>

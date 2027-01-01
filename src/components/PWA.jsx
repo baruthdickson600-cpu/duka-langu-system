@@ -1,4 +1,5 @@
 import React,{useState,useEffect} from 'react';
+import {useLugha} from '../context/LughaContext';
 import {inatumikaKamaApp,niIOS,ombiLipo,sikiliza,sakinisha} from '../utils/pwaSakinisha';
 
 // ============================================
@@ -6,6 +7,7 @@ import {inatumikaKamaApp,niIOS,ombiLipo,sikiliza,sakinisha} from '../utils/pwaSa
 // ============================================
 
 export function PWAInstallPrompt(){
+  const{t}=useLugha();
   const[deferredPrompt,setDeferredPrompt]=useState(null);
   const[showBanner,setShowBanner]=useState(false);
   const[isIOS,setIsIOS]=useState(false);
@@ -14,7 +16,7 @@ export function PWAInstallPrompt(){
   useEffect(()=>{
     // Tukio la `beforeinstallprompt` hutolewa MARA MOJA. Linakamatwa
     // na `pwaSakinisha.js`, si hapa — vinginevyo banner na ukurasa
-    // wa "Pakua App" wangegombania tukio moja, na mmoja angekosa.
+    // wa t('Pakua App') wangegombania tukio moja, na mmoja angekosa.
     const iOS=niIOS();
     setIsIOS(iOS);
     if(inatumikaKamaApp())return;
@@ -68,18 +70,18 @@ export function PWAInstallPrompt(){
       }}>
         <div style={{textAlign:'center',marginBottom:16}}>
           <div style={{fontSize:48,marginBottom:8}}>📱</div>
-          <h3 style={{margin:0,fontSize:20,fontWeight:900,color:'#0A6E47'}}>Sakinisha App ya iOS</h3>
-          <p style={{margin:'8px 0',fontSize:13,color:'#5C6A62'}}>Fuata hatua hizi 3:</p>
+          <h3 style={{margin:0,fontSize:20,fontWeight:900,color:'#0A6E47'}}>{t('Sakinisha App ya iOS')}</h3>
+          <p style={{margin:'8px 0',fontSize:13,color:'#5C6A62'}}>{t('Fuata hatua hizi 3:')}</p>
         </div>
         
         <div style={{display:'flex',flexDirection:'column',gap:14}}>
           <div style={{display:'flex',gap:12,alignItems:'center',padding:'10px 14px',background:'#F0FDF4',borderRadius:12}}>
             <div style={{width:32,height:32,borderRadius:'50%',background:'#0A6E47',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:900,flexShrink:0}}>1</div>
-            <div style={{fontSize:13}}>Bonyeza icon ya <b>Share</b> 🔗 chini ya Safari</div>
+            <div style={{fontSize:13}}>{t('Bonyeza icon ya')}<b>Share</b> 🔗 chini ya Safari</div>
           </div>
           <div style={{display:'flex',gap:12,alignItems:'center',padding:'10px 14px',background:'#F0FDF4',borderRadius:12}}>
             <div style={{width:32,height:32,borderRadius:'50%',background:'#0A6E47',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:900,flexShrink:0}}>2</div>
-            <div style={{fontSize:13}}>Telezesha chini, chagua <b>"Add to Home Screen"</b> ➕</div>
+            <div style={{fontSize:13}}>{t('Telezesha chini, chagua')}<b>"Add to Home Screen"</b> ➕</div>
           </div>
           <div style={{display:'flex',gap:12,alignItems:'center',padding:'10px 14px',background:'#F0FDF4',borderRadius:12}}>
             <div style={{width:32,height:32,borderRadius:'50%',background:'#0A6E47',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:900,flexShrink:0}}>3</div>
@@ -116,7 +118,7 @@ export function PWAInstallPrompt(){
       </div>
       <div style={{flex:1,minWidth:0}}>
         <div style={{fontWeight:900,fontSize:14,color:'#0A6E47',marginBottom:2}}>📱 Sakinisha App!</div>
-        <div style={{fontSize:11,color:'#5C6A62'}}>Pata uzoefu wa simu, fanya kazi popote</div>
+        <div style={{fontSize:11,color:'#5C6A62'}}>{t('Pata uzoefu wa simu, fanya kazi popote')}</div>
       </div>
       <div style={{display:'flex',flexDirection:'column',gap:6}}>
         <button onClick={handleInstall} style={{
@@ -127,7 +129,7 @@ export function PWAInstallPrompt(){
         <button onClick={handleDismiss} style={{
           padding:'4px',background:'transparent',color:'#9AA5A0',
           border:'none',fontSize:11,cursor:'pointer'
-        }}>Si sasa</button>
+        }}>{t('Si sasa')}</button>
       </div>
     </div>
     

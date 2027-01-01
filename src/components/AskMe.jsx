@@ -1,4 +1,5 @@
 import React,{useState,useEffect,useRef,useCallback} from 'react';
+import {useLugha} from '../context/LughaContext';
 import {supabase} from '../config/supabase';
 import {useApp} from '../context/AppContext';
 
@@ -63,6 +64,7 @@ function scoreMatch(query, faq){
 }
 
 export default function AskMe(){
+  const{t}=useLugha();
   const{user,biz}=useApp();
   const[open,setOpen]=useState(false);
   const[faqs,setFaqs]=useState([]);
@@ -91,11 +93,11 @@ export default function AskMe(){
           id:'quick',sender:'bot',type:'quick',
           content:'Maswali yanayoulizwa sana:',
           quick:[
-            'Nawezaje kuongeza bidhaa?',
-            'Nawezaje kufanya mauzo?',
-            'Nawezaje kuuza kwa mkopo?',
-            'Nawezaje kuona faida yangu?',
-            'Nawezaje kuongeza mfanyakazi?',
+            t('Nawezaje kuongeza bidhaa?'),
+            t('Nawezaje kufanya mauzo?'),
+            t('Nawezaje kuuza kwa mkopo?'),
+            t('Nawezaje kuona faida yangu?'),
+            t('Nawezaje kuongeza mfanyakazi?'),
           ],
           time:new Date(),
         }]);
@@ -328,7 +330,7 @@ export default function AskMe(){
               value={input}
               onChange={e=>setInput(e.target.value)}
               onKeyDown={e=>e.key==='Enter'&&send()}
-              placeholder="Andika swali lako..."
+              placeholder={t('Andika swali lako...')}
               style={{
                 flex:1,padding:'11px 14px',borderRadius:12,
                 border:'1.5px solid #D6E2DB',fontSize:13.5,outline:'none',

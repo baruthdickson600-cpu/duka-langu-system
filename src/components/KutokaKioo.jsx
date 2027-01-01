@@ -1,4 +1,5 @@
 import React from 'react';
+import {useLugha} from '../context/LughaContext';
 import {createPortal} from 'react-dom';
 import {IC} from './UI';
 
@@ -61,6 +62,7 @@ const KATI = t => [(P[t[0]][0]+P[t[1]][0]+P[t[2]][0])/3,
 // KITUFE CHA KANDO
 // ============================================================
 export function KitufeChaKutoka({ onClick }) {
+  const{t}=useLugha();
   const [juu, setJuu] = React.useState(false);
 
   const msingi = {
@@ -97,7 +99,7 @@ export function KitufeChaKutoka({ onClick }) {
         background:'rgba(255,255,255,.18)', border:'1px solid rgba(255,255,255,.28)'}}>
         {IC.out}
       </span>
-      <span style={{flex:1}}>Toka</span>
+      <span style={{flex:1}}>{t('Toka')}</span>
     </button>
   );
 }
@@ -106,12 +108,13 @@ export function KitufeChaKutoka({ onClick }) {
 // UTHIBITISHO
 // ============================================================
 export function ThibitishaKutoka({ open, user, pendingSyncCount = 0, onToka, onGhairi }) {
-  const [t, setT] = React.useState(0);       // 0 = kizima, 1 = kinapasuka
+  const{t}=useLugha();
+  const [pasuko, setPasuko] = React.useState(0);       // 0 = kizima, 1 = kinapasuka
   const [ruka, setRuka] = React.useState(false); // vipande vimeanza kuruka?
   const muda = React.useRef(null);
 
   React.useEffect(() => {
-    if (!open) { setT(0); setRuka(false); clearTimeout(muda.current); }
+    if (!open) { setPasuko(0); setRuka(false); clearTimeout(muda.current); }
     return () => clearTimeout(muda.current);
   }, [open]);
 
@@ -119,23 +122,23 @@ export function ThibitishaKutoka({ open, user, pendingSyncCount = 0, onToka, onG
   // Vikianza tayari vimeruka, kivinjari hakina cha kuhuisha —
   // mpasuko hauonekani kabisa.
   React.useEffect(() => {
-    if (t !== 1) return;
+    if (pasuko !== 1) return;
     const f = requestAnimationFrame(() => requestAnimationFrame(() => setRuka(true)));
     return () => cancelAnimationFrame(f);
-  }, [t]);
+  }, [pasuko]);
 
   if (!open) return null;
   if (typeof document === 'undefined') return null;
 
   const vunja = () => {
     if (MWENDO_UMEZIMWA() || !KIOO_KINAWEZEKANA) { onToka(); return; }
-    setT(1);
+    setPasuko(1);
     // Anatoka baada ya mpasuko kumalize. Nusu sekunde — ya kutosha
     // kuonekana, fupi ya kutosha isiudhi.
     muda.current = setTimeout(onToka, 520);
   };
 
-  const inapasuka = t > 0;
+  const inapasuka = pasuko > 0;
 
   return createPortal(
     <div
@@ -160,7 +163,7 @@ export function ThibitishaKutoka({ open, user, pendingSyncCount = 0, onToka, onG
             <p style={{margin:0,fontSize:13,color:'#5C6A62',lineHeight:1.55}}>
               Utahitaji kuingia tena kwa{' '}
               <b style={{color:'#17231D',overflowWrap:'anywhere'}}>
-                {user?.email || 'akaunti yako'}
+                {user?.email || t('akaunti yako')}
               </b>.
             </p>
           </div>
@@ -198,9 +201,7 @@ export function ThibitishaKutoka({ open, user, pendingSyncCount = 0, onToka, onG
                   cursor:'pointer',overflow:'hidden'}}
               >
                 <span style={{position:'absolute',top:0,left:'12%',right:'12%',height:1,
-                  background:'linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent)'}}/>
-                Ndiyo, toka
-              </button>
+                  background:'linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent)'}}/>{t('Ndiyo, toka')}</button>
             ) : (
               <div style={{position:'absolute',inset:0}} aria-hidden="true">
                 {TRI.map((tri, i) => {

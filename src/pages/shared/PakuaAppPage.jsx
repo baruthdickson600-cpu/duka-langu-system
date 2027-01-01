@@ -1,4 +1,5 @@
 import React,{useState,useEffect} from 'react';
+import {useLugha} from '../../context/LughaContext';
 import {inatumikaKamaApp,niIOS,ombiLipo,sikiliza,sakinisha} from '../../utils/pwaSakinisha';
 
 // ============================================================
@@ -21,6 +22,7 @@ const FAIDA=[
 ];
 
 export default function PakuaAppPage(){
+  const{t}=useLugha();
   const[lipo,setLipo]=useState(ombiLipo());
   const[kamaApp,setKamaApp]=useState(inatumikaKamaApp());
   const[hatua,setHatua]=useState(null);      // ujumbe baada ya kubonyeza
@@ -102,13 +104,13 @@ export default function PakuaAppPage(){
     {/* ---------- Hatua za mkono ---------- */}
     <Kadi>
       <div style={{fontSize:13.5,fontWeight:900,color:TX,marginBottom:12}}>
-        {ios?'Hatua tatu — iPhone na iPad':'Kwa mkono — Chrome kwenye Android'}
+        {ios?'Hatua tatu — iPhone na iPad':t('Kwa mkono — Chrome kwenye Android')}
       </div>
       {(ios
-        ? [['Bonyeza alama ya kushirikisha','Iko chini ya skrini kwenye Safari — mshale unaotoka kwenye kisanduku.'],
+        ? [[t('Bonyeza alama ya kushirikisha'),'Iko chini ya skrini kwenye Safari — mshale unaotoka kwenye kisanduku.'],
            ['Telezesha chini, chagua "Add to Home Screen"','Ikiwa huioni, telezesha zaidi kwenye orodha.'],
            ['Bonyeza "Add" kona ya juu kulia','Nembo ya DukaLangu itatokea kwenye skrini yako.']]
-        : [['Bonyeza menyu ya Chrome','Nukta tatu kona ya juu kulia.'],
+        : [[t('Bonyeza menyu ya Chrome'),t('Nukta tatu kona ya juu kulia.')],
            ['Chagua "Install app" au "Add to Home screen"','Majina yanatofautiana kidogo kutegemea toleo la Chrome.'],
            ['Thibitisha','Nembo ya DukaLangu itatokea kwenye skrini yako.']]
       ).map(([kichwa,maelezo],i)=>
@@ -129,8 +131,9 @@ export default function PakuaAppPage(){
 }
 
 function Faida(){
+  const{t}=useLugha();
   return <div style={{background:'#fff',border:`1px solid ${LN}`,borderRadius:16,padding:'16px 18px'}}>
-    <div style={{fontSize:13.5,fontWeight:900,color:TX,marginBottom:10}}>Kwa nini uisakinishe</div>
+    <div style={{fontSize:13.5,fontWeight:900,color:TX,marginBottom:10}}>{t('Kwa nini uisakinishe')}</div>
     {FAIDA.map(([alama,kichwa,maelezo],i)=>
       <div key={i} style={{display:'flex',gap:12,alignItems:'flex-start',
         padding:'9px 0',borderTop:i?`1px solid ${LN}`:'none'}}>

@@ -1,4 +1,5 @@
 import React,{useState,useMemo,useRef} from 'react';
+import {useLugha} from '../context/LughaContext';
 import {useApp} from '../context/AppContext';
 import {exportReceiptPDF,shareWhatsApp,payLabel} from '../utils/helpers';
 
@@ -15,6 +16,7 @@ const fmtDMY=(d)=>{const x=new Date(d||Date.now());return `${String(x.getDate())
 const fmtHM=(d)=>{const x=new Date(d||Date.now());return `${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`;};
 
 export default function ThermalReceipt({sale,onClose}){
+  const{t}=useLugha();
   const{biz,settings}=useApp();
   const[width,setWidth]=useState('80'); // 58 | 80
   const[duplicate,setDuplicate]=useState(false);
@@ -92,18 +94,18 @@ export default function ThermalReceipt({sale,onClose}){
           <div className="r-info">
             <div className="r-row"><span>Receipt:</span><span>{receiptNo}</span></div>
             <div className="r-row"><span>Tarehe:</span><span>{fmtDMY(sale.created_at)}</span></div>
-            <div className="r-row"><span>Muda:</span><span>{fmtHM(sale.created_at)}</span></div>
+            <div className="r-row"><span>{t('Muda:')}</span><span>{fmtHM(sale.created_at)}</span></div>
             <div className="r-row"><span>Muuzaji:</span><span>{sale.seller_name||'-'}</span></div>
-            {sale.customer_name&&<div className="r-row"><span>Mteja:</span><span>{sale.customer_name}</span></div>}
-            {sale.customer_phone&&<div className="r-row"><span>Simu:</span><span>{sale.customer_phone}</span></div>}
+            {sale.customer_name&&<div className="r-row"><span>{t('Mteja:')}</span><span>{sale.customer_name}</span></div>}
+            {sale.customer_phone&&<div className="r-row"><span>{t('Simu:')}</span><span>{sale.customer_phone}</span></div>}
           </div>
 
           <div className="r-divider"></div>
 
           {/* ITEMS */}
           <div className="r-items-head">
-            <span className="c-item">BIDHAA</span>
-            <span className="c-amt">JUMLA</span>
+            <span className="c-item">{t('BIDHAA')}</span>
+            <span className="c-amt">{t('JUMLA')}</span>
           </div>
           <div className="r-dotted"></div>
           {data.items.map((it,i)=>(
@@ -120,23 +122,23 @@ export default function ThermalReceipt({sale,onClose}){
 
           {/* SUMMARY */}
           <div className="r-info">
-            <div className="r-row"><span>Bidhaa:</span><span>{data.totalItems}</span></div>
-            <div className="r-row"><span>Idadi:</span><span>{fmtNum(data.totalQty)}</span></div>
+            <div className="r-row"><span>{t('Bidhaa:')}</span><span>{data.totalItems}</span></div>
+            <div className="r-row"><span>{t('Idadi:')}</span><span>{fmtNum(data.totalQty)}</span></div>
             <div className="r-row"><span>Subtotal:</span><span>{fmtNum(data.subtotal)}</span></div>
-            {data.discount>0&&<div className="r-row"><span>Punguzo:</span><span>-{fmtNum(data.discount)}</span></div>}
+            {data.discount>0&&<div className="r-row"><span>{t('Punguzo:')}</span><span>-{fmtNum(data.discount)}</span></div>}
             {(biz?.vrn||biz?.tin)&&<div className="r-row"><span>VAT:</span><span>Included</span></div>}
           </div>
 
           <div className="r-double"></div>
           <div className="r-total-row">
-            <span>JUMLA</span>
+            <span>{t('JUMLA')}</span>
             <span>{fmtTZS(data.total)}</span>
           </div>
           <div className="r-double"></div>
 
           {/* PAYMENT */}
           <div className="r-info" style={{marginTop:6}}>
-            <div className="r-row"><span>Malipo:</span><span>{payLabel(sale.payment_method)}</span></div>
+            <div className="r-row"><span>{t('Malipo:')}</span><span>{payLabel(sale.payment_method)}</span></div>
             {!data.isCredit&&<div className="r-row"><span>Amelipa:</span><span>{fmtNum(data.paid)}</span></div>}
             {data.change>0&&<div className="r-row"><span>Chenji:</span><span>{fmtNum(data.change)}</span></div>}
             {sale.transaction_id&&<div className="r-row"><span>TXN:</span><span>{sale.transaction_id}</span></div>}
@@ -146,8 +148,8 @@ export default function ThermalReceipt({sale,onClose}){
           {data.isCredit&&<div className="r-credit-box">
             <div className="r-credit-badge">CREDIT SALE</div>
             <div className="r-row"><span>Amelipa:</span><span>{fmtNum(data.paid)}</span></div>
-            <div className="r-row r-bold"><span>Deni:</span><span>{fmtTZS(data.due)}</span></div>
-            {sale.due_date&&<div className="r-row"><span>Tarehe ya kulipa:</span><span>{fmtDMY(sale.due_date)}</span></div>}
+            <div className="r-row r-bold"><span>{t('Deni:')}</span><span>{fmtTZS(data.due)}</span></div>
+            {sale.due_date&&<div className="r-row"><span>{t('Tarehe ya kulipa:')}</span><span>{fmtDMY(sale.due_date)}</span></div>}
           </div>}
 
           {/* STATUS */}
@@ -156,10 +158,10 @@ export default function ThermalReceipt({sale,onClose}){
           {/* FOOTER */}
           <div className="r-divider"></div>
           <div className="r-center r-footer">
-            <div className="r-footer-msg">{biz?.receipt_footer||'Asante kwa kununua!'}</div>
-            <div className="r-footer-msg">Karibu tena.</div>
+            <div className="r-footer-msg">{biz?.receipt_footer||t('Asante kwa kununua!')}</div>
+            <div className="r-footer-msg">{t('Karibu tena.')}</div>
             <img src={qrUrl} alt="QR" className="r-qr" onError={e=>e.currentTarget.style.display='none'}/>
-            <div className="r-sm">Scan kuthibitisha risiti</div>
+            <div className="r-sm">{t('Scan kuthibitisha risiti')}</div>
             {biz?.phone&&<div className="r-sm">WhatsApp: {biz.phone}</div>}
             <div className="r-sm">dukalangu.com</div>
             <div className="r-powered">Powered by DukaLangu POS</div>

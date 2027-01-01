@@ -30,10 +30,10 @@ const OMBI_LA_WAKALA={
   ujumbe:'Nina kibanda cha uwakala na ningependa kukisimamia ndani ya DukaLangu: float ya kila laini, taslimu, kamisheni na kufunga siku.\n\nTafadhali niwashie huduma hii kwenye akaunti yangu na mniambie gharama yake.',
 };
 
-const Kadi=({t,onBonyeza})=>(
+const Kadi=({tangazo,onBonyeza})=>(
   <div
     role="group"
-    aria-label={t.kuu}
+    aria-label={tangazo.kuu}
     style={{
       flex:'0 0 100%',width:'100%',minWidth:0,maxWidth:'100%',
       scrollSnapAlign:'center',paddingRight:10,boxSizing:'border-box',
@@ -41,7 +41,7 @@ const Kadi=({t,onBonyeza})=>(
     <div style={{
       position:'relative',overflow:'hidden',
       borderRadius:15,padding:'13px 14px',
-      background:`linear-gradient(118deg,${t.a},${t.b})`,
+      background:`linear-gradient(118deg,${tangazo.a},${tangazo.b})`,
       display:'flex',alignItems:'center',minHeight:104,minWidth:0,
     }}>
 
@@ -53,28 +53,28 @@ const Kadi=({t,onBonyeza})=>(
         style={{position:'absolute',right:-2,top:'50%',transform:'translateY(-50%)',display:'block'}}>
         <circle cx="64" cy="48" r="50" fill="#fff" opacity=".06"/>
         <circle cx="64" cy="48" r="34" fill="#fff" opacity=".06"/>
-        <g dangerouslySetInnerHTML={{__html:MICHORO[t.m]||''}}/>
+        <g dangerouslySetInnerHTML={{__html:MICHORO[tangazo.m]||''}}/>
       </svg>
 
       {/* Maandishi hayazidi upana unaoacha nafasi ya mchoro, hata
           kwenye simu ya pikseli 320. */}
       <div style={{position:'relative',zIndex:3,width:'100%',maxWidth:'calc(100% - 118px)',minWidth:0}}>
-        {t.mpya&&<span style={{
+        {tangazo.mpya&&<span style={{
           display:'inline-block',background:'#fff',color:'#06502F',
           fontSize:8.5,fontWeight:900,letterSpacing:.6,
           padding:'2px 7px',borderRadius:20,marginBottom:5,
         }}>MPYA</span>}
-        <div style={{fontSize:15,fontWeight:800,color:'#fff',lineHeight:1.2}}>{t.kuu}</div>
-        <div style={{fontSize:11,color:'#ffffffd9',lineHeight:1.35,marginTop:3}}>{t.ndogo}</div>
+        <div style={{fontSize:15,fontWeight:800,color:'#fff',lineHeight:1.2}}>{tangazo.kuu}</div>
+        <div style={{fontSize:11,color:'#ffffffd9',lineHeight:1.35,marginTop:3}}>{tangazo.ndogo}</div>
 
-        {t.naKitufe
+        {tangazo.naKitufe
           ?<button
-            onClick={()=>onBonyeza(t)}
+            onClick={()=>onBonyeza(tangazo)}
             style={{
               marginTop:8,background:'#F2B705',color:'#17231D',border:'none',
               borderRadius:20,padding:'6px 14px',fontSize:11.5,fontWeight:800,
               cursor:'pointer',fontFamily:'inherit',maxWidth:'100%',
-            }}>{t.kitufe}</button>
+            }}>{tangazo.kitufe}</button>
           :<div style={{
               marginTop:8,fontSize:10,fontWeight:700,color:'#ffffffb0',
               letterSpacing:.2,
@@ -122,14 +122,14 @@ export default function Matangazo({onNav}){
   // chochote — mzunguko unaonekana hauna mwisho.
   useEffect(()=>{
     if(taratibu||simama||n<2)return;
-    const t=setTimeout(()=>{
+    const tangazo=setTimeout(()=>{
       const j=idx+1;
       if(j<n){setIdx(j);sogeza(j);return}
       sogeza(n);                                   // mbele, hadi nakala
       clearTimeout(rudi.current);
       rudi.current=setTimeout(()=>{sogeza(0,true);setIdx(0)},MUDA_WA_KURUKA);
     },MUDA_WA_KUBADILI);
-    return()=>clearTimeout(t);
+    return()=>clearTimeout(tangazo);
   },[idx,n,simama,taratibu,sogeza]);
 
   // Skrini ikibadilika (kugeuza simu), kadi ikae pale pale
@@ -149,9 +149,9 @@ export default function Matangazo({onNav}){
     if(i!==idx&&i>=0)setIdx(i);
   };
 
-  const bonyeza=t=>{
-    if(t.kitendo==='omba_wakala'){setSimama(true);return setOmbi(true)}
-    if(t.nenda)onNav?.(t.nenda);
+  const bonyeza=tangazo=>{
+    if(tangazo.kitendo==='omba_wakala'){setSimama(true);return setOmbi(true)}
+    if(tangazo.nenda)onNav?.(tangazo.nenda);
   };
 
   if(n===0)return null;
@@ -166,19 +166,19 @@ export default function Matangazo({onNav}){
       scrollSnapType:'x mandatory',WebkitOverflowScrolling:'touch',
       scrollbarWidth:'none',msOverflowStyle:'none',minWidth:0,
     }}>
-      {orodha.map(t=><Kadi key={t.id} t={t} onBonyeza={bonyeza}/>)}
+      {orodha.map(tangazo=><Kadi key={tangazo.id} tangazo={tangazo} onBonyeza={bonyeza}/>)}
       {/* Nakala ya kadi ya kwanza. Haina nukta yake — ni ya mzunguko tu. */}
-      {n>1&&<Kadi key="nakala" t={orodha[0]} onBonyeza={bonyeza}/>}
+      {n>1&&<Kadi key="nakala" tangazo={orodha[0]} onBonyeza={bonyeza}/>}
     </div>
 
     {n>1&&<div style={{
       display:'flex',justifyContent:'center',gap:4,marginTop:7,
       flexWrap:'wrap',maxWidth:'100%',paddingRight:10,
     }}>
-      {orodha.map((t,i)=><button
-        key={t.id}
+      {orodha.map((tangazo,i)=><button
+        key={tangazo.id}
         onClick={()=>{setIdx(i);sogeza(i)}}
-        aria-label={`Tangazo ${i+1} kati ya ${n}: ${t.kuu}`}
+        aria-label={`Tangazo ${i+1} kati ya ${n}: ${tangazo.kuu}`}
         aria-current={i===idx}
         style={{
           width:i===idx?16:6,height:6,borderRadius:3,border:'none',padding:0,

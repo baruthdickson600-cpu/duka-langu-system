@@ -1,4 +1,5 @@
 import React,{useState,useEffect,useMemo,useCallback} from 'react';
+import {useLugha} from '../../context/LughaContext';
 import {useApp} from '../../context/AppContext';
 import {PageHead,SumCard} from '../../components/Page';
 import {Empty,Btn} from '../../components/UI';
@@ -41,6 +42,7 @@ async function somaMapatoYote(supabase){
 }
 
 export default function FedhaPage(){
+  const{t}=useLugha();
   const{supabase,systemExpenses=[]}=useApp();
   const[kichupo,setKichupo]=useState('muhtasari');
   const[mapato,setMapato]=useState([]);
@@ -67,7 +69,7 @@ export default function FedhaPage(){
       if(me)throw new Error('Matumizi: '+me.message);
       setMapato(mp);
       setMatumizi(mt||systemExpenses||[]);
-    }catch(e){setKosa(e.message||'Imeshindikana kusoma.')}
+    }catch(e){setKosa(e.message||t('Imeshindikana kusoma.'))}
     setInasoma(false);
   },[supabase,systemExpenses]);
 
@@ -113,13 +115,13 @@ export default function FedhaPage(){
 
   return(
     <div className="page-enter">
-      <PageHead icon="💰" title="Fedha"
+      <PageHead icon="💰" title={t('Fedha')}
         sub="Mapato, matumizi, faida na statement — mahali pamoja"/>
 
       <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:14}}>
         <KICHUPO id="muhtasari" lab="Muhtasari"/>
         <KICHUPO id="bajeti" lab="Bajeti"/>
-        <KICHUPO id="matumizi" lab="Matumizi"/>
+        <KICHUPO id="matumizi" lab={t('Matumizi')}/>
         <KICHUPO id="mishahara" lab="Mishahara"/>
         <KICHUPO id="kutoa" lab="Kutoa Pesa"/>
         <KICHUPO id="statement" lab="Statement"/>
@@ -148,7 +150,7 @@ export default function FedhaPage(){
               border:`1px solid ${kipindi==='maalum'?G1:LINE}`,
               background:kipindi==='maalum'?'#E6F2EC':'#fff',
               color:kipindi==='maalum'?G1:MUT,fontWeight:kipindi==='maalum'?700:500,
-            }}>Chagua tarehe</button>
+            }}>{t('Chagua tarehe')}</button>
             {kipindi==='maalum'&&<>
               <input type="date" value={kuanzia} onChange={e=>setKuanzia(e.target.value)}
                 style={{border:`1px solid ${LINE}`,borderRadius:8,padding:'5px 9px',fontSize:12.5}}/>
@@ -165,14 +167,14 @@ export default function FedhaPage(){
             {/* Muhtasari */}
             <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(140px,100%),1fr))',
               gap:10,marginBottom:14}}>
-              <SumCard label="Mapato" value={fm(mh.jumlaMapato)} color={G1}
+              <SumCard label={t('Mapato')} value={fm(mh.jumlaMapato)} color={G1}
                 hint={`${mh.idadiMapato} miamala`}/>
-              <SumCard label="Matumizi" value={fm(mh.jumlaMatumizi)} color={NYEKUNDU}
+              <SumCard label={t('Matumizi')} value={fm(mh.jumlaMatumizi)} color={NYEKUNDU}
                 hint={`${mh.idadiMatumizi} rekodi`}/>
-              <SumCard label={mh.hasara?'Hasara':'Faida'} value={fm(mh.faida)}
+              <SumCard label={mh.hasara?'Hasara':t('Faida')} value={fm(mh.faida)}
                 color={mh.hasara?NYEKUNDU:G1}
                 hint={mh.jumlaMapato>0?`${Math.round(mh.faida/mh.jumlaMapato*100)}% ya mapato`:''}/>
-              <SumCard label="Yanasubiri Malipo" value={fm(mh.jumlaInayosubiri)} color={MANJANO}
+              <SumCard label={t('Yanasubiri Malipo')} value={fm(mh.jumlaInayosubiri)} color={MANJANO}
                 hint={`${mh.idadiInayosubiri} rekodi`}/>
             </div>
 
@@ -229,7 +231,7 @@ export default function FedhaPage(){
                           <th style={{padding:'7px 6px',whiteSpace:'nowrap'}}>Tarehe</th>
                           <th style={{padding:'7px 6px'}}>Maelezo</th>
                           <th style={{padding:'7px 6px'}}>Kategoria</th>
-                          <th style={{padding:'7px 6px',textAlign:'right',whiteSpace:'nowrap'}}>Kiasi</th>
+                          <th style={{padding:'7px 6px',textAlign:'right',whiteSpace:'nowrap'}}>{t('Kiasi')}</th>
                           <th style={{padding:'7px 6px',textAlign:'right',whiteSpace:'nowrap'}}>Salio</th>
                         </tr>
                       </thead>

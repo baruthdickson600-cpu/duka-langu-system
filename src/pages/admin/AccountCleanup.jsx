@@ -1,4 +1,5 @@
 import React,{useState,useMemo,useEffect} from 'react';
+import {useLugha} from '../../context/LughaContext';
 import {useApp} from '../../context/AppContext';
 import {supabase} from '../../config/supabase';
 import {Input,Btn,Badge,Empty,IC,Modal} from '../../components/UI';
@@ -10,6 +11,7 @@ import {fmtMoney} from '../../utils/helpers';
 // ============================================================
 
 export default function AccountCleanupPage(){
+  const{t}=useLugha();
   const{businesses,currency,updateBiz}=useApp();
   const[filter,setFilter]=useState('suspicious');
   const[search,setSearch]=useState('');
@@ -69,7 +71,7 @@ export default function AccountCleanupPage(){
     if(isTestName)reasons.push('Jina la majaribio');
     if(!hasData&&daysOld>14)reasons.push('Hakuna data (siku 14+)');
     if(expired&&!hasPaid&&daysOld>30)reasons.push('Majaribio yaliyoisha, hakulipa');
-    if(!b.phone&&!b.email)reasons.push('Hakuna mawasiliano');
+    if(!b.phone&&!b.email)reasons.push(t('Hakuna mawasiliano'));
 
     return{
       ...st,expired,daysOld,hasData,hasPaid,reasons,
@@ -139,7 +141,7 @@ export default function AccountCleanupPage(){
 
   // ===== Kufuta (hatari!) =====
   const doDelete=async()=>{
-    if(confirmText!=='FUTA')return alert('Andika FUTA kuthibitisha.');
+    if(confirmText!==t('FUTA'))return alert(t('Andika FUTA kuthibitisha.'));
     setBusy(true);
     let ok=0,fail=0;
     for(const id of selected){
@@ -285,7 +287,7 @@ export default function AccountCleanupPage(){
         <div style={{fontSize:12.5,color:'#B42318',lineHeight:1.65}}>
           Unakaribia kufuta akaunti <b>{selected.length}</b> <b>MILELE</b>.<br/><br/>
           Vitakavyofutwa: mauzo, bidhaa, matumizi, wateja, wafanyakazi.<br/><br/>
-          <b>HAKUNA NJIA YA KURUDISHA.</b>
+          <b>{t('HAKUNA NJIA YA KURUDISHA.')}</b>
         </div>
       </div>
 
@@ -295,30 +297,30 @@ export default function AccountCleanupPage(){
           🚨 Baadhi ya akaunti ulizochagua <b>ZIMELIPA</b>! Hakikisha kabla ya kufuta.
         </div>}
 
-      <div style={{fontSize:12.5,color:'#475569',marginBottom:8}}>Andika <b>FUTA</b> kuthibitisha:</div>
-      <Input value={confirmText} onChange={e=>setConfirmText(e.target.value)} placeholder="FUTA"/>
+      <div style={{fontSize:12.5,color:'#475569',marginBottom:8}}>Andika <b>{t('FUTA')}</b> kuthibitisha:</div>
+      <Input value={confirmText} onChange={e=>setConfirmText(e.target.value)} placeholder={t('FUTA')}/>
 
       <div style={{display:'flex',gap:8,marginTop:8}}>
         <button onClick={()=>{setConfirmModal(null);setConfirmText('')}} style={{flex:1,padding:11,background:'#F6F8F7',color:'#5C6A62',border:'none',borderRadius:10,fontWeight:700,cursor:'pointer'}}>Ghairi</button>
-        <button onClick={doDelete} disabled={busy||confirmText!=='FUTA'} style={{flex:2,padding:11,background:confirmText==='FUTA'?'#DC2626':'#FCA5A5',color:'#fff',border:'none',borderRadius:10,fontWeight:800,cursor:confirmText==='FUTA'?'pointer':'not-allowed'}}>{busy?'Inafuta...':'🗑️ Futa Milele'}</button>
+        <button onClick={doDelete} disabled={busy||confirmText!==t('FUTA')} style={{flex:2,padding:11,background:confirmText===t('FUTA')?'#DC2626':'#FCA5A5',color:'#fff',border:'none',borderRadius:10,fontWeight:800,cursor:confirmText===t('FUTA')?'pointer':'not-allowed'}}>{busy?'Inafuta...':'🗑️ Futa Milele'}</button>
       </div>
     </Modal>}
 
     {/* Modal ya maelezo */}
-    {detail&&<Modal open onClose={()=>setDetail(null)} title={detail.name||'Biashara'}>
+    {detail&&<Modal open onClose={()=>setDetail(null)} title={detail.name||t('Biashara')}>
       {(()=>{
         const d=detail._;
         return <div style={{display:'flex',flexDirection:'column',gap:9}}>
           {[
-            ['Jina',detail.name||'—'],
-            ['Simu',detail.phone||'—'],
+            [t('Jina'),detail.name||'—'],
+            [t('Simu'),detail.phone||'—'],
             ['Email',detail.email||'—'],
             ['Plan',detail.plan||'basic'],
-            ['Siku tangu ajisajili',d.daysOld],
-            ['Mauzo',d.sales||0],
-            ['Bidhaa',d.products||0],
-            ['Malipo',d.payments||0],
-            ['Jumla aliyolipa',d.paid>0?fm(d.paid):'Hakulipa'],
+            [t('Siku tangu ajisajili'),d.daysOld],
+            [t('Mauzo'),d.sales||0],
+            [t('Bidhaa'),d.products||0],
+            [t('Malipo'),d.payments||0],
+            [t('Jumla aliyolipa'),d.paid>0?fm(d.paid):'Hakulipa'],
           ].map(([k,v],i)=>(
             <div key={i} style={{display:'flex',justifyContent:'space-between',padding:'9px 12px',background:'#F9FAFB',borderRadius:8}}>
               <span style={{fontSize:12.5,color:'#667085',fontWeight:600}}>{k}</span>
@@ -326,7 +328,7 @@ export default function AccountCleanupPage(){
             </div>
           ))}
           {d.reasons.length>0&&<div style={{padding:'11px 13px',background:'#FFF8E6',borderRadius:9,fontSize:12,color:'#9A3412'}}>
-            <b>Sababu za kushukiwa:</b><br/>{d.reasons.join(' • ')}
+            <b>{t('Sababu za kushukiwa:')}</b><br/>{d.reasons.join(' • ')}
           </div>}
         </div>;
       })()}

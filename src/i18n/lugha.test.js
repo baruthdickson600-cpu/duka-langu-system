@@ -93,6 +93,13 @@ describe('tafsiri — Kiingereza', () => {
     expect(tafsiri(haipo, 'en')).toBe(haipo);
   });
 
+  it('emoji za menyu zinatafsiriwa', () => {
+    expect(tafsiri('📝 Kujisajili', 'en')).toBe('📝 Signing up');
+    expect(tafsiri('📦 Kuingiza bidhaa', 'en')).toBe('📦 Adding products');
+    expect(tafsiri('🛒 Kuuza', 'en')).toBe('🛒 Selling');
+    expect(tafsiri('📊 Ripoti', 'en')).toBe('📊 Reports');
+  });
+
   it('alama za mwanzo na mwisho zinabaki', () => {
     expect(tafsiri('📦 Bidhaa', 'en')).toBe('📦 Products');
     expect(tafsiri('Bidhaa:', 'en')).toBe('Products:');
@@ -152,9 +159,12 @@ describe('kamusi — afya yake', () => {
     // Maneno ya Kiswahili tu; majina na maneno yanayofanana
     // katika lugha zote mbili yameachwa nje.
     const swNeno = /\b(ya|wa|kwa|ni|za|cha|vya|yako|lako|zako|hakuna|kwenye|ili|lakini|kila|bidhaa|mteja|duka|mauzo|siku|faida)\b/i;
-    const ruhusa = new Set(['Duka Langu', 'Together for the better']);
+    // Jina la bidhaa linabaki kama lilivyo kwa lugha zote mbili.
+    const bila = v => String(v)
+      .replace(/Duka Langu|DUKA LANGU|DukaLangu/g, '')
+      .replace(/Together for the better/g, '');
     const mbaya = Object.entries(EN)
-      .filter(([k, v]) => !ruhusa.has(k) && swNeno.test(String(v)))
+      .filter(([, v]) => swNeno.test(bila(v)))
       .map(([k]) => k);
     expect(mbaya).toEqual([]);
   });

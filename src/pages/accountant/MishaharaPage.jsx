@@ -1,4 +1,5 @@
 import React,{useState,useEffect,useMemo,useCallback} from 'react';
+import {useLugha} from '../../context/LughaContext';
 import {useApp} from '../../context/AppContext';
 import {ombiLaMalipo} from '../../config/api';
 import {PageHead,GBtn,SumCard} from '../../components/Page';
@@ -29,6 +30,7 @@ const fm=v=>`TZS ${Math.round(+v||0).toLocaleString('en-US')}`;
 // asiye sahihi na hairudi.
 // ============================================================
 export default function MishaharaPage(){
+  const{t}=useLugha();
   const{supabase,user}=useApp();
   const[mwezi,setMwezi]=useState(mweziHuu());
   const[siku,setSiku]=useState(28);
@@ -86,7 +88,7 @@ export default function MishaharaPage(){
         }catch(_){d[u.id]=0}
       }));
       setMadeni(d);
-    }catch(e){setKosa(e.message||'Imeshindikana kusoma.')}
+    }catch(e){setKosa(e.message||t('Imeshindikana kusoma.'))}
     setInasoma(false);
   },[supabase,mwezi]);
 
@@ -118,7 +120,7 @@ export default function MishaharaPage(){
       const{data:za}=await supabase.from('payroll').select('*').eq('run_id',rz.id);
       const tayariWapo=new Set(safu.map(s=>s.user_id));
       const wapya=(za||[]).filter(s=>s.user_id&&!tayariWapo.has(s.user_id));
-      if(!wapya.length){setKosa('Hakuna wa kunakili — wote tayari wapo.');setBusy('');return}
+      if(!wapya.length){setKosa(t('Hakuna wa kunakili — wote tayari wapo.'));setBusy('');return}
       const{data,error}=await supabase.from('payroll').insert(
         wapya.map(s=>({
           run_id:run.id,user_id:s.user_id,employee_name:s.employee_name,
@@ -163,11 +165,11 @@ export default function MishaharaPage(){
   };
 
   const hifadhi=async()=>{
-    if(!f.user_id){setKosa('Chagua mfanyakazi.');return}
-    if(!(+f.salary>0)){setKosa('Weka mshahara wa msingi.');return}
+    if(!f.user_id){setKosa(t('Chagua mfanyakazi.'));return}
+    if(!(+f.salary>0)){setKosa(t('Weka mshahara wa msingi.'));return}
     if(f.njia==='bank'){
-      if(!f.bank_code.trim()){setKosa('Weka msimbo wa benki (mfano CRDB).');return}
-      if(!f.namba_ya_akaunti.trim()){setKosa('Weka namba ya akaunti ya benki.');return}
+      if(!f.bank_code.trim()){setKosa(t('Weka msimbo wa benki (mfano CRDB).'));return}
+      if(!f.namba_ya_akaunti.trim()){setKosa(t('Weka namba ya akaunti ya benki.'));return}
     }
     const neti=netiYa(f);
     if(neti<KIASI_CHA_CHINI){
@@ -275,7 +277,7 @@ export default function MishaharaPage(){
     }).eq('id',run.id).then(()=>{},()=>{});
     const d=await ombiLaMalipo(supabase,'mshahara_idhinisha',{run_id:run.id});
     setBusy('');
-    if(!d?.success){setKosa(d?.error||'Imeshindikana.');return}
+    if(!d?.success){setKosa(d?.error||t('Imeshindikana.'));return}
     setHabari(d.message||'Umeidhinisha.');
     soma();
   };
@@ -285,7 +287,7 @@ export default function MishaharaPage(){
     setBusy('tuma');setKosa('');setHabari('');
     const d=await ombiLaMalipo(supabase,'mshahara_tuma',{run_id:run.id});
     setBusy('');
-    if(!d?.success){setKosa(d?.error||'Imeshindikana.');return}
+    if(!d?.success){setKosa(d?.error||t('Imeshindikana.'));return}
     setHabari(`Wamelipwa ${d.wamelipwa||0}${d.wameshindwa?`, wameshindwa ${d.wameshindwa}`:''}.`);
     soma();
   };
@@ -327,9 +329,9 @@ export default function MishaharaPage(){
 
       {/* Mwezi na tarehe */}
       <div style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'flex-end',marginBottom:16}}>
-        <Input label="Mwezi" type="month" value={mwezi}
+        <Input label={t('Mwezi')} type="month" value={mwezi}
           onChange={e=>setMwezi(e.target.value)} style={{maxWidth:170}}/>
-        <Input label="Tarehe ya kulipa (kila mwezi)" type="number" min="1" max="31" value={siku}
+        <Input label={t('Tarehe ya kulipa (kila mwezi)')} type="number" min="1" max="31" value={siku}
           onChange={e=>badiliSiku(e.target.value)} disabled={!naweza||imefungwa} style={{maxWidth:200}}/>
         <div style={{fontSize:13,color:MUT,paddingBottom:10}}>
           Mishahara itatumwa <strong style={{color:INK}}>{tarehe||'—'}</strong>
@@ -382,7 +384,7 @@ export default function MishaharaPage(){
           {/* Hesabu */}
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',
             gap:10,marginBottom:16}}>
-            <SumCard label="Jumla itakayotumwa" value={fm(hesabu.jumlaTayari)} color={G1}/>
+            <SumCard label={t('Jumla itakayotumwa')} value={fm(hesabu.jumlaTayari)} color={G1}/>
             <SumCard label="Watakaolipwa" value={hesabu.tayari}/>
             <SumCard label="Wenye tatizo" value={hesabu.zenyeTatizo}
               color={hesabu.zenyeTatizo?NYEKUNDU:MUT}/>
@@ -395,7 +397,7 @@ export default function MishaharaPage(){
               <GBtn onClick={fungua} disabled={!wanaopatikana.length}>+ Ongeza mfanyakazi</GBtn>}
             {naweza&&!imefungwa&&
               <Btn v="ghost" onClick={nakili} disabled={busy==='nakili'}>
-                {busy==='nakili'?'Inanakili…':'Nakili mwezi uliopita'}
+                {busy==='nakili'?'Inanakili…':t('Nakili mwezi uliopita')}
               </Btn>}
             {naidhini&&hesabu.tayari>0&&
               <Btn onClick={idhinisha} disabled={busy==='idhini'}>
@@ -403,14 +405,14 @@ export default function MishaharaPage(){
               </Btn>}
             {naweza&&run.hali==='rasimu'&&hesabu.tayari>0&&
               <Btn v="ghost" onClick={pelekaKwaIdhini} disabled={busy==='peleka'}>
-                {busy==='peleka'?'Inapeleka…':'Peleka kwa mwingine aidhinishe'}
+                {busy==='peleka'?'Inapeleka…':t('Peleka kwa mwingine aidhinishe')}
               </Btn>}
             {anawezaKutuma(user)&&run.hali==='imeidhinishwa'&&
               <Btn v="danger" onClick={tumaSasa} disabled={busy==='tuma'}>
                 {busy==='tuma'?'Inatuma…':'💸 Tuma mishahara sasa'}
               </Btn>}
             {anawezaKutuma(user)&&['inatumwa','imeidhinishwa'].includes(run.hali)&&hesabu.zenyeTatizo===0&&
-              <Btn v="ghost" onClick={soma} disabled={inasoma}>Hakiki hali ya malipo</Btn>}
+              <Btn v="ghost" onClick={soma} disabled={inasoma}>{t('Hakiki hali ya malipo')}</Btn>}
           </div>
 
           {/* Orodha */}
@@ -428,7 +430,7 @@ export default function MishaharaPage(){
                         </div>
                         <div style={{fontSize:13,color:MUT,marginTop:2}}>
                           {njiaYa(s)==='bank'?'🏦 ':'📱 '}
-                          {lengoLaMalipo(s)||'hana namba'} · msingi {fm(s.salary)}
+                          {lengoLaMalipo(s)||t('hana namba')} · msingi {fm(s.salary)}
                           {+s.deductions>0&&` · makato ${fm(s.deductions)}`}
                         </div>
                         {tatizo&&<div style={{fontSize:13,color:NYEKUNDU,marginTop:4}}>⚠ {tatizo}</div>}
@@ -444,9 +446,7 @@ export default function MishaharaPage(){
                             {inawezaKujaribiwaTena(s)&&
                               <button onClick={()=>jaribuTena(s)} disabled={busy==='jaribu'+s.id}
                                 style={{background:'none',border:'none',color:G1,fontSize:13,
-                                  cursor:'pointer',padding:0,fontWeight:700}}>
-                                Jaribu tena
-                              </button>}
+                                  cursor:'pointer',padding:0,fontWeight:700}}>{t('Jaribu tena')}</button>}
                             <button onClick={()=>funguaKuhariri(s)} style={{background:'none',
                               border:'none',color:G1,fontSize:13,cursor:'pointer',padding:0}}>
                               Badilisha
@@ -468,9 +468,9 @@ export default function MishaharaPage(){
 
       {/* Fomu ya kuongeza */}
       <Modal open={ongeza} onClose={()=>{setOngeza(false);setHariri(null)}}
-        title={hariri?`Badilisha mshahara — ${hariri.employee_name}`:'Ongeza mfanyakazi'}>
+        title={hariri?`Badilisha mshahara — ${hariri.employee_name}`:t('Ongeza mfanyakazi')}>
         {!hariri&&
-          <Sel label="Mfanyakazi" value={f.user_id} onChange={e=>chagua(e.target.value)}
+          <Sel label={t('Mfanyakazi')} value={f.user_id} onChange={e=>chagua(e.target.value)}
             options={[{value:'',label:'— Chagua —'},
               ...wanaopatikana.map(u=>({value:u.id,
               label:walioshalipwa.has(u.id)
@@ -488,8 +488,8 @@ export default function MishaharaPage(){
         {mtuAliyechaguliwa&&(
           <div style={{background:'#F6F8F7',border:`1px solid ${LINE}`,borderRadius:10,
             padding:12,margin:'10px 0',fontSize:13,color:MUT}}>
-            <div>Namba ya simu: <strong style={{color:simuSahihi(mtuAliyechaguliwa.phone)?INK:NYEKUNDU}}>
-              {mtuAliyechaguliwa.phone||'hana namba'}</strong></div>
+            <div>{t('Namba ya simu:')}<strong style={{color:simuSahihi(mtuAliyechaguliwa.phone)?INK:NYEKUNDU}}>
+              {mtuAliyechaguliwa.phone||t('hana namba')}</strong></div>
             {f.njia==='mobile'&&!simuSahihi(mtuAliyechaguliwa.phone)&&
               <div style={{color:NYEKUNDU,marginTop:4}}>
                 Namba hii haitapokea pesa. Irekebishe kwenye wasifu wake kwanza.
@@ -498,8 +498,7 @@ export default function MishaharaPage(){
               <div style={{marginTop:4}}>
                 Pesa itaenda benki. Simu hii itatumika kumtumia SMS ya taarifa pekee.
               </div>}
-            {deniLake>0&&<div style={{marginTop:6}}>
-              Deni lililobaki: <strong style={{color:MANJANO}}>{fm(deniLake)}</strong>
+            {deniLake>0&&<div style={{marginTop:6}}>{t('Deni lililobaki:')}<strong style={{color:MANJANO}}>{fm(deniLake)}</strong>
             </div>}
           </div>
         )}
@@ -509,14 +508,14 @@ export default function MishaharaPage(){
           options={Object.entries(NJIA).map(([v,l])=>({value:v,label:l}))}/>
         {f.njia==='bank'&&(
           <div style={{display:'grid',gridTemplateColumns:'1fr 1.4fr',gap:10}}>
-            <Input label="Msimbo wa benki" placeholder="CRDB" value={f.bank_code}
+            <Input label={t('Msimbo wa benki')} placeholder="CRDB" value={f.bank_code}
               onChange={e=>setF(p=>({...p,bank_code:e.target.value}))}/>
-            <Input label="Namba ya akaunti" value={f.namba_ya_akaunti}
+            <Input label={t('Namba ya akaunti')} value={f.namba_ya_akaunti}
               onChange={e=>setF(p=>({...p,namba_ya_akaunti:e.target.value}))}/>
           </div>
         )}
 
-        <Input label="Mshahara wa msingi (TZS)" type="number" value={f.salary}
+        <Input label={t('Mshahara wa msingi (TZS)')} type="number" value={f.salary}
           onChange={e=>wekaMshahara(e.target.value)}/>
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
           <Input label="Bonus" type="number" value={f.bonus}
@@ -524,7 +523,7 @@ export default function MishaharaPage(){
           <Input label="Posho" type="number" value={f.allowance}
             onChange={e=>setF(p=>({...p,allowance:e.target.value}))}/>
         </div>
-        <Input label="Makato (deni)" type="number" value={f.deductions}
+        <Input label={t('Makato (deni)')} type="number" value={f.deductions}
           onChange={e=>setF(p=>({...p,deductions:e.target.value}))}/>
         {makatoNiMakubwa(f.deductions,f.salary)&&
           <div style={{fontSize:13,color:MANJANO,marginTop:-4,marginBottom:8}}>
@@ -545,7 +544,7 @@ export default function MishaharaPage(){
           </div>}
 
         <GBtn onClick={hifadhi} disabled={busy==='hifadhi'||(!hariri&&!f.user_id)}>
-          {busy==='hifadhi'?'Inahifadhi…':hariri?'Hifadhi mabadiliko':'Hifadhi'}
+          {busy==='hifadhi'?'Inahifadhi…':hariri?'Hifadhi mabadiliko':t('Hifadhi')}
         </GBtn>
       </Modal>
     </div>

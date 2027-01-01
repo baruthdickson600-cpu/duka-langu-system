@@ -200,23 +200,24 @@ const MENUS={
 };
 
 function ReceiptModal({sale,bizName,footer,onClose}){
+  const{t}=useLugha();
   if(!sale)return null;
-  return <Modal open={!!sale} onClose={onClose} title="Risiti">
+  return <Modal open={!!sale} onClose={onClose} title={t('Risiti')}>
     <div style={{fontFamily:'monospace',fontSize:13,lineHeight:1.8}}>
       <div style={{textAlign:'center',borderBottom:'2px dashed #ccc',paddingBottom:12,marginBottom:12}}>
-        <div style={{fontSize:18,fontWeight:700}}>{bizName||'Duka Langu'}</div>
+        <div style={{fontSize:18,fontWeight:700}}>{bizName||t('Duka Langu')}</div>
         <div style={{fontSize:11,color:'#888'}}>Risiti #{sale.id?.slice(0,8).toUpperCase()}</div>
       </div>
       <div style={{fontSize:11,color:'#666',marginBottom:8}}>Tarehe: {fmtDate(sale.created_at)} | {sale.seller_name||'-'}</div>
       <table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}>
-        <thead><tr style={{borderBottom:'1px solid #ddd'}}><th style={{textAlign:'left',padding:'4px 0'}}>Bidhaa</th><th style={{textAlign:'center'}}>Qty</th><th style={{textAlign:'right'}}>Jumla</th></tr></thead>
+        <thead><tr style={{borderBottom:'1px solid #ddd'}}><th style={{textAlign:'left',padding:'4px 0'}}>{t('Bidhaa')}</th><th style={{textAlign:'center'}}>Qty</th><th style={{textAlign:'right'}}>{t('Jumla')}</th></tr></thead>
         <tbody>{sale.items?.map((i,k)=><tr key={k} style={{borderBottom:'1px dotted #eee'}}><td style={{padding:'4px 0'}}>{i.name}</td><td style={{textAlign:'center'}}>{i.qty}</td><td style={{textAlign:'right'}}>{(i.qty*i.price).toLocaleString()}</td></tr>)}</tbody>
       </table>
-      {sale.discount>0&&<div style={{display:'flex',justifyContent:'space-between',fontSize:13,color:'#F2B705',marginTop:8}}><span>Punguzo:</span><span>-TZS {sale.discount?.toLocaleString()}</span></div>}
-      <div style={{borderTop:'2px dashed #ccc',marginTop:8,paddingTop:8,display:'flex',justifyContent:'space-between',fontWeight:700,fontSize:16}}><span>JUMLA:</span><span>TZS {sale.total?.toLocaleString()}</span></div>
-      <div style={{marginTop:4,fontSize:12,color:'#5C6A62'}}>Malipo: <Badge color="#3B82F6">{sale.payment_method}</Badge></div>
+      {sale.discount>0&&<div style={{display:'flex',justifyContent:'space-between',fontSize:13,color:'#F2B705',marginTop:8}}><span>{t('Punguzo:')}</span><span>-TZS {sale.discount?.toLocaleString()}</span></div>}
+      <div style={{borderTop:'2px dashed #ccc',marginTop:8,paddingTop:8,display:'flex',justifyContent:'space-between',fontWeight:700,fontSize:16}}><span>{t('JUMLA:')}</span><span>TZS {sale.total?.toLocaleString()}</span></div>
+      <div style={{marginTop:4,fontSize:12,color:'#5C6A62'}}>{t('Malipo:')}<Badge color="#3B82F6">{sale.payment_method}</Badge></div>
       {sale.customer_name&&<div style={{fontSize:12,color:'#5C6A62'}}>Mteja: {sale.customer_name}</div>}
-      <div style={{textAlign:'center',marginTop:16,fontSize:11,color:'#999'}}>{footer||'Asante kwa kununua! Karibu tena'}</div>
+      <div style={{textAlign:'center',marginTop:16,fontSize:11,color:'#999'}}>{footer||t('Asante kwa kununua! Karibu tena')}</div>
     </div>
     <div style={{display:'flex',gap:8,marginTop:16,flexWrap:'wrap'}}>
       <Btn v="outline" onClick={()=>exportReceiptPDF(sale,bizName,footer)}>{IC.file} PDF</Btn>
@@ -345,7 +346,7 @@ export default function App(){
   // Add branches menu ONLY if canUseBranches
   let menu=[...MENUS[role]||MENUS.employee];
   if(role==='office'&&canUseBranches){
-    const branchItem={id:'branches',icon:IC.store,label:'Matawi'};
+    const branchItem={id:'branches',icon:IC.store,label:t('Matawi')};
     if(!menu.find(m=>m.id==='branches')){menu.splice(1,0,branchItem)}
   }
   // Uwakala: menyu inaongezwa tu kama huduma imewashwa kwa duka hili.
@@ -513,7 +514,7 @@ export default function App(){
             <span className="kofia"></span>
             <img src="/logo-white.png" alt="Logo" style={{width:36,height:36,objectFit:'contain'}}/>
           </span>
-          <div><div style={{fontSize:15,fontWeight:800}}>Duka Langu</div><div style={{fontSize:9,opacity:.7}}>Together for the better</div></div>
+          <div><div style={{fontSize:15,fontWeight:800}}>{t('Duka Langu')}</div><div style={{fontSize:9,opacity:.7}}>{t('Together for the better')}</div></div>
         </div>
         <div style={{marginTop:6}}><OnlineStatus isOnline={online}/></div>
       </div>
@@ -525,12 +526,12 @@ export default function App(){
           <option value="" style={{color:'#17231D'}}>📊 Matawi Yote (Pamoja)</option>
           {myBranches.map(b=><option key={b.id} value={b.id} style={{color:'#17231D'}}>🏪 {b.name}</option>)}
         </select>
-        {activeBranch&&<div style={{fontSize:9,color:'rgba(255,255,255,.6)',marginTop:4}}>Unaona data ya tawi hili pekee</div>}
+        {activeBranch&&<div style={{fontSize:9,color:'rgba(255,255,255,.6)',marginTop:4}}>{t('Unaona data ya tawi hili pekee')}</div>}
       </div>}
       {/* Employee: show locked branch name */}
       {role==='employee'&&isEmployeeLocked&&<div style={{padding:'6px 10px',borderBottom:'1px solid rgba(255,255,255,.1)'}}>
         <div style={{background:'rgba(255,255,255,.15)',borderRadius:6,padding:'5px 8px',fontSize:11,color:'#BBF7D0',textAlign:'center'}}>
-          🏪 {myBranches.find(b=>b.id===user.branch_id)?.name||'Tawi Lako'}
+          🏪 {myBranches.find(b=>b.id===user.branch_id)?.name||t('Tawi Lako')}
         </div>
       </div>}
 
@@ -583,8 +584,7 @@ export default function App(){
                  💳 Lipia <b>{fmtBei(beiYaUwakala(bizAina))}</b><br/>ili kufungua huduma.
                </div>)
             :<div style={{background:'rgba(242,183,5,.25)',borderRadius:8,padding:'7px 10px',fontSize:10.5,marginBottom:8,textAlign:'center',lineHeight:1.5}}>
-               🔒 Usajili wa <b>duka</b> umeisha.<br/>Uwakala pekee unafanya kazi.
-             </div>)
+               🔒 Usajili wa <b>duka</b> umeisha.<br/>{t('Uwakala pekee unafanya kazi.')}</div>)
           :trial!==null&&trial<=10&&<div style={{background:'rgba(255,255,255,.15)',borderRadius:8,padding:'5px 10px',fontSize:11,marginBottom:8,textAlign:'center'}}>⏳ Siku {trial} zimebaki</div>}
         {shell!=='wakala'&&wkAllowed&&wkAccess.warn&&<div style={{background:'rgba(242,183,5,.25)',borderRadius:8,padding:'5px 10px',fontSize:10.5,marginBottom:8,textAlign:'center'}}>📲 Uwakala: siku {wkAccess.daysLeft}</div>}
         {/* Profile Card */}
@@ -637,7 +637,7 @@ export default function App(){
       <div className="upau" style={{background:'#fff',padding:'10px 14px',display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap',minWidth:0,boxShadow:'0 1px 3px rgba(0,0,0,.05)',position:'sticky',top:0,zIndex:4000}}>
         <div style={{display:'flex',alignItems:'center',gap:10,minWidth:0,flex:'1 1 auto'}}>
           <button className="mobile-btn" onClick={()=>setSidebar(true)} style={{background:'none',border:'none',color:'#17231D',padding:4,flex:'0 0 auto'}}>{IC.menu}</button>
-          <h2 style={{margin:0,fontSize:16,fontWeight:700,color:'#17231D',minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{t(menu.find(m=>m.id===page)?.label||'Dashboard')}</h2>
+          <h2 style={{margin:0,fontSize:16,fontWeight:700,color:'#17231D',minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{t(menu.find(m=>m.id===page)?.label||t('Dashboard'))}</h2>
           {activeBranch&&role==='office'&&<Badge color="#0A6E47">{myBranches.find(b=>b.id===activeBranch)?.name}</Badge>}
         </div>
         <div style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap',justifyContent:'flex-end',minWidth:0}}>
@@ -646,11 +646,11 @@ export default function App(){
           {stockIssueCount>0&&<button onClick={()=>{
             alert(`⚠️ Stock haijahifadhiwa kwenye database mara ${stockIssueCount}.\n\nMauzo yamerekodiwa lakini idadi ya bidhaa haikupungua. Mwambie msimamizi — database inahitaji kurekebishwa (rls-hatua-1-maandalizi.sql).`);
             clearStockIssues?.();
-          }} title="Stock haikuhifadhiwa"
+          }} title={t('Stock haikuhifadhiwa')}
             style={{background:'#FFF8E6',border:'1.5px solid #F2B705',color:'#92400E',padding:'3px 8px',borderRadius:8,fontSize:11,fontWeight:800,cursor:'pointer',display:'flex',alignItems:'center',gap:4}}>
             📦 stock {stockIssueCount}
           </button>}
-          <button className="theme-toggle" onClick={toggleTheme} title={theme==='dark'?'Washa mwanga':'Washa giza'} style={{background:'none',border:'none',fontSize:18,padding:4,cursor:'pointer',lineHeight:1}}>
+          <button className="theme-toggle" onClick={toggleTheme} title={theme==='dark'?'Washa mwanga':t('Washa giza')} style={{background:'none',border:'none',fontSize:18,padding:4,cursor:'pointer',lineHeight:1}}>
             {theme==='dark'?'☀️':'🌙'}
           </button>
           {role!=='admin'&&<button onClick={()=>setPage('notifications')} style={{position:'relative',background:'none',border:'none',color:'#5C6A62',padding:4}}>
@@ -670,6 +670,7 @@ export default function App(){
 // PROFILE MODAL — Kisasa kabisa
 // ============================================================
 function ProfileModal({user, updateUserProfile, onClose}){
+  const{t}=useLugha();
   const [form, setForm] = React.useState({name: user?.name||'', phone: user?.phone||''});
   const nameLookup = useNameLookup(form.phone);
   // Jaza jina likipatikana na sehemu ya jina ikiwa tupu
@@ -709,8 +710,8 @@ function ProfileModal({user, updateUserProfile, onClose}){
         {/* Header */}
         <div style={{background:'linear-gradient(135deg,#0A6E47,#0A6E47)',padding:'24px 20px 60px',textAlign:'center',position:'relative'}}>
           <button onClick={onClose} style={{position:'absolute',top:14,right:14,background:'rgba(255,255,255,.15)',border:'none',color:'#fff',width:30,height:30,borderRadius:'50%',cursor:'pointer',fontSize:16,display:'flex',alignItems:'center',justifyContent:'center'}}>✕</button>
-          <h3 style={{color:'#fff',margin:'0 0 4px',fontSize:18,fontWeight:800}}>Wasifu Wangu</h3>
-          <p style={{color:'rgba(255,255,255,.7)',margin:0,fontSize:12}}>Bonyeza picha kubadilisha</p>
+          <h3 style={{color:'#fff',margin:'0 0 4px',fontSize:18,fontWeight:800}}>{t('Wasifu Wangu')}</h3>
+          <p style={{color:'rgba(255,255,255,.7)',margin:0,fontSize:12}}>{t('Bonyeza picha kubadilisha')}</p>
         </div>
         {/* Avatar — overlaps header */}
         <div style={{display:'flex',justifyContent:'center',marginTop:-46,marginBottom:12,position:'relative',zIndex:1}}>
@@ -733,7 +734,7 @@ function ProfileModal({user, updateUserProfile, onClose}){
           {msg&&<div style={{background:msg.startsWith('✅')?'#F0FDF4':'#FEF2F2',color:msg.startsWith('✅')?'#15803D':'#B91C1C',padding:'8px 12px',borderRadius:10,fontSize:13,marginBottom:12,textAlign:'center',fontWeight:600}}>{msg}</div>}
           <div style={{marginBottom:14}}>
             <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>👤 JINA KAMILI</label>
-            <input value={form.name} onChange={e=>setForm(p=>({...p,name:e.target.value}))} placeholder="Jina lako kamili" style={{width:'100%',padding:'11px 14px',border:'1.5px solid #D6E2DB',borderRadius:10,fontSize:14,boxSizing:'border-box',outline:'none'}} onFocus={e=>e.target.style.borderColor='#0A6E47'} onBlur={e=>e.target.style.borderColor='#D6E2DB'}/>
+            <input value={form.name} onChange={e=>setForm(p=>({...p,name:e.target.value}))} placeholder={t('Jina lako kamili')} style={{width:'100%',padding:'11px 14px',border:'1.5px solid #D6E2DB',borderRadius:10,fontSize:14,boxSizing:'border-box',outline:'none'}} onFocus={e=>e.target.style.borderColor='#0A6E47'} onBlur={e=>e.target.style.borderColor='#D6E2DB'}/>
           </div>
           <div style={{marginBottom:20}}>
             <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>📱 NAMBARI YA SIMU</label>
@@ -753,6 +754,7 @@ function ProfileModal({user, updateUserProfile, onClose}){
 // UPGRADE PROMPT — Inaonyeshwa wakati Basic user anataka Premium feature
 // ============================================================
 export function PlanGate({feature, children, fallback}){
+  const{t}=useLugha();
   const{canUseFeature, currentPlan, PLANS}=useApp();
   if(canUseFeature(feature)) return children;
   if(fallback) return fallback;
@@ -761,8 +763,7 @@ export function PlanGate({feature, children, fallback}){
     <div style={{background:'linear-gradient(135deg,#F6F8F7,#EFF6FF)',border:'2px dashed #BFDBFE',borderRadius:16,padding:32,textAlign:'center',maxWidth:480,margin:'40px auto'}}>
       <div style={{fontSize:48,marginBottom:12}}>{plan?.icon||'🔒'}</div>
       <h3 style={{fontSize:20,fontWeight:900,color:'#17231D',margin:'0 0 8px'}}>Inahitaji {plan?.name} au zaidi</h3>
-      <p style={{fontSize:14,color:'#5C6A62',margin:'0 0 20px',lineHeight:1.6}}>
-        Kipengele hiki kinahitaji kifurushi cha <strong>{plan?.name}</strong> (TSH {(plan?.price||0).toLocaleString()}/mwezi).<br/>
+      <p style={{fontSize:14,color:'#5C6A62',margin:'0 0 20px',lineHeight:1.6}}>{t('Kipengele hiki kinahitaji kifurushi cha')}<strong>{plan?.name}</strong> (TSH {(plan?.price||0).toLocaleString()}/mwezi).<br/>
         Pia unapata: {plan?.features?.slice(1,4).join(', ')}.
       </p>
       <div style={{background:'#fff',borderRadius:12,padding:'12px 16px',marginBottom:20,border:'1px solid #D6E2DB',textAlign:'left'}}>
@@ -779,6 +780,7 @@ export function PlanGate({feature, children, fallback}){
 
 // ===== GOOGLE ONBOARDING — kamilisha biashara baada ya Google login =====
 function GoogleOnboarding({info,onComplete,onCancel}){
+  const{t}=useLugha();
   const[business,setBusiness]=React.useState('');
   const[phone,setPhone]=React.useState('');
   const[type,setType]=React.useState('retail');
@@ -790,7 +792,7 @@ function GoogleOnboarding({info,onComplete,onCancel}){
     {v:'restaurant',l:'🍽️ Mgahawa'},{v:'agrovet',l:'🌱 Kilimo'},{v:'other',l:'📋 Nyingine'},
   ];
   const submit=async()=>{
-    if(!business.trim()){setErr('Weka jina la biashara!');return;}
+    if(!business.trim()){setErr(t('Weka jina la biashara!'));return;}
     setBusy(true);setErr('');
     const res=await onComplete(business.trim(),phone.trim(),type);
     if(res&&res.error){setErr(res.error);setBusy(false);}
@@ -801,20 +803,20 @@ function GoogleOnboarding({info,onComplete,onCancel}){
         <div style={{display:'flex',justifyContent:'center'}}>
           <img src="/logo.png" alt="DukaLangu" style={{height:52,width:'auto',objectFit:'contain',display:'block'}}/>
         </div>
-        <h2 style={{fontSize:20,fontWeight:900,color:'#0A6E47',margin:'12px 0 4px'}}>Karibu DukaLangu!</h2>
-        <p style={{fontSize:13,color:'#5C6A62',margin:0}}>Umeingia kama <b>{info?.email}</b>. Kamilisha taarifa za biashara yako.</p>
+        <h2 style={{fontSize:20,fontWeight:900,color:'#0A6E47',margin:'12px 0 4px'}}>{t('Karibu DukaLangu!')}</h2>
+        <p style={{fontSize:13,color:'#5C6A62',margin:0}}>{t('Umeingia kama')}<b>{info?.email}</b>. Kamilisha taarifa za biashara yako.</p>
       </div>
       {err&&<div style={{background:'#FEF2F2',color:'#B91C1C',padding:'10px 14px',borderRadius:10,fontSize:13,marginBottom:14,borderLeft:'4px solid #C2412D'}}>⚠️ {err}</div>}
-      <label style={{fontSize:12.5,fontWeight:700,color:'#475569',display:'block',marginBottom:6}}>Jina la Biashara *</label>
-      <input value={business} onChange={e=>setBusiness(e.target.value)} placeholder="Mf: Duka la Rehema" style={{width:'100%',padding:'12px 14px',borderRadius:12,border:'1.5px solid #D6E2DB',fontSize:14,boxSizing:'border-box',outline:'none',marginBottom:14}}/>
-      <label style={{fontSize:12.5,fontWeight:700,color:'#475569',display:'block',marginBottom:6}}>Simu / WhatsApp</label>
+      <label style={{fontSize:12.5,fontWeight:700,color:'#475569',display:'block',marginBottom:6}}>{t('Jina la Biashara *')}</label>
+      <input value={business} onChange={e=>setBusiness(e.target.value)} placeholder={t('Mf: Duka la Rehema')} style={{width:'100%',padding:'12px 14px',borderRadius:12,border:'1.5px solid #D6E2DB',fontSize:14,boxSizing:'border-box',outline:'none',marginBottom:14}}/>
+      <label style={{fontSize:12.5,fontWeight:700,color:'#475569',display:'block',marginBottom:6}}>{t('Simu / WhatsApp')}</label>
       <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="07XXXXXXXX" style={{width:'100%',padding:'12px 14px',borderRadius:12,border:'1.5px solid #D6E2DB',fontSize:14,boxSizing:'border-box',outline:'none',marginBottom:14}}/>
-      <label style={{fontSize:12.5,fontWeight:700,color:'#475569',display:'block',marginBottom:6}}>Aina ya Biashara</label>
+      <label style={{fontSize:12.5,fontWeight:700,color:'#475569',display:'block',marginBottom:6}}>{t('Aina ya Biashara')}</label>
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:6,marginBottom:18}}>
         {TYPES.map(t=><button key={t.v} onClick={()=>setType(t.v)} style={{padding:'9px 4px',borderRadius:9,border:type===t.v?'2px solid #0A6E47':'1.5px solid #D6E2DB',background:type===t.v?'#F0FDF4':'#fff',fontSize:11,fontWeight:700,color:type===t.v?'#0A6E47':'#5C6A62',cursor:'pointer'}}>{t.l}</button>)}
       </div>
       <button onClick={submit} disabled={busy} style={{width:'100%',padding:14,borderRadius:12,border:'none',background:busy?'#86EFAC':'linear-gradient(135deg,#0A6E47,#0A6E47)',color:'#fff',fontWeight:800,fontSize:15,cursor:busy?'wait':'pointer'}}>{busy?'⏳ Inaunda...':'✅ Anza Kutumia DukaLangu'}</button>
-      <button onClick={onCancel} style={{width:'100%',marginTop:10,padding:10,background:'none',border:'none',color:'#9AA5A0',fontSize:13,fontWeight:600,cursor:'pointer'}}>Ghairi / Toka</button>
+      <button onClick={onCancel} style={{width:'100%',marginTop:10,padding:10,background:'none',border:'none',color:'#9AA5A0',fontSize:13,fontWeight:600,cursor:'pointer'}}>{t('Ghairi / Toka')}</button>
     </div>
   </div>;
 }

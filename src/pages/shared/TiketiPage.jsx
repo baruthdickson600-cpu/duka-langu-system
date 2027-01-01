@@ -1,4 +1,5 @@
 import React,{useState,useMemo} from 'react';
+import {useLugha} from '../../context/LughaContext';
 import {useApp} from '../../context/AppContext';
 import {Modal,Btn,Input,Badge,Stat,Empty,IC} from '../../components/UI';
 import {TiketiMazungumzo} from '../../components/Tiketi';
@@ -24,6 +25,7 @@ import {
 const G1='#0A6E47',G2='#06502F',INK='#17231D',MUT='#5C6A62',LINE='#D6E2DB',SOFT='#E6F2EC';
 
 export default function TiketiPage(){
+  const{t}=useLugha();
   const{tickets=[],businesses=[],user,assignTicket,setTicketStatus,closeTicket}=useApp();
   const[hali,setHali]=useState('wazi');
   const[kitengo,setKitengo]=useState('');
@@ -105,7 +107,7 @@ export default function TiketiPage(){
       <Kadi lab="Wazi" n={wazi.length} rangi={wazi.length?'#C2412D':'#9AA5A0'}/>
       <Kadi lab="Dharura" n={dharura.length} rangi={dharura.length?'#C2412D':'#9AA5A0'} nyekundu={!!dharura.length}/>
       <Kadi lab="Zimechelewa" n={chelewa.length} rangi={chelewa.length?'#B45309':'#9AA5A0'}/>
-      <Kadi lab="Zimefungwa leo" n={leo.length} rangi={G1}/>
+      <Kadi lab={t('Zimefungwa leo')} n={leo.length} rangi={G1}/>
     </div>
 
     <div className="card" style={{marginBottom:12,padding:'12px 14px'}}>
@@ -119,10 +121,10 @@ export default function TiketiPage(){
       </div>
       <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
         <div style={{flex:'1 1 220px'}}>
-          <Input placeholder="Tafuta namba, mteja au tatizo…" value={tafuta} onChange={e=>setTafuta(e.target.value)}/>
+          <Input placeholder={t('Tafuta namba, mteja au tatizo…')} value={tafuta} onChange={e=>setTafuta(e.target.value)}/>
         </div>
         <div style={{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center'}}>
-          <button onClick={()=>setKitengo('')} style={chipStyle(!kitengo)}>Vyote</button>
+          <button onClick={()=>setKitengo('')} style={chipStyle(!kitengo)}>{t('Vyote')}</button>
           {VITENGO_ZOTE.map(k=>(
             <button key={k} onClick={()=>setKitengo(kitengo===k?'':k)} style={chipStyle(kitengo===k)}>
               {KITENGO[k].ikoni} {KITENGO[k].lab}
@@ -168,27 +170,25 @@ export default function TiketiPage(){
       {!orodha.length&&<div style={{padding:'28px 0'}}>
         <Empty icon="🎫" text={niWakala&&!user?.promo_code
           ? 'Huna promo code — wateja wako hawawezi kutambulika'
-          : 'Hakuna tiketi kwenye kichujio hiki'}/>
+          : t('Hakuna tiketi kwenye kichujio hiki')}/>
       </div>}
     </div>
 
-    <Modal open={!!sel} onClose={()=>setSel(null)} title={sel?.ticket_no||'Tiketi'} wide>
+    <Modal open={!!sel} onClose={()=>setSel(null)} title={sel?.ticket_no||t('Tiketi')} wide>
       {sel&&<>
         <TiketiMazungumzo t={sel}/>
         <div style={{borderTop:`1px solid ${LINE}`,marginTop:14,paddingTop:12,display:'flex',gap:7,flexWrap:'wrap'}}>
           {!sel.assigned_to&&niWazi(sel.status)&&
-            <Btn style={{padding:'9px 15px',fontSize:12.5}} onClick={()=>chukua(sel)}>Chukua tiketi hii</Btn>}
+            <Btn style={{padding:'9px 15px',fontSize:12.5}} onClick={()=>chukua(sel)}>{t('Chukua tiketi hii')}</Btn>}
           {niWazi(sel.status)&&sel.status!=='working'&&
-            <Btn v="ghost" style={{padding:'9px 15px',fontSize:12.5}} onClick={()=>badili(sel,'working')}>Ninaifanyia kazi</Btn>}
+            <Btn v="ghost" style={{padding:'9px 15px',fontSize:12.5}} onClick={()=>badili(sel,'working')}>{t('Ninaifanyia kazi')}</Btn>}
           {niWazi(sel.status)&&
             <Btn style={{padding:'9px 15px',fontSize:12.5,marginLeft:'auto'}}
               onClick={async()=>{await closeTicket(sel.id);setSel({...sel,status:'closed'})}}>✓ Nimetatua — funga</Btn>}
           {sel.status==='closed'&&niAdmin&&
             <Btn v="ghost" style={{padding:'9px 15px',fontSize:12.5}} onClick={()=>badili(sel,'open')}>Fungua tena</Btn>}
         </div>
-        <div style={{fontSize:10.5,color:MUT,marginTop:9,lineHeight:1.6}}>
-          Ukifunga, mteja anapata SMS: <i>"Tatizo lako limetatuliwa."</i> Maelezo ya ndani hayamfikii.
-        </div>
+        <div style={{fontSize:10.5,color:MUT,marginTop:9,lineHeight:1.6}}>{t('Ukifunga, mteja anapata SMS:')}<i>t('Tatizo lako limetatuliwa.')</i>{t('Maelezo ya ndani hayamfikii.')}</div>
       </>}
     </Modal>
   </div>;

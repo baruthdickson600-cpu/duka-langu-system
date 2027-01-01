@@ -605,14 +605,14 @@ export function StoresPage(){
           {v:'sale',l:'💰 Mauzo',c:'#0A6E47',d:'Mteja amelipa'},
           {v:'gift',l:'🎁 Zawadi',c:'#8B5CF6',d:'Bure'},
           {v:'compensation',l:'🔧 Fidia',c:'#EA580C',d:'Tatizo la mfumo'},
-        ].map(t=>(
-          <button key={t.v} onClick={()=>{setExtendType(t.v);if(t.v!=='sale')setExtendAmount('0');else setExtendAmount('15000')}} style={{
+        ].map(kpz=>(
+          <button key={kpz.v} onClick={()=>{setExtendType(kpz.v);if(kpz.v!=='sale')setExtendAmount('0');else setExtendAmount('15000')}} style={{
             flex:1,minWidth:95,padding:'9px 8px',borderRadius:9,cursor:'pointer',
-            border:extendType===t.v?`2px solid ${t.c}`:'1.5px solid #D6E2DB',
-            background:extendType===t.v?`${t.c}0A`:'#fff',
+            border:extendType===kpz.v?`2px solid ${kpz.c}`:'1.5px solid #D6E2DB',
+            background:extendType===kpz.v?`${kpz.c}0A`:'#fff',
           }}>
-            <div style={{fontSize:12,fontWeight:700,color:extendType===t.v?t.c:'#5C6A62'}}>{t.l}</div>
-            <div style={{fontSize:9.5,color:'#9AA5A0',marginTop:1}}>{t.d}</div>
+            <div style={{fontSize:12,fontWeight:700,color:extendType===kpz.v?kpz.c:'#5C6A62'}}>{kpz.l}</div>
+            <div style={{fontSize:9.5,color:'#9AA5A0',marginTop:1}}>{kpz.d}</div>
           </button>
         ))}
       </div>
@@ -1020,13 +1020,13 @@ export function TokensPage(){
       <h3 style={{fontSize:14,fontWeight:800,margin:'0 0 12px',color:'#0A6E47'}}>📋 Orodha ya Tokens ({filtered.length})</h3>
       
       {filtered.length>0?<div style={{display:'flex',flexDirection:'column',gap:8}}>
-        {filtered.map(t=>{
-          const biz=getBizInfo(t);
-          return <div key={t.id} style={{
+        {filtered.map(kpz=>{
+          const biz=getBizInfo(kpz);
+          return <div key={kpz.id} style={{
             padding:'14px 16px',
-            background:t.used?'#FFFBEB':'#E6F2EC',
+            background:kpz.used?'#FFFBEB':'#E6F2EC',
             borderRadius:12,
-            border:`1px solid ${t.used?'#FDF0CC':'#C2DED1'}`,
+            border:`1px solid ${kpz.used?'#FDF0CC':'#C2DED1'}`,
             display:'grid',
             gridTemplateColumns:'auto 1fr auto',
             gap:14,
@@ -1036,36 +1036,36 @@ export function TokensPage(){
               width:46,
               height:46,
               borderRadius:12,
-              background:t.used?'#F2B705':'#0A6E47',
+              background:kpz.used?'#F2B705':'#0A6E47',
               display:'flex',
               alignItems:'center',
               justifyContent:'center',
               color:'#fff',
               fontSize:22,
               fontWeight:900,
-              boxShadow:`0 4px 12px ${t.used?'#F2B705':'#0A6E47'}40`,
-            }}>{t.used?'✓':'🔑'}</div>
+              boxShadow:`0 4px 12px ${kpz.used?'#F2B705':'#0A6E47'}40`,
+            }}>{kpz.used?'✓':'🔑'}</div>
             
             <div style={{minWidth:0}}>
               <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',marginBottom:4}}>
-                <span style={{fontFamily:'monospace',fontWeight:900,fontSize:15,background:'#fff',padding:'4px 10px',borderRadius:6,color:t.used?'#92400E':'#0A6E47',border:`1px solid ${t.used?'#FCD34D':'#86EFAC'}`}}>{t.code}</span>
-                <span style={{padding:'2px 10px',borderRadius:6,background:PLAN_COLORS[t.plan||'basic'],color:'#fff',fontWeight:700,fontSize:10,textTransform:'uppercase',letterSpacing:0.5}}>{PLAN_ICONS[t.plan||'basic']} {t.plan||'basic'}</span>
-                <span style={{padding:'2px 10px',borderRadius:6,background:'#fff',color:'#5C6A62',fontWeight:700,fontSize:10,border:'1px solid #D6E2DB'}}>📅 Siku {t.days}</span>
-                <span style={{padding:'2px 10px',borderRadius:6,background:'#fff',color:'#0A6E47',fontWeight:800,fontSize:10,border:'1px solid #C2DED1'}}>💰 TZS {(PLAN_PRICES[t.plan]||PLAN_PRICES.basic).toLocaleString()}</span>
+                <span style={{fontFamily:'monospace',fontWeight:900,fontSize:15,background:'#fff',padding:'4px 10px',borderRadius:6,color:kpz.used?'#92400E':'#0A6E47',border:`1px solid ${kpz.used?'#FCD34D':'#86EFAC'}`}}>{kpz.code}</span>
+                <span style={{padding:'2px 10px',borderRadius:6,background:PLAN_COLORS[kpz.plan||'basic'],color:'#fff',fontWeight:700,fontSize:10,textTransform:'uppercase',letterSpacing:0.5}}>{PLAN_ICONS[kpz.plan||'basic']} {kpz.plan||'basic'}</span>
+                <span style={{padding:'2px 10px',borderRadius:6,background:'#fff',color:'#5C6A62',fontWeight:700,fontSize:10,border:'1px solid #D6E2DB'}}>📅 Siku {kpz.days}</span>
+                <span style={{padding:'2px 10px',borderRadius:6,background:'#fff',color:'#0A6E47',fontWeight:800,fontSize:10,border:'1px solid #C2DED1'}}>💰 TZS {(PLAN_PRICES[kpz.plan]||PLAN_PRICES.basic).toLocaleString()}</span>
               </div>
               <div style={{fontSize:11,color:'#5C6A62',display:'flex',gap:8,flexWrap:'wrap'}}>
-                <span>🕒 Imetolewa: {fmtTime(t.created_at)}</span>
-                {t.assigned_name&&<span style={{color:'#8B5CF6',fontWeight:600}}>• 👤 Mshirika: {t.assigned_name}</span>}
+                <span>🕒 Imetolewa: {fmtTime(kpz.created_at)}</span>
+                {kpz.assigned_name&&<span style={{color:'#8B5CF6',fontWeight:600}}>• 👤 Mshirika: {kpz.assigned_name}</span>}
               </div>
-              {t.used&&biz&&<div style={{marginTop:8,padding:'8px 12px',background:'#fff',borderRadius:8,border:'1px solid #FDF0CC'}}>
+              {kpz.used&&biz&&<div style={{marginTop:8,padding:'8px 12px',background:'#fff',borderRadius:8,border:'1px solid #FDF0CC'}}>
                 <div style={{fontSize:11,color:'#92400E',fontWeight:700,marginBottom:2}}>🏪 ALIYETUMIA TOKEN HII:</div>
                 <div style={{fontWeight:700,fontSize:13,color:'#17231D'}}>{biz.name}</div>
                 <div style={{fontSize:11,color:'#5C6A62'}}>📞 {biz.phone} • 📧 {biz.email}</div>
-                {t.used_at&&<div style={{fontSize:10,color:'#9AA5A0',marginTop:2}}>Alitumia: {fmtTime(t.used_at)}</div>}
+                {kpz.used_at&&<div style={{fontSize:10,color:'#9AA5A0',marginTop:2}}>Alitumia: {fmtTime(kpz.used_at)}</div>}
               </div>}
             </div>
             
-            {!t.used&&<button onClick={()=>{navigator.clipboard.writeText(t.code);alert('Token imecopy:\n\n'+t.code)}} style={{padding:'8px 14px',borderRadius:8,border:'2px solid #0A6E47',background:'#fff',fontSize:11,fontWeight:700,cursor:'pointer',color:'#0A6E47'}}>📋 Copy</button>}
+            {!kpz.used&&<button onClick={()=>{navigator.clipboard.writeText(kpz.code);alert('Token imecopy:\n\n'+kpz.code)}} style={{padding:'8px 14px',borderRadius:8,border:'2px solid #0A6E47',background:'#fff',fontSize:11,fontWeight:700,cursor:'pointer',color:'#0A6E47'}}>📋 Copy</button>}
           </div>;
         })}
       </div>:<div style={{textAlign:'center',padding:40,color:'#9AA5A0'}}>

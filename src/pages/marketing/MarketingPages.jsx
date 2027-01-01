@@ -1,4 +1,5 @@
 import React,{useState,useMemo} from 'react';
+import {useLugha} from '../../context/LughaContext';
 import PhoneNameInput from '../../components/PhoneNameInput';
 import { API_BASE } from '../../config/api';
 import {useApp} from '../../context/AppContext';
@@ -15,6 +16,7 @@ const fm=n=>fmtMoney(n);
 
 // ===== MARKETING DASHBOARD =====
 export function MarketingDash({onNav}){
+  const{t}=useLugha();
   const{businesses,marketingStats,agentLeaderboard,churnRisk,promoCodes,paymentRequests,todayFollowups,unreadMsgs,campaigns}=useApp();
   const ms=marketingStats;
   // Mapato halisi (si makadirio, si jedwali la zamani)
@@ -22,8 +24,8 @@ export function MarketingDash({onNav}){
   const thisMonth=new Date().toISOString().slice(0,7);
   const monthRev=sumTx(paid.filter(t=>txMonth(t)===thisMonth));
   const hour=new Date().getHours();
-  const greet=hour<12?'Habari za asubuhi':hour<16?'Habari za mchana':hour<19?'Habari za jioni':'Habari za usiku';
-  const QA=[{p:'pipeline',i:'🏪',l:'Wateja'},{p:'supervisors',i:'👥',l:'Mawakala'},{p:'payout_approvals',i:'✅',l:'Idhini'},{p:'followups',i:'📞',l:'Follow-up'}];
+  const greet=hour<12?'Habari za asubuhi':hour<16?'Habari za mchana':hour<19?'Habari za jioni':t('Habari za usiku');
+  const QA=[{p:'pipeline',i:'🏪',l:t('Wateja')},{p:'supervisors',i:'👥',l:t('Mawakala')},{p:'payout_approvals',i:'✅',l:'Idhini'},{p:'followups',i:'📞',l:'Follow-up'}];
   const regData=useMemo(()=>{const d=[];for(let i=6;i>=0;i--){const dt=new Date();dt.setDate(dt.getDate()-i);const ds=dt.toISOString().split('T')[0];d.push({day:dt.toLocaleDateString('sw',{weekday:'short'}),count:businesses.filter(b=>b.created_at?.startsWith(ds)).length})}return d},[businesses]);
   const pipeData=[{name:'Trial',value:ms.pipeline.leads,color:'#F2B705'},{name:'Active',value:ms.pipeline.active,color:'#0A6E47'},{name:'Churned',value:ms.pipeline.churned,color:'#C2412D'}].filter(d=>d.value>0);
 
@@ -41,7 +43,7 @@ export function MarketingDash({onNav}){
     <div style={{background:'linear-gradient(140deg,#06502F,#0A6E47)',borderRadius:22,padding:'22px',marginBottom:14,color:'#fff',boxShadow:'0 14px 34px rgba(10,110,71,.28)',position:'relative',overflow:'hidden'}}>
       <div style={{position:'absolute',right:-30,top:-30,width:150,height:150,borderRadius:'50%',background:'rgba(242,183,5,.12)'}}/>
       <div style={{position:'relative'}}>
-        <div style={{fontSize:11,fontWeight:700,opacity:.85,letterSpacing:1}}>WATEJA WOTE</div>
+        <div style={{fontSize:11,fontWeight:700,opacity:.85,letterSpacing:1}}>{t('WATEJA WOTE')}</div>
         <div style={{fontSize:38,fontWeight:900,letterSpacing:'-1.5px',lineHeight:1.1,margin:'2px 0 6px'}}>{ms.totalClients}</div>
         <div style={{display:'inline-flex',alignItems:'center',gap:6,background:'rgba(255,255,255,.16)',padding:'5px 12px',borderRadius:20,fontSize:12,fontWeight:700}}>
           ✨ +{ms.newThisMonth} mwezi huu • {ms.conversionRate}% conversion
@@ -49,7 +51,7 @@ export function MarketingDash({onNav}){
         <div style={{display:'flex',gap:10,marginTop:18,paddingTop:16,borderTop:'1px solid rgba(255,255,255,.18)'}}>
           <div style={{flex:1,minWidth:0}}><div style={{fontSize:9.5,opacity:.8,fontWeight:700}}>ACTIVE</div><div style={{fontSize:15.5,fontWeight:800,color:'#86EFAC'}}>{ms.activeClients}</div></div>
           <div style={{flex:1,minWidth:0}}><div style={{fontSize:9.5,opacity:.8,fontWeight:700}}>TRIAL</div><div style={{fontSize:15.5,fontWeight:800,color:'#FDE68A'}}>{ms.trialClients}</div></div>
-          <div style={{flex:1,minWidth:0}}><div style={{fontSize:9.5,opacity:.8,fontWeight:700}}>MAPATO/MWEZI</div><div style={{fontSize:15.5,fontWeight:800,whiteSpace:'nowrap'}}>{(monthRev||0).toLocaleString()}</div></div>
+          <div style={{flex:1,minWidth:0}}><div style={{fontSize:9.5,opacity:.8,fontWeight:700}}>{t('MAPATO/MWEZI')}</div><div style={{fontSize:15.5,fontWeight:800,whiteSpace:'nowrap'}}>{(monthRev||0).toLocaleString()}</div></div>
         </div>
       </div>
     </div>
@@ -92,6 +94,7 @@ export function MarketingDash({onNav}){
 
 // ===== AGENTS + COMMISSION CALCULATOR =====
 export function MktAgentsPage(){
+  const{t}=useLugha();
   const{promoCodes,createAgent,deletePromo,agentLeaderboard,businesses,paymentRequests,settings}=useApp();
   const[modal,setModal]=useState(false);
   const[f,setF]=useState({name:'',email:'',phone:'',password:'agent123',commission:'10'});
@@ -142,7 +145,7 @@ export function MktAgentsPage(){
           <div style={{flex:1}}><div style={{fontWeight:700,fontSize:15}}>{a.agent_name}</div><div style={{fontSize:12,color:'#5C6A62'}}>{a.agent_phone||'-'} • <span style={{fontFamily:'monospace',color:'#8B5CF6'}}>{a.code}</span></div></div>
         </div>
         <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:6,marginBottom:10}}>
-          <div style={{background:'#E6F2EC',borderRadius:8,padding:'6px 8px',textAlign:'center'}}><div style={{fontSize:9,color:'#9AA5A0'}}>Wateja</div><div style={{fontWeight:800,fontSize:16,color:'#0A6E47'}}>{a.clients}</div></div>
+          <div style={{background:'#E6F2EC',borderRadius:8,padding:'6px 8px',textAlign:'center'}}><div style={{fontSize:9,color:'#9AA5A0'}}>{t('Wateja')}</div><div style={{fontWeight:800,fontSize:16,color:'#0A6E47'}}>{a.clients}</div></div>
           <div style={{background:'#EFF6FF',borderRadius:8,padding:'6px 8px',textAlign:'center'}}><div style={{fontSize:9,color:'#9AA5A0'}}>Active</div><div style={{fontWeight:800,fontSize:16,color:'#3B82F6'}}>{a.activeClients}</div></div>
           <div style={{background:'#F5F3FF',borderRadius:8,padding:'6px 8px',textAlign:'center'}}><div style={{fontSize:9,color:'#9AA5A0'}}>Kamisheni</div><div style={{fontWeight:800,fontSize:14,color:'#8B5CF6'}}>{fm(a.commission)}</div></div>
         </div>
@@ -158,22 +161,22 @@ export function MktAgentsPage(){
       </div>)}
     </div>
     {!agentRevenue.length&&<div className="card"><Empty icon="👥" text="Sajili supevaiza wa kwanza"/></div>}
-    <Modal open={modal} onClose={()=>setModal(false)} title="Sajili Supevaiza Mpya">
+    <Modal open={modal} onClose={()=>setModal(false)} title={t('Sajili Supevaiza Mpya')}>
       <div style={{background:'#EFF6FF',borderRadius:10,padding:'8px 12px',marginBottom:12,fontSize:12,color:'#1E40AF'}}>
         Supevaiza atapata akaunti yake na kuweza kusajili wateja moja kwa moja.
       </div>
-      <PhoneNameInput label="Namba ya WhatsApp" required value={f.phone} onChange={e=>setF({...f,phone:e.target.value})} currentName={f.name} onName={n=>setF(p=>({...p,name:n}))}/>
-      <Input label="Jina Kamili *" value={f.name} onChange={e=>setF({...f,name:e.target.value})} placeholder="Jina kamili la supevaiza"/>
-      <Input label="Email *" type="email" value={f.email} onChange={e=>setF({...f,email:e.target.value})} placeholder="email@mfano.com"/>
+      <PhoneNameInput label={t('Namba ya WhatsApp')} required value={f.phone} onChange={e=>setF({...f,phone:e.target.value})} currentName={f.name} onName={n=>setF(p=>({...p,name:n}))}/>
+      <Input label={t('Jina Kamili *')} value={f.name} onChange={e=>setF({...f,name:e.target.value})} placeholder={t('Jina kamili la supevaiza')}/>
+      <Input label={t('Email *')} type="email" value={f.email} onChange={e=>setF({...f,email:e.target.value})} placeholder="email@mfano.com"/>
       <Input label="Password" value={f.password} onChange={e=>setF({...f,password:e.target.value})}/>
       <Input label="Commission %" type="number" value={f.commission} onChange={e=>setF({...f,commission:e.target.value})}/>
       <Btn onClick={async()=>{
-        if(!f.name.trim()||!f.email.trim())return alert('Jaza jina na email!');
+        if(!f.name.trim()||!f.email.trim())return alert(t('Jaza jina na email!'));
         const result=await createAgent(f.name.trim(),f.email.trim(),f.password,f.phone.trim(),+f.commission||10);
         if(result){
           alert(`Supevaiza amesajiliwa!\n\nJina: ${f.name}\nEmail: ${f.email}\nPassword: ${f.password}\nPromo Code: ${result.code}\n\nMtumie taarifa hizi aingie kwenye mfumo.`);
           setModal(false);setF({name:'',email:'',phone:'',password:'agent123',commission:'10'});
-        }else{alert('Tatizo! Jaribu tena.')}
+        }else{alert(t('Tatizo! Jaribu tena.'))}
       }} style={{width:'100%',justifyContent:'center',marginTop:8}}>{IC.ok} Sajili Supevaiza</Btn>
     </Modal>
   </div>;
@@ -181,28 +184,30 @@ export function MktAgentsPage(){
 
 // ===== CUSTOMER PIPELINE =====
 export function PipelinePage(){
+  const{t}=useLugha();
   const{businesses,marketingStats}=useApp();const[filter,setFilter]=useState('all');
   const filtered=businesses.filter(b=>{if(filter==='trial')return!b.token_active&&!b.is_suspended;if(filter==='active')return b.token_active;if(filter==='suspended')return b.is_suspended;return true});
   return <div className="page-enter">
     <div className="flex-wrap" style={{marginBottom:16}}>
-      <Stat icon={IC.store} label="Jumla" value={marketingStats.totalClients} color="#0A6E47"/>
+      <Stat icon={IC.store} label={t('Jumla')} value={marketingStats.totalClients} color="#0A6E47"/>
       <Stat icon={IC.clock} label="Trial" value={marketingStats.trialClients} color="#F2B705"/>
       <Stat icon={IC.ok} label="Active" value={marketingStats.activeClients} color="#0A6E47"/>
       <Stat icon={IC.warn} label="Wameondoka" value={marketingStats.suspendedClients} color="#C2412D"/>
     </div>
-    <div style={{display:'flex',gap:6,marginBottom:14}}>{[{v:'all',l:'Wote'},{v:'trial',l:'Trial'},{v:'active',l:'Active'},{v:'suspended',l:'Wameondoka'}].map(f=><button key={f.v} onClick={()=>setFilter(f.v)} style={{padding:'7px 16px',borderRadius:8,border:filter===f.v?'2px solid #0A6E47':'1.5px solid #D6E2DB',background:filter===f.v?'#E6F2EC':'#fff',fontWeight:filter===f.v?700:500,fontSize:12,cursor:'pointer',color:filter===f.v?'#0A6E47':'#5C6A62'}}>{f.l}</button>)}</div>
+    <div style={{display:'flex',gap:6,marginBottom:14}}>{[{v:'all',l:t('Wote')},{v:'trial',l:'Trial'},{v:'active',l:'Active'},{v:'suspended',l:'Wameondoka'}].map(f=><button key={f.v} onClick={()=>setFilter(f.v)} style={{padding:'7px 16px',borderRadius:8,border:filter===f.v?'2px solid #0A6E47':'1.5px solid #D6E2DB',background:filter===f.v?'#E6F2EC':'#fff',fontWeight:filter===f.v?700:500,fontSize:12,cursor:'pointer',color:filter===f.v?'#0A6E47':'#5C6A62'}}>{f.l}</button>)}</div>
     <div className="card">{filtered.map(b=><div key={b.id} style={{padding:'10px 0',borderBottom:'1px solid #F6F8F7',display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}>
       <div style={{width:36,height:36,borderRadius:8,background:'#E6F2EC',display:'flex',alignItems:'center',justifyContent:'center',fontSize:16}}>🏪</div>
       <div style={{flex:1,minWidth:150}}><div style={{fontWeight:700,fontSize:13}}>{b.name}</div><div style={{fontSize:11,color:'#5C6A62'}}>{b.email} • {fmtDate(b.created_at)}</div></div>
       <Badge color={b.token_active?'#0A6E47':b.is_suspended?'#C2412D':'#F2B705'}>{b.token_active?'Active':b.is_suspended?'Ameondoka':'Trial'}</Badge>
       <Badge color="#8B5CF6">{b.plan||'trial'}</Badge>
       {b.phone&&<a href={`https://wa.me/${b.phone?.replace(/\D/g,'')}`} target="_blank" rel="noreferrer" style={{fontSize:11,color:'#0A6E47',fontWeight:700,background:'#E6F2EC',padding:'4px 10px',borderRadius:6,textDecoration:'none'}}>WhatsApp</a>}
-    </div>)}{!filtered.length&&<Empty icon="🏪" text="Hakuna"/>}</div>
+    </div>)}{!filtered.length&&<Empty icon="🏪" text={t('Hakuna')}/>}</div>
   </div>;
 }
 
 // ===== CAMPAIGN MANAGER + TRACKING =====
 export function CampaignPage(){
+  const{t}=useLugha();
   const{campaigns,addCampaign,updateCampaign,deleteCampaign,businesses}=useApp();
   const[modal,setModal]=useState(false);
   const[f,setF]=useState({name:'',channel:'whatsapp',budget:'',start_date:'',end_date:'',target:'',promo_code:'',description:''});
@@ -232,26 +237,27 @@ export function CampaignPage(){
         <div style={{fontSize:12,color:'#5C6A62',marginBottom:6}}>📱 {c.channel} • 🎯 Lengo: {c.target||'-'} • Code: <b>{c.promo_code||'-'}</b></div>
         {c.description&&<div style={{fontSize:12,color:'#9AA5A0',marginBottom:6}}>{c.description}</div>}
         <div style={{display:'flex',gap:4}}>
-          <button onClick={()=>updateCampaign(c.id,{status:c.status==='active'?'paused':'active'})} style={{padding:'5px 10px',borderRadius:6,border:'none',background:c.status==='active'?'#FFF8E6':'#E6F2EC',color:c.status==='active'?'#92400E':'#15803D',fontSize:11,fontWeight:700,cursor:'pointer'}}>{c.status==='active'?'Simamisha':'Endelea'}</button>
-          <button onClick={()=>window.confirm('Futa?')&&deleteCampaign(c.id)} style={{padding:'5px 10px',borderRadius:6,border:'none',background:'#FBECE9',color:'#C2412D',fontSize:11,fontWeight:700,cursor:'pointer'}}>Futa</button>
+          <button onClick={()=>updateCampaign(c.id,{status:c.status==='active'?'paused':'active'})} style={{padding:'5px 10px',borderRadius:6,border:'none',background:c.status==='active'?'#FFF8E6':'#E6F2EC',color:c.status==='active'?'#92400E':'#15803D',fontSize:11,fontWeight:700,cursor:'pointer'}}>{c.status==='active'?'Simamisha':t('Endelea')}</button>
+          <button onClick={()=>window.confirm(t('Futa?'))&&deleteCampaign(c.id)} style={{padding:'5px 10px',borderRadius:6,border:'none',background:'#FBECE9',color:'#C2412D',fontSize:11,fontWeight:700,cursor:'pointer'}}>{t('Futa')}</button>
         </div>
       </div>})}
     </div>
     {!campaigns.length&&<div className="card"><Empty icon="📢" text="Tengeneza kampeni ya kwanza"/></div>}
-    <Modal open={modal} onClose={()=>setModal(false)} title="Kampeni Mpya">
-      <Input label="Jina la Kampeni *" value={f.name} onChange={e=>setF({...f,name:e.target.value})} placeholder="Mf: Offer ya Mei"/>
-      <Sel label="Channel" value={f.channel} onChange={e=>setF({...f,channel:e.target.value})} options={[{value:'whatsapp',label:'WhatsApp'},{value:'facebook',label:'Facebook'},{value:'instagram',label:'Instagram'},{value:'tiktok',label:'TikTok'},{value:'sms',label:'SMS'},{value:'email',label:'Email'},{value:'supervisors',label:'Mawakala'},{value:'other',label:'Nyingine'}]}/>
-      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}><Input label="Budget (TZS)" type="number" value={f.budget} onChange={e=>setF({...f,budget:e.target.value})}/><Input label="Lengo (wateja)" type="number" value={f.target} onChange={e=>setF({...f,target:e.target.value})}/></div>
+    <Modal open={modal} onClose={()=>setModal(false)} title={t('Kampeni Mpya')}>
+      <Input label={t('Jina la Kampeni *')} value={f.name} onChange={e=>setF({...f,name:e.target.value})} placeholder={t('Mf: Offer ya Mei')}/>
+      <Sel label="Channel" value={f.channel} onChange={e=>setF({...f,channel:e.target.value})} options={[{value:'whatsapp',label:'WhatsApp'},{value:'facebook',label:'Facebook'},{value:'instagram',label:'Instagram'},{value:'tiktok',label:'TikTok'},{value:'sms',label:'SMS'},{value:'email',label:'Email'},{value:'supervisors',label:t('Mawakala')},{value:'other',label:t('Nyingine')}]}/>
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}><Input label="Budget (TZS)" type="number" value={f.budget} onChange={e=>setF({...f,budget:e.target.value})}/><Input label={t('Lengo (wateja)')} type="number" value={f.target} onChange={e=>setF({...f,target:e.target.value})}/></div>
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}><Input label="Kuanza" type="date" value={f.start_date} onChange={e=>setF({...f,start_date:e.target.value})}/><Input label="Kuisha" type="date" value={f.end_date} onChange={e=>setF({...f,end_date:e.target.value})}/></div>
       <Input label="Promo Code (kufuatilia)" value={f.promo_code} onChange={e=>setF({...f,promo_code:e.target.value})} placeholder="Mf: MEI2026"/>
-      <Area label="Maelezo" value={f.description} onChange={e=>setF({...f,description:e.target.value})} placeholder="Maelezo ya kampeni..."/>
-      <Btn onClick={async()=>{if(!f.name)return alert('Weka jina!');await addCampaign({...f,budget:+f.budget||0});setModal(false);setF({name:'',channel:'whatsapp',budget:'',start_date:'',end_date:'',target:'',promo_code:'',description:''})}} style={{width:'100%',justifyContent:'center',marginTop:8}}>{IC.ok} Tengeneza Kampeni</Btn>
+      <Area label="Maelezo" value={f.description} onChange={e=>setF({...f,description:e.target.value})} placeholder={t('Maelezo ya kampeni...')}/>
+      <Btn onClick={async()=>{if(!f.name)return alert(t('Weka jina!'));await addCampaign({...f,budget:+f.budget||0});setModal(false);setF({name:'',channel:'whatsapp',budget:'',start_date:'',end_date:'',target:'',promo_code:'',description:''})}} style={{width:'100%',justifyContent:'center',marginTop:8}}>{IC.ok} Tengeneza Kampeni</Btn>
     </Modal>
   </div>;
 }
 
 // ===== FOLLOW-UP REMINDERS =====
 export function FollowupPage(){
+  const{t}=useLugha();
   const{followups,addFollowup,completeFollowup,todayFollowups,businesses}=useApp();
   const[modal,setModal]=useState(false);
   const[f,setF]=useState({customer_name:'',phone:'',due_date:'',note:'',priority:'normal'});
@@ -276,23 +282,24 @@ export function FollowupPage(){
         {f.priority==='urgent'&&<Badge color="#C2412D">Haraka!</Badge>}
         {f.status==='pending'&&<div style={{display:'flex',gap:4}}>
           {f.phone&&<a href={`https://wa.me/${f.phone?.replace(/\D/g,'')}`} target="_blank" rel="noreferrer" style={{padding:'5px 10px',borderRadius:6,background:'#E6F2EC',color:'#15803D',fontSize:11,fontWeight:700,textDecoration:'none'}}>WhatsApp</a>}
-          <button onClick={()=>{const note=prompt('Maelezo (si lazima):');completeFollowup(f.id,note||'')}} style={{padding:'5px 10px',borderRadius:6,border:'none',background:'#0A6E47',color:'#fff',fontSize:11,fontWeight:700,cursor:'pointer'}}>✅ Imekamilika</button>
+          <button onClick={()=>{const note=prompt(t('Maelezo (si lazima):'));completeFollowup(f.id,note||'')}} style={{padding:'5px 10px',borderRadius:6,border:'none',background:'#0A6E47',color:'#fff',fontSize:11,fontWeight:700,cursor:'pointer'}}>✅ Imekamilika</button>
         </div>}
-      </div>):<Empty icon={tab==='today'?'✅':'📞'} text={tab==='today'?'Hakuna follow-up za leo — umefanya vizuri!':'Hakuna'}/>}
+      </div>):<Empty icon={tab==='today'?'✅':'📞'} text={tab==='today'?'Hakuna follow-up za leo — umefanya vizuri!':t('Hakuna')}/>}
     </div>
-    <Modal open={modal} onClose={()=>setModal(false)} title="Ongeza Follow-up">
-      <Input label="Jina la Mteja *" value={f.customer_name} onChange={e=>setF({...f,customer_name:e.target.value})} placeholder="Jina"/>
-      <Input label="Simu" value={f.phone} onChange={e=>setF({...f,phone:e.target.value})} placeholder="07XX"/>
-      <Input label="Tarehe ya Kupiga *" type="date" value={f.due_date} onChange={e=>setF({...f,due_date:e.target.value})}/>
+    <Modal open={modal} onClose={()=>setModal(false)} title={t('Ongeza Follow-up')}>
+      <Input label={t('Jina la Mteja *')} value={f.customer_name} onChange={e=>setF({...f,customer_name:e.target.value})} placeholder={t('Jina')}/>
+      <Input label={t('Simu')} value={f.phone} onChange={e=>setF({...f,phone:e.target.value})} placeholder="07XX"/>
+      <Input label={t('Tarehe ya Kupiga *')} type="date" value={f.due_date} onChange={e=>setF({...f,due_date:e.target.value})}/>
       <Sel label="Kiwango" value={f.priority} onChange={e=>setF({...f,priority:e.target.value})} options={[{value:'normal',label:'Kawaida'},{value:'urgent',label:'Haraka Sana!'}]}/>
       <Area label="Maelezo" value={f.note} onChange={e=>setF({...f,note:e.target.value})} placeholder="Mf: Amejaribu trial, follow-up kuhusu Premium"/>
-      <Btn onClick={async()=>{if(!f.customer_name||!f.due_date)return alert('Jaza jina na tarehe!');await addFollowup({...f});setModal(false);setF({customer_name:'',phone:'',due_date:'',note:'',priority:'normal'})}} style={{width:'100%',justifyContent:'center',marginTop:8}}>{IC.ok} Hifadhi</Btn>
+      <Btn onClick={async()=>{if(!f.customer_name||!f.due_date)return alert(t('Jaza jina na tarehe!'));await addFollowup({...f});setModal(false);setF({customer_name:'',phone:'',due_date:'',note:'',priority:'normal'})}} style={{width:'100%',justifyContent:'center',marginTop:8}}>{IC.ok} Hifadhi</Btn>
     </Modal>
   </div>;
 }
 
 // ===== TESTIMONIALS MANAGER =====
 export function TestimonialsPage(){
+  const{t}=useLugha();
   const{testimonials,addTestimonial,deleteTestimonial}=useApp();
   const[modal,setModal]=useState(false);
   const[f,setF]=useState({customer_name:'',business_name:'',message:'',rating:5});
@@ -303,30 +310,31 @@ export function TestimonialsPage(){
       <Btn onClick={()=>setModal(true)}>{IC.plus} Ongeza</Btn>
     </div>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(300px,100%),1fr))',gap:14}}>
-      {testimonials.map(t=><div key={t.id} className="card" style={{borderLeft:'4px solid #F2B705'}}>
+      {testimonials.map(kpz=><div key={kpz.id} className="card" style={{borderLeft:'4px solid #F2B705'}}>
         <div style={{display:'flex',justifyContent:'space-between',marginBottom:8}}>
-          <div style={{fontWeight:700,fontSize:14}}>{t.customer_name}</div>
-          <button onClick={()=>window.confirm('Futa?')&&deleteTestimonial(t.id)} style={{background:'#FBECE9',border:'none',borderRadius:6,padding:'3px 6px',color:'#C2412D',cursor:'pointer',fontSize:10}}>✕</button>
+          <div style={{fontWeight:700,fontSize:14}}>{kpz.customer_name}</div>
+          <button onClick={()=>window.confirm(t('Futa?'))&&deleteTestimonial(kpz.id)} style={{background:'#FBECE9',border:'none',borderRadius:6,padding:'3px 6px',color:'#C2412D',cursor:'pointer',fontSize:10}}>✕</button>
         </div>
-        <div style={{fontSize:12,color:'#5C6A62',marginBottom:6}}>{t.business_name||''}</div>
-        <div style={{fontSize:14,lineHeight:1.6,color:'#17231D',fontStyle:'italic',marginBottom:8}}>"{t.message}"</div>
-        <div style={{color:'#F2B705'}}>{'⭐'.repeat(t.rating||5)}</div>
-        <div style={{fontSize:10,color:'#9AA5A0',marginTop:6}}>{fmtDate(t.created_at)}</div>
+        <div style={{fontSize:12,color:'#5C6A62',marginBottom:6}}>{kpz.business_name||''}</div>
+        <div style={{fontSize:14,lineHeight:1.6,color:'#17231D',fontStyle:'italic',marginBottom:8}}>"{kpz.message}"</div>
+        <div style={{color:'#F2B705'}}>{'⭐'.repeat(kpz.rating||5)}</div>
+        <div style={{fontSize:10,color:'#9AA5A0',marginTop:6}}>{fmtDate(kpz.created_at)}</div>
       </div>)}
     </div>
     {!testimonials.length&&<div className="card"><Empty icon="⭐" text="Ongeza testimonial ya kwanza — wateja wataamini zaidi!"/></div>}
-    <Modal open={modal} onClose={()=>setModal(false)} title="Ongeza Testimonial">
-      <Input label="Jina la Mteja *" value={f.customer_name} onChange={e=>setF({...f,customer_name:e.target.value})} placeholder="Mama Fatuma"/>
-      <Input label="Jina la Biashara" value={f.business_name} onChange={e=>setF({...f,business_name:e.target.value})} placeholder="Duka la Fatuma"/>
-      <Area label="Ujumbe / Maoni *" value={f.message} onChange={e=>setF({...f,message:e.target.value})} placeholder="Mfumo huu umenisaidia sana..."/>
+    <Modal open={modal} onClose={()=>setModal(false)} title={t('Ongeza Testimonial')}>
+      <Input label={t('Jina la Mteja *')} value={f.customer_name} onChange={e=>setF({...f,customer_name:e.target.value})} placeholder="Mama Fatuma"/>
+      <Input label={t('Jina la Biashara')} value={f.business_name} onChange={e=>setF({...f,business_name:e.target.value})} placeholder={t('Duka la Fatuma')}/>
+      <Area label={t('Ujumbe / Maoni *')} value={f.message} onChange={e=>setF({...f,message:e.target.value})} placeholder={t('Mfumo huu umenisaidia sana...')}/>
       <Sel label="Rating" value={f.rating} onChange={e=>setF({...f,rating:+e.target.value})} options={[{value:5,label:'⭐⭐⭐⭐⭐ (5)'},{value:4,label:'⭐⭐⭐⭐ (4)'},{value:3,label:'⭐⭐⭐ (3)'}]}/>
-      <Btn onClick={async()=>{if(!f.customer_name||!f.message)return alert('Jaza!');await addTestimonial({...f});setModal(false);setF({customer_name:'',business_name:'',message:'',rating:5})}} style={{width:'100%',justifyContent:'center',marginTop:8}}>{IC.ok} Hifadhi</Btn>
+      <Btn onClick={async()=>{if(!f.customer_name||!f.message)return alert(t('Jaza!'));await addTestimonial({...f});setModal(false);setF({customer_name:'',business_name:'',message:'',rating:5})}} style={{width:'100%',justifyContent:'center',marginTop:8}}>{IC.ok} Hifadhi</Btn>
     </Modal>
   </div>;
 }
 
 // ===== INTERNAL MESSAGING (Admin ↔ Marketing) =====
 export function MessagingPage(){
+  const{t}=useLugha();
   const{myMessages,sendMessage,markMsgRead,unreadMsgs,user}=useApp();
   const[msg,setMsg]=useState('');const[subj,setSubj]=useState('');
   const targetRole=user?.role==='admin'?'marketing':'admin';
@@ -337,14 +345,14 @@ export function MessagingPage(){
 
     {/* Send */}
     <div className="card" style={{marginBottom:16}}>
-      <Input label="Kichwa" value={subj} onChange={e=>setSubj(e.target.value)} placeholder="Mf: Ripoti ya masoko"/>
-      <Area label="Ujumbe" value={msg} onChange={e=>setMsg(e.target.value)} placeholder={`Andika ujumbe kwa ${targetLabel}...`}/>
-      <Btn onClick={()=>{if(!msg.trim())return alert('Andika ujumbe!');sendMessage(targetRole,msg.trim(),subj.trim());setMsg('');setSubj('');alert('Ujumbe umetumwa!')}} style={{width:'100%',justifyContent:'center'}}>{IC.send} Tuma kwa {targetLabel}</Btn>
+      <Input label="Kichwa" value={subj} onChange={e=>setSubj(e.target.value)} placeholder={t('Mf: Ripoti ya masoko')}/>
+      <Area label={t('Ujumbe')} value={msg} onChange={e=>setMsg(e.target.value)} placeholder={`Andika ujumbe kwa ${targetLabel}...`}/>
+      <Btn onClick={()=>{if(!msg.trim())return alert(t('Andika ujumbe!'));sendMessage(targetRole,msg.trim(),subj.trim());setMsg('');setSubj('');alert(t('Ujumbe umetumwa!'))}} style={{width:'100%',justifyContent:'center'}}>{IC.send} Tuma kwa {targetLabel}</Btn>
     </div>
 
     {/* Messages */}
     <div className="card">
-      <h4 style={{fontSize:14,fontWeight:700,margin:'0 0 12px'}}>Mazungumzo</h4>
+      <h4 style={{fontSize:14,fontWeight:700,margin:'0 0 12px'}}>{t('Mazungumzo')}</h4>
       {myMessages.length?myMessages.map(m=>{
         const isMe=m.from_role===user?.role;
         return <div key={m.id} onClick={()=>!isMe&&!m.is_read&&markMsgRead(m.id)} style={{padding:'12px',marginBottom:8,borderRadius:12,background:isMe?'#E6F2EC':'#EFF6FF',borderLeft:isMe?'4px solid #0A6E47':'4px solid #3B82F6',cursor:!isMe&&!m.is_read?'pointer':'default'}}>
@@ -362,6 +370,7 @@ export function MessagingPage(){
 
 // ===== EMAIL CAMPAIGN =====
 export function EmailCampaignPage(){
+  const{t}=useLugha();
   const{businesses}=useApp();
   const[subject,setSubject]=useState('');const[body,setBody]=useState('');const[emoji,setEmoji]=useState('🎉');
   const[filter,setFilter]=useState('all');const[sending,setSending]=useState(false);const[sent,setSent]=useState(false);
@@ -369,10 +378,10 @@ export function EmailCampaignPage(){
   const targets=businesses.filter(b=>{if(filter==='active')return b.token_active;if(filter==='trial')return!b.token_active&&!b.is_suspended;if(filter==='expired')return b.is_suspended;return true}).filter(b=>b.email);
 
   const sendAll=async()=>{
-    if(!subject||!body)return alert('Jaza kichwa na ujumbe!');
+    if(!subject||!body)return alert(t('Jaza kichwa na ujumbe!'));
     setSending(true);
     for(const b of targets){
-      try{await fetch(API_BASE+'/api/send-email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to:b.email,subject:`${emoji} ${subject}`,type:'promotional',data:{title:subject,message:body,emoji,cta:'Fungua Mfumo'}})})}catch(e){}
+      try{await fetch(API_BASE+'/api/send-email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to:b.email,subject:`${emoji} ${subject}`,type:'promotional',data:{title:subject,message:body,emoji,cta:t('Fungua Mfumo')}})})}catch(e){}
     }
     setSending(false);setSent(true);setTimeout(()=>setSent(false),5000);
   };
@@ -380,15 +389,14 @@ export function EmailCampaignPage(){
   return <div style={{maxWidth:600}}>
     <h3 style={{fontSize:19,fontWeight:900,margin:'0 0 16px',color:'#0A6E47'}}>📧 Email Campaign</h3>
     <div className="card">
-      <div style={{background:'#EFF6FF',borderRadius:10,padding:'8px 12px',marginBottom:14,fontSize:12,color:'#1E40AF'}}>
-        Email itatumwa kwa wateja <b>{targets.length}</b> {filter!=='all'?`(${filter})`:''}.
+      <div style={{background:'#EFF6FF',borderRadius:10,padding:'8px 12px',marginBottom:14,fontSize:12,color:'#1E40AF'}}>{t('Email itatumwa kwa wateja')}<b>{targets.length}</b> {filter!=='all'?`(${filter})`:''}.
       </div>
       <Sel label="Wapokeaji" value={filter} onChange={e=>setFilter(e.target.value)} options={[{value:'all',label:`Wote (${businesses.length})`},{value:'active',label:'Active tu'},{value:'trial',label:'Trial tu'},{value:'expired',label:'Expired/Suspended'}]}/>
       <div style={{marginBottom:10}}><label style={{display:'block',fontSize:12,fontWeight:600,color:'#475569',marginBottom:6}}>Emoji</label>
         <div style={{display:'flex',gap:6}}>{['🎉','🔥','⭐','💰','🎁','📢','🚀','💎'].map(e=><button key={e} onClick={()=>setEmoji(e)} style={{fontSize:20,padding:5,borderRadius:8,border:emoji===e?'2px solid #0A6E47':'1px solid #D6E2DB',background:emoji===e?'#E6F2EC':'#fff',cursor:'pointer'}}>{e}</button>)}</div>
       </div>
-      <Input label="Kichwa cha Email *" value={subject} onChange={e=>setSubject(e.target.value)} placeholder="Mf: Offer Maalum ya Mei!"/>
-      <Area label="Ujumbe *" value={body} onChange={e=>setBody(e.target.value)} placeholder="Leo na kesho tu — punguzo la 30% kwa plan zote!"/>
+      <Input label={t('Kichwa cha Email *')} value={subject} onChange={e=>setSubject(e.target.value)} placeholder={t('Mf: Offer Maalum ya Mei!')}/>
+      <Area label={t('Ujumbe *')} value={body} onChange={e=>setBody(e.target.value)} placeholder="Leo na kesho tu — punguzo la 30% kwa plan zote!"/>
       <Btn onClick={sendAll} disabled={sending} style={{width:'100%',justifyContent:'center',background:sending?'#86EFAC':'#0A6E47'}}>
         {sending?'Inatuma...':sent?'✅ Imetumwa!':` Tuma kwa ${targets.length} Wateja`}
       </Btn>
@@ -398,11 +406,12 @@ export function EmailCampaignPage(){
 
 // ===== DEMO ACCOUNT =====
 export function DemoPage(){
+  const{t}=useLugha();
   return <div style={{maxWidth:600}}>
     <h3 style={{fontSize:19,fontWeight:900,margin:'0 0 16px',color:'#0A6E47'}}>🎮 Demo Account</h3>
     <div className="card" style={{textAlign:'center',padding:30}}>
       <div style={{fontSize:50,marginBottom:12}}>🎮</div>
-      <h2 style={{fontSize:20,fontWeight:800,color:'#0A6E47',margin:'0 0 8px'}}>Akaunti ya Demo</h2>
+      <h2 style={{fontSize:20,fontWeight:800,color:'#0A6E47',margin:'0 0 8px'}}>{t('Akaunti ya Demo')}</h2>
       <p style={{color:'#5C6A62',fontSize:14,lineHeight:1.6,marginBottom:20}}>Tumia akaunti hii kuonyesha wateja jinsi mfumo unavyofanya kazi. Data ni ya mfano — haigusi mfumo halisi.</p>
       <div style={{background:'#F6F8F7',borderRadius:12,padding:16,marginBottom:20,textAlign:'left'}}>
         <div style={{display:'flex',justifyContent:'space-between',padding:'6px 0',borderBottom:'1px solid #D6E2DB'}}><span style={{color:'#5C6A62'}}>Link:</span><code style={{fontWeight:700}}>duka-langu-system.vercel.app</code></div>
@@ -414,11 +423,11 @@ export function DemoPage(){
       </div>
       <div style={{fontSize:13,fontWeight:700,color:'#475569',marginBottom:10}}>📋 Script ya Kuonyesha Mteja:</div>
       <div style={{textAlign:'left',background:'#E6F2EC',borderRadius:10,padding:14,fontSize:13,color:'#15803D',lineHeight:1.8}}>
-        1. "Karibu! Ngoja nikuonyeshe mfumo wetu..."<br/>
+        1. t('Karibu! Ngoja nikuonyeshe mfumo wetu...')<br/>
         2. Fungua mfumo → Onyesha Dashboard<br/>
         3. Nenda Mauzo → Onyesha jinsi ya kuuza<br/>
-        4. Onyesha Ripoti → "Unaona faida yako hapa"<br/>
-        5. Onyesha Wateja → "Unafuatilia deni hapa"<br/>
+        4. Onyesha Ripoti → t('Unaona faida yako hapa')<br/>
+        5. Onyesha Wateja → t('Unafuatilia deni hapa')<br/>
         6. "Bei ni TZS 15,000 tu kwa mwezi — unapata hizi features zote!"
       </div>
     </div>
@@ -427,6 +436,7 @@ export function DemoPage(){
 
 // ===== MARKETING REPORTS =====
 export function MktReportsPage(){
+  const{t}=useLugha();
   const{businesses,agentLeaderboard,marketingStats,churnRisk}=useApp();
   const{tx:paid}=usePaidTx();
   const thisMonth=new Date().toISOString().slice(0,7);
@@ -438,37 +448,39 @@ export function MktReportsPage(){
   const revData=Object.entries(revMap).sort().slice(-6).map(([m,r])=>({month:m.slice(5),revenue:r}));
 
   return <div className="page-enter">
-    <PageHead icon="📊" title="Ripoti za Marketing" sub="Usajili na mapato halisi yaliyoingia"/>
+    <PageHead icon="📊" title="Ripoti za Marketing" sub={t('Usajili na mapato halisi yaliyoingia')}/>
     <div className="flex-wrap" style={{marginBottom:16}}>
       <Stat icon={IC.chart} label="Conversion" value={`${marketingStats.conversionRate}%`} color="#0A6E47"/>
-      <Stat icon={IC.store} label="Mwezi Huu" value={marketingStats.newThisMonth} color="#3B82F6"/>
-      <Stat icon={IC.dollar} label="Mapato/Mwezi" value={fm(monthRev)} color="#F2B705"/>
+      <Stat icon={IC.store} label={t('Mwezi Huu')} value={marketingStats.newThisMonth} color="#3B82F6"/>
+      <Stat icon={IC.dollar} label={t('Mapato/Mwezi')} value={fm(monthRev)} color="#F2B705"/>
       <Stat icon={IC.warn} label="Churn Risk" value={churnRisk.length} color="#C2412D"/>
     </div>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(340px,100%),1fr))',gap:16}}>
       <div className="card"><h3 style={{fontSize:14.5,fontWeight:800,margin:'0 0 12px',color:'#17231D'}}>📈 Usajili/Mwezi</h3>
-        {monthData.length>0?<ResponsiveContainer width="100%" height={180}><BarChart data={monthData}><XAxis dataKey="month" tick={{fontSize:11}}/><YAxis tick={{fontSize:11}} allowDecimals={false}/><Tooltip/><Bar dataKey="signups" fill="#0A6E47" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer>:<Empty icon="📊" text="Hakuna"/>}</div>
+        {monthData.length>0?<ResponsiveContainer width="100%" height={180}><BarChart data={monthData}><XAxis dataKey="month" tick={{fontSize:11}}/><YAxis tick={{fontSize:11}} allowDecimals={false}/><Tooltip/><Bar dataKey="signups" fill="#0A6E47" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer>:<Empty icon="📊" text={t('Hakuna')}/>}</div>
       <div className="card"><h3 style={{fontSize:14.5,fontWeight:800,margin:'0 0 12px',color:'#17231D'}}>💰 Mapato/Mwezi</h3>
-        {revData.length>0?<ResponsiveContainer width="100%" height={180}><BarChart data={revData}><XAxis dataKey="month" tick={{fontSize:11}}/><YAxis tick={{fontSize:11}}/><Tooltip formatter={v=>fm(v)}/><Bar dataKey="revenue" fill="#0A6E47" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer>:<Empty icon="💰" text="Hakuna"/>}</div>
+        {revData.length>0?<ResponsiveContainer width="100%" height={180}><BarChart data={revData}><XAxis dataKey="month" tick={{fontSize:11}}/><YAxis tick={{fontSize:11}}/><Tooltip formatter={v=>fm(v)}/><Bar dataKey="revenue" fill="#0A6E47" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer>:<Empty icon="💰" text={t('Hakuna')}/>}</div>
     </div>
   </div>;
 }
 
 // ===== BROADCAST =====
 export function MktBroadcastPage(){
+  const{t}=useLugha();
   const{broadcastNotif,businesses}=useApp();
   const[title,setTitle]=useState('');const[msg,setMsg]=useState('');const[type,setType]=useState('info');
   return <div className="card" style={{maxWidth:500}}>
     <h3 style={{fontSize:19,fontWeight:900,margin:'0 0 16px',color:'#0A6E47'}}>📢 Tuma kwa Wateja Wote ({businesses.length})</h3>
-    <Sel label="Aina" value={type} onChange={e=>setType(e.target.value)} options={[{value:'info',label:'Taarifa'},{value:'warning',label:'Onyo'},{value:'success',label:'Offer'}]}/>
+    <Sel label={t('Aina')} value={type} onChange={e=>setType(e.target.value)} options={[{value:'info',label:t('Taarifa')},{value:'warning',label:'Onyo'},{value:'success',label:'Offer'}]}/>
     <Input label="Kichwa" value={title} onChange={e=>setTitle(e.target.value)} placeholder="Mf: Offer Maalum!"/>
-    <Area label="Ujumbe" value={msg} onChange={e=>setMsg(e.target.value)} placeholder="Andika ujumbe..."/>
-    <Btn onClick={()=>{if(!title||!msg)return alert('Jaza!');broadcastNotif(type,title,msg);alert('Imetumwa!');setTitle('');setMsg('')}} style={{width:'100%',justifyContent:'center'}}>{IC.send} Tuma ({businesses.length})</Btn>
+    <Area label={t('Ujumbe')} value={msg} onChange={e=>setMsg(e.target.value)} placeholder={t('Andika ujumbe...')}/>
+    <Btn onClick={()=>{if(!title||!msg)return alert(t('Jaza!'));broadcastNotif(type,title,msg);alert(t('Imetumwa!'));setTitle('');setMsg('')}} style={{width:'100%',justifyContent:'center'}}>{IC.send} Tuma ({businesses.length})</Btn>
   </div>;
 }
 
 // ===== MARKETING TOKENS PAGE =====
 export function MktTokensPage(){
+  const{t}=useLugha();
   const{tokens=[],businesses=[],user}=useApp();
   
   // Filter tokens assigned to this partner
@@ -488,7 +500,7 @@ export function MktTokensPage(){
     
     {/* Stats */}
     <div className="flex-wrap" style={{marginBottom:16}}>
-      <Stat icon={IC.key} label="Jumla" value={myTokens.length} color="#0A6E47"/>
+      <Stat icon={IC.key} label={t('Jumla')} value={myTokens.length} color="#0A6E47"/>
       <Stat icon={IC.ok} label="Zinapatikana" value={freeTokens.length} color="#0A6E47"/>
       <Stat icon={IC.clock} label="Zimetumika" value={usedTokens.length} color="#F2B705"/>
     </div>
@@ -496,7 +508,7 @@ export function MktTokensPage(){
     {/* Info Card */}
     {!myTokens.length&&<div className="card" style={{background:'#EFF6FF',border:'2px solid #BFDBFE',textAlign:'center',padding:30,marginBottom:16}}>
       <div style={{fontSize:48,marginBottom:10}}>🔑</div>
-      <div style={{fontSize:16,fontWeight:700,color:'#1E40AF'}}>Hakuna Tokens Bado</div>
+      <div style={{fontSize:16,fontWeight:700,color:'#1E40AF'}}>{t('Hakuna Tokens Bado')}</div>
       <div style={{fontSize:13,color:'#3B82F6',marginTop:6}}>Admin ataweka tokens kwenye akaunti yako. Utaziona hapa.</div>
     </div>}
 
@@ -512,38 +524,38 @@ export function MktTokensPage(){
 
       {/* Token List */}
       <div className="card">
-        {filtered.map(t=>(
-          <div key={t.id} style={{padding:'14px 0',borderBottom:'1px solid #F6F8F7',display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
+        {filtered.map(kpz=>(
+          <div key={kpz.id} style={{padding:'14px 0',borderBottom:'1px solid #F6F8F7',display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
             {/* Icon */}
-            <div style={{width:44,height:44,borderRadius:12,background:t.used?'#FFF8E6':'#E6F2EC',display:'flex',alignItems:'center',justifyContent:'center',fontSize:20,flexShrink:0}}>
-              {t.used?'✅':'🔑'}
+            <div style={{width:44,height:44,borderRadius:12,background:kpz.used?'#FFF8E6':'#E6F2EC',display:'flex',alignItems:'center',justifyContent:'center',fontSize:20,flexShrink:0}}>
+              {kpz.used?'✅':'🔑'}
             </div>
             
             {/* Details */}
             <div style={{flex:1,minWidth:180}}>
               <div style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
-                <span style={{fontFamily:'monospace',fontWeight:800,fontSize:15,background:t.used?'#FFF8E6':'#E6F2EC',padding:'4px 12px',borderRadius:8,color:t.used?'#92400E':'#0A6E47',letterSpacing:1}}>{t.code}</span>
-                <Badge color={t.plan==='premium'?'#8B5CF6':t.plan==='biashara'?'#F2B705':'#5C6A62'}>{(t.plan||'basic').toUpperCase()}</Badge>
-                <Badge color={t.used?'#F2B705':'#0A6E47'}>{t.used?'Imetumika':'Inapatikana'}</Badge>
+                <span style={{fontFamily:'monospace',fontWeight:800,fontSize:15,background:kpz.used?'#FFF8E6':'#E6F2EC',padding:'4px 12px',borderRadius:8,color:kpz.used?'#92400E':'#0A6E47',letterSpacing:1}}>{kpz.code}</span>
+                <Badge color={kpz.plan==='premium'?'#8B5CF6':kpz.plan==='biashara'?'#F2B705':'#5C6A62'}>{(kpz.plan||'basic').toUpperCase()}</Badge>
+                <Badge color={kpz.used?'#F2B705':'#0A6E47'}>{kpz.used?'Imetumika':'Inapatikana'}</Badge>
               </div>
               <div style={{fontSize:12,color:'#5C6A62',marginTop:5}}>
-                📅 Siku: <b>{t.days}</b> • Imetengenezwa: {fmtDate(t.created_at)}
+                📅 Siku: <b>{kpz.days}</b> • Imetengenezwa: {fmtDate(kpz.created_at)}
               </div>
-              {t.used&&<div style={{fontSize:12,marginTop:4,background:'#FFF8E6',borderRadius:6,padding:'4px 10px',display:'inline-block'}}>
-                <span style={{color:'#92400E'}}>🏪 Imefungua: <b>{getBizName(t)}</b></span>
-                {t.used_at&&<span style={{color:'#9AA5A0',marginLeft:8}}>• {fmtDate(t.used_at)}</span>}
+              {kpz.used&&<div style={{fontSize:12,marginTop:4,background:'#FFF8E6',borderRadius:6,padding:'4px 10px',display:'inline-block'}}>
+                <span style={{color:'#92400E'}}>🏪 Imefungua: <b>{getBizName(kpz)}</b></span>
+                {kpz.used_at&&<span style={{color:'#9AA5A0',marginLeft:8}}>• {fmtDate(kpz.used_at)}</span>}
               </div>}
             </div>
             
             {/* Actions */}
             <div style={{textAlign:'right',flexShrink:0}}>
-              {!t.used&&<button onClick={()=>{navigator.clipboard.writeText(t.code);alert('Token imecopy: '+t.code)}} style={{padding:'8px 16px',borderRadius:10,border:'2px solid #0A6E47',background:'#E6F2EC',fontWeight:700,fontSize:12,cursor:'pointer',color:'#0A6E47',display:'flex',alignItems:'center',gap:4}}>
+              {!kpz.used&&<button onClick={()=>{navigator.clipboard.writeText(kpz.code);alert('Token imecopy: '+kpz.code)}} style={{padding:'8px 16px',borderRadius:10,border:'2px solid #0A6E47',background:'#E6F2EC',fontWeight:700,fontSize:12,cursor:'pointer',color:'#0A6E47',display:'flex',alignItems:'center',gap:4}}>
                 📋 Copy Code
               </button>}
             </div>
           </div>
         ))}
-        {!filtered.length&&<Empty icon={tab==='free'?'✅':'🔑'} text={tab==='free'?'Tokens zote zimetumika':'Hakuna tokens'}/>}
+        {!filtered.length&&<Empty icon={tab==='free'?'✅':'🔑'} text={tab==='free'?'Tokens zote zimetumika':t('Hakuna tokens')}/>}
       </div>
 
       {/* Summary Card */}
@@ -562,7 +574,7 @@ export function MktTokensPage(){
           )})}
         </div>
         <div style={{background:'#E6F2EC',borderRadius:10,padding:'10px 14px',marginTop:12,display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-          <span style={{fontWeight:700,color:'#15803D',fontSize:13}}>JUMLA WATEJA ULIOFUNGUA</span>
+          <span style={{fontWeight:700,color:'#15803D',fontSize:13}}>{t('JUMLA WATEJA ULIOFUNGUA')}</span>
           <span style={{fontWeight:900,fontSize:20,color:'#0A6E47'}}>{usedTokens.length}</span>
         </div>
       </div>}

@@ -1,4 +1,5 @@
 import React,{useState,useRef,useEffect,useCallback} from 'react';
+import {useLugha} from '../context/LughaContext';
 import {useApp} from '../context/AppContext';
 
 // ============================================================
@@ -27,6 +28,7 @@ const haptic=(pattern)=>{
 };
 
 export default function OtpReset({email,njia='email',simu,onDone,onBack}){
+  const{t}=useLugha();
   const{sendResetOtp,verifyResetOtp,setNewPassword}=useApp();
   const OTP_LEN=UREFU[njia]||UREFU.email;
   const[phase,setPhase]=useState('otp'); // otp | verifying | success | password
@@ -118,9 +120,9 @@ export default function OtpReset({email,njia='email',simu,onDone,onBack}){
       haptic([60,30,60]);
       if(res.error==='expired'){
         setExpired(true);
-        setErr('Code imeisha muda.');
+        setErr(t('Code imeisha muda.'));
       }else{
-        setErr('Code si sahihi. Tafadhali jaribu tena.');
+        setErr(t('Code si sahihi. Tafadhali jaribu tena.'));
       }
       setShake(true);
       setTimeout(()=>setShake(false),reduced?0:500);
@@ -148,7 +150,7 @@ export default function OtpReset({email,njia='email',simu,onDone,onBack}){
       <h3 style={{fontSize:20,fontWeight:800,color:'#17231D',margin:'0 0 6px'}}>Thibitisha Code</h3>
       <p style={{fontSize:13,color:'#5C6A62',marginBottom:20,lineHeight:1.5}}>
         {njia==='sms'
-          ? <>Tumetuma code ya tarakimu {OTP_LEN} kwa SMS<br/><b style={{color:GREEN}}>{simu||'namba yako'}</b></>
+          ? <>Tumetuma code ya tarakimu {OTP_LEN} kwa SMS<br/><b style={{color:GREEN}}>{simu||t('namba yako')}</b></>
           : <>Tumetuma code ya tarakimu {OTP_LEN} kwa<br/><b style={{color:GREEN}}>{email}</b></>}
       </p>
 
@@ -206,7 +208,7 @@ export default function OtpReset({email,njia='email',simu,onDone,onBack}){
       {phase==='success'&&(
         <div className="success-text">
           <div className="st-1">Imethibitishwa!</div>
-          <div className="st-2">Tunaandaa akaunti yako...</div>
+          <div className="st-2">{t('Tunaandaa akaunti yako...')}</div>
         </div>
       )}
 
@@ -226,7 +228,7 @@ export default function OtpReset({email,njia='email',simu,onDone,onBack}){
         <div style={{textAlign:'center',marginTop:20}}>
           {expired||err?(
             <button onClick={resend} disabled={cooldown>0||resending} style={{background:cooldown>0?'#D6E2DB':GREEN,color:cooldown>0?'#9AA5A0':'#fff',border:'none',borderRadius:10,padding:'10px 20px',fontWeight:700,fontSize:13,cursor:cooldown>0?'default':'pointer'}}>
-              {resending?'Inatuma...':cooldown>0?`Subiri ${cooldown}s`:'Tuma Code Mpya'}
+              {resending?'Inatuma...':cooldown>0?`Subiri ${cooldown}s`:t('Tuma Code Mpya')}
             </button>
           ):(
             <p style={{fontSize:12.5,color:'#5C6A62',margin:0}}>
@@ -254,6 +256,7 @@ export default function OtpReset({email,njia='email',simu,onDone,onBack}){
 // SET NEW PASSWORD
 // ============================================================
 function NewPasswordForm({setNewPassword,onDone}){
+  const{t}=useLugha();
   const[pw,setPw]=useState('');
   const[pw2,setPw2]=useState('');
   const[show,setShow]=useState(false);
@@ -264,7 +267,7 @@ function NewPasswordForm({setNewPassword,onDone}){
   const rules=[
     {ok:pw.length>=8,label:'Herufi 8 au zaidi'},
     {ok:/[A-Z]/.test(pw),label:'Herufi kubwa 1 (A-Z)'},
-    {ok:/[0-9]/.test(pw),label:'Namba 1 (0-9)'},
+    {ok:/[0-9]/.test(pw),label:t('Namba 1 (0-9)')},
     {ok:/[^A-Za-z0-9]/.test(pw),label:'Alama maalum 1 (!@#$...)'},
   ];
   const passed=rules.filter(r=>r.ok).length;
@@ -296,12 +299,12 @@ function NewPasswordForm({setNewPassword,onDone}){
   const eyeBtn={position:'absolute',right:12,top:'50%',transform:'translateY(-50%)',background:'none',border:'none',color:'#9AA5A0',cursor:'pointer',padding:0,display:'flex'};
 
   return <div>
-    <h3 style={{fontSize:20,fontWeight:800,color:'#17231D',margin:'0 0 6px'}}>Unda Password Mpya</h3>
+    <h3 style={{fontSize:20,fontWeight:800,color:'#17231D',margin:'0 0 6px'}}>{t('Unda Password Mpya')}</h3>
     <p style={{fontSize:13,color:'#5C6A62',marginBottom:20}}>Chagua password imara ili kulinda akaunti yako.</p>
 
     {err&&<div style={{background:'#FBECE9',color:'#B91C1C',padding:'10px 14px',borderRadius:10,fontSize:13,marginBottom:14,borderLeft:'4px solid #C2412D'}}>{err}</div>}
 
-    <label style={{fontSize:12.5,fontWeight:600,color:'#475569',display:'block',marginBottom:6}}>Password Mpya</label>
+    <label style={{fontSize:12.5,fontWeight:600,color:'#475569',display:'block',marginBottom:6}}>{t('Password Mpya')}</label>
     <div style={inpWrap}>
       <input type={show?'text':'password'} value={pw} onChange={e=>setPw(e.target.value)} placeholder="••••••••" style={inp}/>
       <button type="button" onClick={()=>setShow(s=>!s)} style={eyeBtn}>{eye(show)}</button>
@@ -332,7 +335,7 @@ function NewPasswordForm({setNewPassword,onDone}){
     {pw2&&pw!==pw2&&<div style={{fontSize:11,color:'#C2412D',marginTop:-8,marginBottom:12}}>Password hazifanani</div>}
 
     <button onClick={submit} disabled={busy||!allOk||pw!==pw2} style={{width:'100%',padding:'13px 0',borderRadius:12,border:'none',fontWeight:800,fontSize:15,cursor:busy||!allOk?'default':'pointer',background:(!allOk||pw!==pw2)?'#CBD5E1':GREEN,color:'#fff',transition:'all 0.2s'}}>
-      {busy?'Inahifadhi...':'Hifadhi Password Mpya'}
+      {busy?'Inahifadhi...':t('Hifadhi Password Mpya')}
     </button>
   </div>;
 }

@@ -1,10 +1,12 @@
 // Customer-facing form to request info update
 // Accessible without login - public page
 import React,{useState,useEffect} from 'react';
+import {useLugha} from '../context/LughaContext';
 import { API_BASE } from '../config/api';
 import {supabase} from '../config/supabase';
 
 export default function InfoUpdateRequest({onBack}){
+  const{t}=useLugha();
   const[step,setStep]=useState(1);// 1=identify, 2=request, 3=success
   const[oldEmail,setOldEmail]=useState('');
   const[oldPhone,setOldPhone]=useState('');
@@ -93,8 +95,8 @@ export default function InfoUpdateRequest({onBack}){
       <div style={{textAlign:'center',marginBottom:24}}>
         <img src="/logo.png" alt="DukaLangu"
              style={{height:46,width:'auto',objectFit:'contain',display:'inline-block',marginBottom:10}}/>
-        <h1 style={{fontSize:24,fontWeight:900,color:'#0A6E47',margin:'0 0 4px'}}>Ombi la Kubadilisha Taarifa</h1>
-        <p style={{fontSize:13,color:'#5C6A62',margin:0}}>Duka Langu — Together for the better</p>
+        <h1 style={{fontSize:24,fontWeight:900,color:'#0A6E47',margin:'0 0 4px'}}>{t('Ombi la Kubadilisha Taarifa')}</h1>
+        <p style={{fontSize:13,color:'#5C6A62',margin:0}}>{t('Duka Langu — Together for the better')}</p>
       </div>
 
       {/* Progress */}
@@ -108,18 +110,18 @@ export default function InfoUpdateRequest({onBack}){
         
         {err&&<div style={{background:'#FBECE9',color:'#B91C1C',padding:'10px 14px',borderRadius:10,fontSize:13,marginBottom:12,borderLeft:'4px solid #C2412D'}}>{err}</div>}
         
-        <label style={{fontSize:12,fontWeight:600,color:'#475569',display:'block',marginBottom:5}}>Email yako (ya kale)</label>
+        <label style={{fontSize:12,fontWeight:600,color:'#475569',display:'block',marginBottom:5}}>{t('Email yako (ya kale)')}</label>
         <input type="email" placeholder="email@mfano.com" value={oldEmail} onChange={e=>setOldEmail(e.target.value)} style={{width:'100%',padding:'12px 14px',borderRadius:12,border:'1.5px solid #D6E2DB',fontSize:14,marginBottom:12,boxSizing:'border-box'}}/>
         
         <div style={{textAlign:'center',color:'#9AA5A0',fontSize:12,margin:'4px 0'}}>— AU —</div>
         
-        <label style={{fontSize:12,fontWeight:600,color:'#475569',display:'block',marginBottom:5}}>Simu yako (ya kale)</label>
+        <label style={{fontSize:12,fontWeight:600,color:'#475569',display:'block',marginBottom:5}}>{t('Simu yako (ya kale)')}</label>
         <input type="tel" placeholder="07XXXXXXXX" value={oldPhone} onChange={e=>setOldPhone(e.target.value)} style={{width:'100%',padding:'12px 14px',borderRadius:12,border:'1.5px solid #D6E2DB',fontSize:14,marginBottom:12,boxSizing:'border-box'}}/>
         
         <div style={{textAlign:'center',color:'#9AA5A0',fontSize:12,margin:'4px 0'}}>— AU —</div>
         
-        <label style={{fontSize:12,fontWeight:600,color:'#475569',display:'block',marginBottom:5}}>Jina la Biashara</label>
-        <input placeholder="Mf: Duka la Rehema" value={bizName} onChange={e=>setBizName(e.target.value)} style={{width:'100%',padding:'12px 14px',borderRadius:12,border:'1.5px solid #D6E2DB',fontSize:14,marginBottom:16,boxSizing:'border-box'}}/>
+        <label style={{fontSize:12,fontWeight:600,color:'#475569',display:'block',marginBottom:5}}>{t('Jina la Biashara')}</label>
+        <input placeholder={t('Mf: Duka la Rehema')} value={bizName} onChange={e=>setBizName(e.target.value)} style={{width:'100%',padding:'12px 14px',borderRadius:12,border:'1.5px solid #D6E2DB',fontSize:14,marginBottom:16,boxSizing:'border-box'}}/>
         
         <button onClick={findCustomer} disabled={busy} style={{width:'100%',padding:14,background:busy?'#86EFAC':'linear-gradient(140deg,#06502F,#0A6E47)',color:'#fff',border:'none',borderRadius:12,fontWeight:800,fontSize:14,cursor:'pointer'}}>
           {busy?'⏳ Inatafuta...':'🔍 Endelea →'}
@@ -149,21 +151,21 @@ export default function InfoUpdateRequest({onBack}){
         <input type="tel" placeholder="07XXXXXXXX" value={form.new_phone} onChange={e=>s('new_phone',e.target.value)} style={{width:'100%',padding:'11px 14px',borderRadius:12,border:'1.5px solid #D6E2DB',fontSize:13,marginBottom:10,boxSizing:'border-box'}}/>
 
         <label style={{fontSize:12,fontWeight:600,color:'#475569',display:'block',marginBottom:5}}>🏪 Jina Jipya la Biashara</label>
-        <input placeholder="Mf: Duka la Rehema Jipya" value={form.new_name} onChange={e=>s('new_name',e.target.value)} style={{width:'100%',padding:'11px 14px',borderRadius:12,border:'1.5px solid #D6E2DB',fontSize:13,marginBottom:10,boxSizing:'border-box'}}/>
+        <input placeholder={t('Mf: Duka la Rehema Jipya')} value={form.new_name} onChange={e=>s('new_name',e.target.value)} style={{width:'100%',padding:'11px 14px',borderRadius:12,border:'1.5px solid #D6E2DB',fontSize:13,marginBottom:10,boxSizing:'border-box'}}/>
 
         <label style={{fontSize:12,fontWeight:600,color:'#475569',display:'block',marginBottom:5}}>👤 Jina la Mmiliki</label>
-        <input placeholder="Jina kamili" value={form.new_owner_name} onChange={e=>s('new_owner_name',e.target.value)} style={{width:'100%',padding:'11px 14px',borderRadius:12,border:'1.5px solid #D6E2DB',fontSize:13,marginBottom:14,boxSizing:'border-box'}}/>
+        <input placeholder={t('Jina kamili')} value={form.new_owner_name} onChange={e=>s('new_owner_name',e.target.value)} style={{width:'100%',padding:'11px 14px',borderRadius:12,border:'1.5px solid #D6E2DB',fontSize:13,marginBottom:14,boxSizing:'border-box'}}/>
 
         <div style={{borderTop:'1px solid #D6E2DB',paddingTop:14,marginTop:6}}>
           <h3 style={{fontSize:14,fontWeight:700,color:'#0A6E47',margin:'0 0 10px'}}>🔐 Uthibitisho (Lazima)</h3>
           
-          <label style={{fontSize:12,fontWeight:600,color:'#475569',display:'block',marginBottom:5}}>Sababu ya Kubadilisha *</label>
+          <label style={{fontSize:12,fontWeight:600,color:'#475569',display:'block',marginBottom:5}}>{t('Sababu ya Kubadilisha *')}</label>
           <textarea placeholder="Mf: Nimepoteza simu yangu, ninataka kubadilisha namba" value={form.reason} onChange={e=>s('reason',e.target.value)} rows={3} style={{width:'100%',padding:'11px 14px',borderRadius:12,border:'1.5px solid #D6E2DB',fontSize:13,marginBottom:10,boxSizing:'border-box',fontFamily:'inherit',resize:'vertical'}}/>
 
-          <label style={{fontSize:12,fontWeight:600,color:'#475569',display:'block',marginBottom:5}}>Namba ya Kitambulisho (NIDA/Voter)</label>
+          <label style={{fontSize:12,fontWeight:600,color:'#475569',display:'block',marginBottom:5}}>{t('Namba ya Kitambulisho (NIDA/Voter)')}</label>
           <input placeholder="Mf: 19850101-12345-67890-12" value={form.id_number} onChange={e=>s('id_number',e.target.value)} style={{width:'100%',padding:'11px 14px',borderRadius:12,border:'1.5px solid #D6E2DB',fontSize:13,marginBottom:10,boxSizing:'border-box'}}/>
 
-          <label style={{fontSize:12,fontWeight:600,color:'#475569',display:'block',marginBottom:5}}>WhatsApp ya Kuwasiliana</label>
+          <label style={{fontSize:12,fontWeight:600,color:'#475569',display:'block',marginBottom:5}}>{t('WhatsApp ya Kuwasiliana')}</label>
           <input type="tel" placeholder="07XXXXXXXX (tutakupigia kuthibitisha)" value={form.whatsapp} onChange={e=>s('whatsapp',e.target.value)} style={{width:'100%',padding:'11px 14px',borderRadius:12,border:'1.5px solid #D6E2DB',fontSize:13,marginBottom:14,boxSizing:'border-box'}}/>
         </div>
 
@@ -181,16 +183,16 @@ export default function InfoUpdateRequest({onBack}){
 
       {step===3&&<div style={{background:'#fff',borderRadius:16,padding:32,boxShadow:'0 4px 20px rgba(0,0,0,.05)',textAlign:'center'}}>
         <div style={{fontSize:64,marginBottom:12}}>✅</div>
-        <h2 style={{fontSize:22,fontWeight:900,color:'#0A6E47',margin:'0 0 8px'}}>Ombi Limetumwa!</h2>
+        <h2 style={{fontSize:22,fontWeight:900,color:'#0A6E47',margin:'0 0 8px'}}>{t('Ombi Limetumwa!')}</h2>
         <p style={{fontSize:14,color:'#5C6A62',marginBottom:16}}>Ombi lako limetumwa kwa Admin. Tutawasiliana nawe ndani ya masaa 24-48.</p>
         
         <div style={{background:'#E6F2EC',border:'1px solid #C2DED1',borderRadius:12,padding:14,textAlign:'left',marginBottom:16}}>
           <div style={{fontSize:12,color:'#15803D',fontWeight:600,marginBottom:6}}>📋 Hatua zinazofuata:</div>
           <ol style={{fontSize:12,color:'#17231D',margin:0,paddingLeft:18,lineHeight:1.7}}>
-            <li>Admin atakagua ombi lako</li>
+            <li>{t('Admin atakagua ombi lako')}</li>
             <li>Tutakupigia simu/WhatsApp kuthibitisha ni wewe</li>
             <li>Mabadiliko yatafanyika</li>
-            <li>Utapata SMS na email ya kuthibitisha</li>
+            <li>{t('Utapata SMS na email ya kuthibitisha')}</li>
           </ol>
         </div>
 
@@ -200,7 +202,7 @@ export default function InfoUpdateRequest({onBack}){
           💬 WhatsApp: +255 628 319 789
         </div>
 
-        {onBack&&<button onClick={onBack} style={{padding:'12px 24px',background:'#0A6E47',color:'#fff',border:'none',borderRadius:10,fontWeight:700,fontSize:13,cursor:'pointer'}}>Rudi Mwanzo</button>}
+        {onBack&&<button onClick={onBack} style={{padding:'12px 24px',background:'#0A6E47',color:'#fff',border:'none',borderRadius:10,fontWeight:700,fontSize:13,cursor:'pointer'}}>{t('Rudi Mwanzo')}</button>}
       </div>}
 
       <div style={{textAlign:'center',marginTop:20,fontSize:11,color:'#5C6A62'}}>

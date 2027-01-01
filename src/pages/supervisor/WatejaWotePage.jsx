@@ -1,4 +1,5 @@
 import React,{useState,useMemo,useEffect} from 'react';
+import {useLugha} from '../../context/LughaContext';
 import {useApp} from '../../context/AppContext';
 import {IC,Input,Btn,Modal,Badge,Empty} from '../../components/UI';
 import {fmtMoney,fmtDate} from '../../utils/helpers';
@@ -24,6 +25,7 @@ const MANJANO='#B45309',NYEKUNDU='#C2412D';
 // "ameishiwa" sehemu nyingine.
 
 export default function WatejaWotePage(){
+  const{t}=useLugha();
   const{user,businesses,promoCodes,tickets,supabase}=useApp();
   const[kichujio,setKichujio]=useState('kulipia');
   const[tafuta,setTafuta]=useState('');
@@ -55,7 +57,7 @@ export default function WatejaWotePage(){
     {v:'trial',l:'Trial',n:hesabu.trial,rangi:MANJANO},
     {v:'analipa',l:'Wanaolipa',n:hesabu.analipa,rangi:G1},
     {v:'ameondoka',l:'Wameondoka',n:hesabu.ameondoka,rangi:MUT},
-    {v:'wote',l:'Wote',n:hesabu.wote,rangi:INK},
+    {v:'wote',l:t('Wote'),n:hesabu.wote,rangi:INK},
   ];
 
   return <div className="page-enter">
@@ -89,7 +91,7 @@ export default function WatejaWotePage(){
     </div>
 
     <div className="card" style={{marginBottom:12,padding:'12px 14px'}}>
-      <Input placeholder="Tafuta duka, mmiliki, simu au code…" value={tafuta} onChange={e=>setTafuta(e.target.value)}/>
+      <Input placeholder={t('Tafuta duka, mmiliki, simu au code…')} value={tafuta} onChange={e=>setTafuta(e.target.value)}/>
     </div>
 
     <div className="card" style={{padding:0,overflow:'hidden'}}>
@@ -102,9 +104,9 @@ export default function WatejaWotePage(){
           <div style={{width:38,height:38,borderRadius:12,flex:'none',display:'flex',alignItems:'center',
             justifyContent:'center',fontSize:17,background:H.rangi+'15'}}>{H.ikoni}</div>
           <div style={{flex:'1 1 200px',minWidth:0}}>
-            <div style={{fontSize:13.5,fontWeight:800,color:INK}}>{b.name||'(hana jina)'}</div>
+            <div style={{fontSize:13.5,fontWeight:800,color:INK}}>{b.name||t('(hana jina)')}</div>
             <div style={{fontSize:11.5,color:MUT,marginTop:2,lineHeight:1.6}}>
-              {b.phone||'hana simu'}
+              {b.phone||t('hana simu')}
               {b.promo_code
                 ?` · ${wakalaWa[b.promo_code]||'code '+b.promo_code+' (hana wakala)'}`
                 :' · hana wakala'}
@@ -119,7 +121,7 @@ export default function WatejaWotePage(){
         </button>;
       })}
       {!orodha.length&&<div style={{padding:'26px 0'}}>
-        <Empty icon="👥" text={tafuta?'Hakuna anayelingana':'Hakuna mteja kwenye kundi hili'}/>
+        <Empty icon="👥" text={tafuta?'Hakuna anayelingana':t('Hakuna mteja kwenye kundi hili')}/>
       </div>}
     </div>
 
@@ -133,6 +135,7 @@ export default function WatejaWotePage(){
 // KILA KITU KUHUSU MTEJA MMOJA
 // ============================================================
 function MtejaKamili({b,onClose,wakala,tickets,supabase,user}){
+  const{t}=useLugha();
   const[malipo,setMalipo]=useState(null);
   const[ziara,setZiara]=useState(null);
   const[kosa,setKosa]=useState('');
@@ -170,7 +173,7 @@ function MtejaKamili({b,onClose,wakala,tickets,supabase,user}){
     ?`Habari ${b.name}! Muda wa DukaLangu umeisha siku ${Math.abs(d)} zilizopita. Tafadhali lipia ili mfumo ufunguliwe. Fungua DukaLangu, bonyeza LIPA SASA, weka namba ya simu na uthibitishe kwa PIN. Nipo kukusaidia.`
     :`Habari ${b.name}! Muda wa DukaLangu unaisha baada ya siku ${d}. Lipia mapema ili huduma isikatike. Fungua DukaLangu, bonyeza LIPA SASA, weka namba ya simu na uthibitishe kwa PIN. Nipo kukusaidia.`;
 
-  return <Modal open onClose={onClose} title={b.name||'Mteja'} wide>
+  return <Modal open onClose={onClose} title={b.name||t('Mteja')} wide>
     <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginBottom:14}}>
       <Badge color={H.rangi}>{H.ikoni} {H.lab}</Badge>
       <Badge color="#8B5CF6">{(b.plan||'trial').toUpperCase()}</Badge>
@@ -194,15 +197,15 @@ function MtejaKamili({b,onClose,wakala,tickets,supabase,user}){
     </div>}
 
     <Safu lab="Mmiliki" v={b.owner_name||'—'}/>
-    <Safu lab="Simu" v={b.phone||'—'}/>
+    <Safu lab={t('Simu')} v={b.phone||'—'}/>
     <Safu lab="Email" v={b.email||'—'}/>
     <Safu lab="Mahali" v={b.location||b.address||'—'}/>
     <Safu lab="Alisajili" v={b.created_at?fmtDate(b.created_at):'—'}/>
-    <Safu lab="Wakala wake"
-      v={wakala||(b.promo_code?'Code haina mwenyewe':'Hana wakala')} onyo={!wakala}/>
+    <Safu lab={t('Wakala wake')}
+      v={wakala||(b.promo_code?'Code haina mwenyewe':t('Hana wakala'))} onyo={!wakala}/>
     <Safu lab="Promo code" v={b.promo_code||'—'}/>
 
-    <Kichwa>Malipo</Kichwa>
+    <Kichwa>{t('Malipo')}</Kichwa>
     {malipo===null?<Tulia>Inasoma…</Tulia>
       :malipo.length?malipo.map(m=>(
         <div key={m.id} style={{display:'flex',justifyContent:'space-between',gap:10,
@@ -225,24 +228,24 @@ function MtejaKamili({b,onClose,wakala,tickets,supabase,user}){
     </div>}
 
     <Kichwa>Tiketi {wazi.length>0&&<b style={{color:NYEKUNDU}}>({wazi.length} wazi)</b>}</Kichwa>
-    {zake.length?zake.slice(0,6).map(t=>(
-      <div key={t.id} style={{display:'flex',justifyContent:'space-between',gap:10,
+    {zake.length?zake.slice(0,6).map(kpz=>(
+      <div key={kpz.id} style={{display:'flex',justifyContent:'space-between',gap:10,
         padding:'8px 0',borderBottom:'1px solid #F6F8F7',fontSize:12.5,flexWrap:'wrap'}}>
         <div style={{flex:'1 1 180px',minWidth:0}}>
-          <div style={{fontWeight:700,color:INK}}>{t.subject||'(hakuna kichwa)'}</div>
-          <div style={{fontSize:11,color:MUT,fontFamily:'ui-monospace,Menlo,monospace'}}>{t.ticket_no||''}</div>
+          <div style={{fontWeight:700,color:INK}}>{kpz.subject||t('(hakuna kichwa)')}</div>
+          <div style={{fontSize:11,color:MUT,fontFamily:'ui-monospace,Menlo,monospace'}}>{kpz.ticket_no||''}</div>
         </div>
-        <Badge color={t.status==='closed'?MUT:t.priority==='urgent'?NYEKUNDU:MANJANO}>
-          {t.status==='closed'?'Imefungwa':'Wazi'}</Badge>
+        <Badge color={kpz.status==='closed'?MUT:kpz.priority==='urgent'?NYEKUNDU:MANJANO}>
+          {kpz.status==='closed'?'Imefungwa':'Wazi'}</Badge>
       </div>
     )):<Tulia>Hajawahi kulalamika.</Tulia>}
 
-    <Kichwa>Ufuatiliaji</Kichwa>
+    <Kichwa>{t('Ufuatiliaji')}</Kichwa>
     {ziara===null?<Tulia>Inasoma…</Tulia>
       :ziara.length?ziara.slice(0,6).map(z=>(
         <div key={z.id} style={{padding:'8px 0',borderBottom:'1px solid #F6F8F7',fontSize:12.5}}>
           <div style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
-            <span style={{fontWeight:700,color:INK}}>{z.visit_purpose||z.visit_type||'Ziara'}</span>
+            <span style={{fontWeight:700,color:INK}}>{z.visit_purpose||z.visit_type||t('Ziara')}</span>
             <span style={{fontSize:11,color:MUT}}>{z.visit_date||''}</span>
           </div>
           {z.has_issues&&<div style={{fontSize:11.5,color:NYEKUNDU,marginTop:3}}>
@@ -283,6 +286,7 @@ const Tulia=({children})=>(
 // anayejua ulimpigia nani, lini, na alisema nini.
 // ============================================================
 function RekodiZiara({open,onClose,b,supabase,user,onSaved}){
+  const{t}=useLugha();
   const[f,setF]=useState({visit_purpose:'',notes:'',has_issues:false,issues_description:'',next_visit_date:''});
   const[busy,setBusy]=useState(false);
   const[kosa,setKosa]=useState('');
@@ -318,16 +322,16 @@ function RekodiZiara({open,onClose,b,supabase,user,onSaved}){
   return <Modal open onClose={onClose} title={'Ufuatiliaji — '+(b.name||'')}>
     <Input label="Umefanya nini? *" value={f.visit_purpose}
       onChange={e=>setF({...f,visit_purpose:e.target.value})}
-      placeholder="Mfano: Nimempigia kumkumbusha malipo"/>
+      placeholder={t('Mfano: Nimempigia kumkumbusha malipo')}/>
     <Input label="Alisema nini?" value={f.notes}
       onChange={e=>setF({...f,notes:e.target.value})}
-      placeholder="Mfano: Atalipa Ijumaa akipata mauzo"/>
+      placeholder={t('Mfano: Atalipa Ijumaa akipata mauzo')}/>
 
     <label style={{display:'flex',alignItems:'center',gap:8,margin:'10px 0',cursor:'pointer',fontSize:13,color:INK}}>
       <input type="checkbox" checked={f.has_issues} onChange={e=>setF({...f,has_issues:e.target.checked})}/>
       Ana changamoto inayohitaji msaada
     </label>
-    {f.has_issues&&<Input label="Changamoto ni ipi?" value={f.issues_description}
+    {f.has_issues&&<Input label={t('Changamoto ni ipi?')} value={f.issues_description}
       onChange={e=>setF({...f,issues_description:e.target.value})}/>}
 
     <Input label="Umfuate tena lini?" type="date" value={f.next_visit_date}
@@ -338,7 +342,7 @@ function RekodiZiara({open,onClose,b,supabase,user,onSaved}){
 
     <div style={{display:'flex',gap:8,marginTop:8}}>
       <Btn v="ghost" style={{flex:1}} onClick={onClose}>Acha</Btn>
-      <Btn style={{flex:2}} disabled={busy} onClick={hifadhi}>{busy?'Inahifadhi…':'Hifadhi'}</Btn>
+      <Btn style={{flex:2}} disabled={busy} onClick={hifadhi}>{busy?'Inahifadhi…':t('Hifadhi')}</Btn>
     </div>
   </Modal>;
 }

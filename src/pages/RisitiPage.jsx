@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import {useLugha} from '../context/LughaContext';
 import { supabase } from '../config/supabase';
 import Risiti from '../components/Risiti';
 import { risitiKutoka, niNambaHalali, safishaNamba, RISITI } from '../utils/risiti';
@@ -24,6 +25,7 @@ export const nambaKutokaUrl = (href) => {
 const BG = 'linear-gradient(170deg,#F6F8F7 0%,#EAF3ED 100%)';
 
 export default function RisitiPage({ no: noProp }) {
+  const{t}=useLugha();
   const no = safishaNamba(noProp || nambaKutokaUrl(window.location.href));
   const [hali, setHali] = useState('inasoma');  // inasoma | sawa | haipo | kosa
   const [r, setR] = useState(null);
@@ -32,7 +34,7 @@ export default function RisitiPage({ no: noProp }) {
   useEffect(() => {
     let hai = true;
     (async () => {
-      if (!niNambaHalali(no)) { setHali('haipo'); setKosa('Namba ya risiti si sahihi.'); return; }
+      if (!niNambaHalali(no)) { setHali('haipo'); setKosa(t('Namba ya risiti si sahihi.')); return; }
       try {
         const { data, error } = await supabase.rpc('dl_risiti', { p_no: no });
         if (!hai) return;
@@ -44,7 +46,7 @@ export default function RisitiPage({ no: noProp }) {
             : 'Imeshindikana kusoma risiti. Jaribu tena.');
           return;
         }
-        if (!data?.ok) { setHali('haipo'); setKosa(data?.error || 'Risiti haijapatikana.'); return; }
+        if (!data?.ok) { setHali('haipo'); setKosa(data?.error || t('Risiti haijapatikana.')); return; }
         setR(risitiKutoka({
           risiti_no: data.risiti_no, amount: data.amount, days: data.days, plan: data.plan,
           status: data.status, paid_at: data.paid_at, created_at: data.created_at, inaisha: data.inaisha,
@@ -58,7 +60,7 @@ export default function RisitiPage({ no: noProp }) {
         }));
         setHali('sawa');
       } catch (e) {
-        if (hai) { setHali('kosa'); setKosa('Tatizo la mtandao. Jaribu tena.'); }
+        if (hai) { setHali('kosa'); setKosa(t('Tatizo la mtandao. Jaribu tena.')); }
       }
     })();
     return () => { hai = false; };
@@ -84,7 +86,7 @@ export default function RisitiPage({ no: noProp }) {
   );
 
   if (hali === 'inasoma') return <Shell>
-    <div style={{ maxWidth: 680, margin: '60px auto', textAlign: 'center', color: '#5B6B61', fontSize: 14 }}>Inasoma risiti…</div>
+    <div style={{ maxWidth: 680, margin: '60px auto', textAlign: 'center', color: '#5B6B61', fontSize: 14 }}>{t('Inasoma risiti…')}</div>
   </Shell>;
 
   if (hali !== 'sawa') return <Shell>
@@ -93,8 +95,7 @@ export default function RisitiPage({ no: noProp }) {
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#C2412D" strokeWidth="2.6" strokeLinecap="round"><path d="M12 8v5M12 17h.01" /><circle cx="12" cy="12" r="9" /></svg>
       </div>
       <div style={{ fontSize: 16, fontWeight: 800, color: '#0F1A13' }}>{kosa}</div>
-      {no && <div style={{ fontSize: 12.5, color: '#5B6B61', marginTop: 8 }}>
-        Namba uliyotafuta: <b style={{ fontFamily: 'ui-monospace,Menlo,monospace' }}>{no}</b>
+      {no && <div style={{ fontSize: 12.5, color: '#5B6B61', marginTop: 8 }}>{t('Namba uliyotafuta:')}<b style={{ fontFamily: 'ui-monospace,Menlo,monospace' }}>{no}</b>
       </div>}
       <div style={{ fontSize: 12.5, color: '#5B6B61', marginTop: 14, lineHeight: 1.7 }}>
         Kama unaamini risiti hii ni halali, wasiliana nasi: <b>0617 288 752</b>

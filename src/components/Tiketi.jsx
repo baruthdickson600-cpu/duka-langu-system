@@ -1,4 +1,5 @@
 import React,{useState,useEffect,useMemo} from 'react';
+import {useLugha} from '../context/LughaContext';
 import {useApp} from '../context/AppContext';
 import {Modal,Btn,Input,Area,Badge,Empty} from './UI';
 import {
@@ -28,6 +29,7 @@ const I_CHEVRON=<path d="M9 18l6-6-6-6"/>;
 // 1. KADI YA JUU — mteja anaiona kila anapofungua mfumo
 // ============================================================
 export function TiketiBar(){
+  const{t}=useLugha();
   const{tickets=[],user}=useApp();
   const[fungua,setFungua]=useState(false);
   const[soma,setSoma]=useState(null);
@@ -46,7 +48,7 @@ export function TiketiBar(){
       {mpya?(
         <div style={{flex:'1 1 200px',minWidth:0,cursor:'pointer'}} onClick={()=>setSoma(mpya)}>
           <div style={{display:'flex',alignItems:'center',gap:7,flexWrap:'wrap'}}>
-            <span style={{fontFamily:'ui-monospace,Menlo,monospace',fontSize:12,fontWeight:800,color:G1}}>{mpya.ticket_no||'Tiketi'}</span>
+            <span style={{fontFamily:'ui-monospace,Menlo,monospace',fontSize:12,fontWeight:800,color:G1}}>{mpya.ticket_no||t('Tiketi')}</span>
             <Badge color={haliRangi(mpya.status)}>{haliMteja(mpya.status)}</Badge>
             {imechelewa(mpya)&&<Badge color="#C2412D">Imechelewa</Badge>}
           </div>
@@ -63,8 +65,7 @@ export function TiketiBar(){
       <div style={{display:'flex',gap:7,marginLeft:'auto',flexWrap:'wrap'}}>
         {zangu.length>0&&<Btn v="ghost" style={{padding:'8px 12px',fontSize:12}} onClick={()=>setSoma(zangu[0])}>Tiketi zangu ({zangu.length})</Btn>}
         <Btn style={{padding:'8px 14px',fontSize:12.5,display:'flex',alignItems:'center',gap:6}} onClick={()=>setFungua(true)}>
-          <Ikoni d={I_SEND} s={14} c="#fff" w={2.4}/> Tuma tiketi
-        </Btn>
+          <Ikoni d={I_SEND} s={14} c="#fff" w={2.4}/>{t('Tuma tiketi')}</Btn>
       </div>
     </div>
 
@@ -80,6 +81,7 @@ export function TiketiBar(){
 // fomu hii ikiwa tayari imejazwa: {kichwa, ujumbe, kitengo}. Mtumiaji
 // bado anaona na anaweza kuhariri kabla ya kutuma — hatutumi kwa niaba yake.
 function TiketiFomu({open,onClose,onTuma,awali}){
+  const{t}=useLugha();
   const{createTicket}=useApp();
   const[kitengo,setKitengo]=useState('kiufundi');
   const[subject,setSubject]=useState('');
@@ -96,22 +98,21 @@ function TiketiFomu({open,onClose,onTuma,awali}){
   }},[open,awali?.kichwa,awali?.ujumbe,awali?.kitengo]);
 
   const tuma=async()=>{
-    if(subject.trim().length<4)return setKosa('Andika kichwa cha tatizo (angalau herufi 4).');
+    if(subject.trim().length<4)return setKosa(t('Andika kichwa cha tatizo (angalau herufi 4).'));
     if(message.trim().length<10)return setKosa('Eleza tatizo kwa undani zaidi ili tukusaidie haraka.');
     setBusy(true);setKosa('');
     try{
       const t=await createTicket(subject.trim(),message.trim(),priority,kitengo);
       onTuma?.(t);
-    }catch(e){setKosa('Imeshindikana kutuma. Jaribu tena.')}
+    }catch(e){setKosa(t('Imeshindikana kutuma. Jaribu tena.'))}
     setBusy(false);
   };
 
-  return <Modal open={open} onClose={onClose} title="Tuma tiketi" wide>
-    <div style={{fontSize:12.5,color:MUT,marginBottom:14,lineHeight:1.6}}>
-      Eleza tatizo lako. Utapata <b>namba ya tiketi kwa SMS</b> papo hapo, na tutakujulisha kila hatua.
+  return <Modal open={open} onClose={onClose} title={t('Tuma tiketi')} wide>
+    <div style={{fontSize:12.5,color:MUT,marginBottom:14,lineHeight:1.6}}>{t('Eleza tatizo lako. Utapata')}<b>namba ya tiketi kwa SMS</b> papo hapo, na tutakujulisha kila hatua.
     </div>
 
-    <div style={{fontSize:11,fontWeight:800,color:MUT,letterSpacing:'.08em',textTransform:'uppercase',marginBottom:8}}>Ni jambo gani?</div>
+    <div style={{fontSize:11,fontWeight:800,color:MUT,letterSpacing:'.08em',textTransform:'uppercase',marginBottom:8}}>{t('Ni jambo gani?')}</div>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:8,marginBottom:16}}>
       {VITENGO_ZOTE.map(k=>{
         const hai=kitengo===k;
@@ -124,13 +125,13 @@ function TiketiFomu({open,onClose,onTuma,awali}){
       })}
     </div>
 
-    <Input label="Kichwa cha tatizo" placeholder="Mfano: Mauzo hayahifadhiwi"
+    <Input label={t('Kichwa cha tatizo')} placeholder={t('Mfano: Mauzo hayahifadhiwi')}
       value={subject} onChange={e=>setSubject(e.target.value)} maxLength={120}/>
-    <Area label="Eleza kwa undani" rows={5}
+    <Area label={t('Eleza kwa undani')} rows={5}
       placeholder="Ilitokea lini? Ulikuwa unafanya nini? Ujumbe gani uliouona?"
       value={message} onChange={e=>setMessage(e.target.value)} maxLength={1500}/>
 
-    <div style={{fontSize:11,fontWeight:800,color:MUT,letterSpacing:'.08em',textTransform:'uppercase',margin:'10px 0 8px'}}>Ni la haraka kiasi gani?</div>
+    <div style={{fontSize:11,fontWeight:800,color:MUT,letterSpacing:'.08em',textTransform:'uppercase',margin:'10px 0 8px'}}>{t('Ni la haraka kiasi gani?')}</div>
     <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:6}}>
       {Object.keys(KIPAUMBELE).map(p=>{
         const hai=priority===p;
@@ -142,15 +143,14 @@ function TiketiFomu({open,onClose,onTuma,awali}){
         </button>;
       })}
     </div>
-    <div style={{fontSize:10.5,color:MUT,marginBottom:14}}>
-      Biashara yako imesimama kabisa? Chagua <b>Ya dharura</b> — inamfikia msimamizi moja kwa moja.
+    <div style={{fontSize:10.5,color:MUT,marginBottom:14}}>{t('Biashara yako imesimama kabisa? Chagua')}<b>{t('Ya dharura')}</b> — inamfikia msimamizi moja kwa moja.
     </div>
 
     {kosa&&<div style={{background:'#FBECE9',color:'#C2412D',fontSize:12.5,fontWeight:600,padding:'9px 12px',borderRadius:10,marginBottom:10}}>{kosa}</div>}
 
     <div style={{display:'flex',gap:8}}>
       <Btn v="ghost" style={{flex:1}} onClick={onClose}>Acha</Btn>
-      <Btn style={{flex:2}} disabled={busy} onClick={tuma}>{busy?'Inatuma…':'Tuma tiketi'}</Btn>
+      <Btn style={{flex:2}} disabled={busy} onClick={tuma}>{busy?'Inatuma…':t('Tuma tiketi')}</Btn>
     </div>
   </Modal>;
 }
@@ -159,8 +159,9 @@ function TiketiFomu({open,onClose,onTuma,awali}){
 // 3. TIKETI ZANGU — mteja anasoma na kujibu
 // ============================================================
 function TiketiZangu({open,onClose,tiketi,zote=[],onChagua}){
+  const{t}=useLugha();
   if(!tiketi)return null;
-  return <Modal open={open} onClose={onClose} title={tiketi.ticket_no||'Tiketi yangu'} wide>
+  return <Modal open={open} onClose={onClose} title={tiketi.ticket_no||t('Tiketi yangu')} wide>
     {zote.length>1&&<div style={{display:'flex',gap:6,overflowX:'auto',paddingBottom:8,marginBottom:10}}>
       {zote.map(t=>{
         const hai=t.id===tiketi.id;
@@ -203,7 +204,7 @@ function Mstari({status}){
             boxShadow:sasa?`0 0 0 4px ${SOFT}`:'none'}}>
             {imefika&&<Ikoni d={<path d="M20 6L9 17l-5-5"/>} s={11} c="#fff" w={3.2}/>}
           </div>
-          <span style={{fontSize:9.5,fontWeight:700,color:imefika?G2:MUT,whiteSpace:'nowrap',letterSpacing:'.02em'}}>{h.lab}</span>
+          <span style={{fontSize:9.5,fontWeight:700,color:imefika?G2:MUT,whiteSpace:'nowrap',letterSpacing:'.02em'}}>{t(h.lab)}</span>
         </div>
       </React.Fragment>;
     })}
@@ -223,52 +224,53 @@ function Chembe({jina,kazi,ndani}){
 // ============================================================
 // 4. MAZUNGUMZO — inatumika pande zote mbili
 // ============================================================
-export function TiketiMazungumzo({t,niMteja=false}){
+export function TiketiMazungumzo({kitu,niMteja=false}){
+  const{t}=useLugha();
   const{ticketMsgs,loadTicketMsgs,addTicketMsg,user}=useApp();
   const[andika,setAndika]=useState('');
   const[ndani,setNdani]=useState(false);
   const[busy,setBusy]=useState(false);
   const[kosa,setKosa]=useState('');
-  const msgs=ticketMsgs?.[t?.id]||[];
+  const msgs=ticketMsgs?.[kitu?.id]||[];
 
-  useEffect(()=>{if(t?.id)loadTicketMsgs(t.id)},[t?.id]);
+  useEffect(()=>{if(kitu?.id)loadTicketMsgs(kitu.id)},[kitu?.id]);
 
   const tuma=async()=>{
     if(!andika.trim())return;
     setBusy(true);setKosa('');
-    const r=await addTicketMsg(t.id,andika,ndani);
+    const r=await addTicketMsg(kitu.id,andika,ndani);
     if(r?.error)setKosa(r.error);else setAndika('');
     setBusy(false);
   };
 
   return <div>
-    <Mstari status={t.status}/>
+    <Mstari status={kitu.status}/>
 
     {/* ===== OMBI LA MTEJA ===== */}
     <div style={{border:`1px solid ${LINE}`,borderRadius:16,overflow:'hidden',marginBottom:14}}>
       <div style={{background:SOFT,padding:'10px 14px',display:'flex',gap:7,flexWrap:'wrap',alignItems:'center'}}>
-        <Badge color={haliRangi(t.status)}>{niMteja?haliMteja(t.status):haliLab(t.status)}</Badge>
-        {t.priority==='urgent'&&<Badge color="#C2412D">DHARURA</Badge>}
-        <Badge color={MUT}>{kitengoLab(t.kitengo)}</Badge>
-        <span style={{marginLeft:'auto',fontSize:10.5,color:MUT,fontWeight:600}}>{tanguLini(t.created_at)}</span>
+        <Badge color={haliRangi(kitu.status)}>{niMteja?haliMteja(kitu.status):haliLab(kitu.status)}</Badge>
+        {kitu.priority==='urgent'&&<Badge color="#C2412D">DHARURA</Badge>}
+        <Badge color={MUT}>{kitengoLab(kitu.kitengo)}</Badge>
+        <span style={{marginLeft:'auto',fontSize:10.5,color:MUT,fontWeight:600}}>{tanguLini(kitu.created_at)}</span>
       </div>
       <div style={{padding:'13px 15px'}}>
-        {!niMteja&&t.business_name&&<div style={{fontSize:11.5,color:G1,fontWeight:800,marginBottom:4}}>
-          {t.business_name}{t.phone?<span style={{color:MUT,fontWeight:600}}> · {t.phone}</span>:null}
+        {!niMteja&&kitu.business_name&&<div style={{fontSize:11.5,color:G1,fontWeight:800,marginBottom:4}}>
+          {kitu.business_name}{kitu.phone?<span style={{color:MUT,fontWeight:600}}> · {kitu.phone}</span>:null}
         </div>}
-        <div style={{fontSize:15,fontWeight:800,color:INK,lineHeight:1.35}}>{t.subject}</div>
-        <div style={{fontSize:13,color:'#3A4A42',marginTop:7,whiteSpace:'pre-wrap',lineHeight:1.65}}>{t.message}</div>
-        {t.assigned_name&&<div style={{fontSize:11,color:MUT,marginTop:9,display:'flex',alignItems:'center',gap:6}}>
-          <Chembe jina={t.assigned_name} kazi/>
-          <span>anashughulikiwa na <b style={{color:INK}}>{t.assigned_name}</b></span>
+        <div style={{fontSize:15,fontWeight:800,color:INK,lineHeight:1.35}}>{kitu.subject}</div>
+        <div style={{fontSize:13,color:'#3A4A42',marginTop:7,whiteSpace:'pre-wrap',lineHeight:1.65}}>{kitu.message}</div>
+        {kitu.assigned_name&&<div style={{fontSize:11,color:MUT,marginTop:9,display:'flex',alignItems:'center',gap:6}}>
+          <Chembe jina={kitu.assigned_name} kazi/>
+          <span>anashughulikiwa na <b style={{color:INK}}>{kitu.assigned_name}</b></span>
         </div>}
       </div>
     </div>
 
     {/* Jibu la zamani (kabla ya mazungumzo) halipotei */}
-    {t.reply&&<div style={{background:'#F6F8F7',borderLeft:`3px solid ${G1}`,borderRadius:'0 12px 12px 0',padding:'10px 13px',marginBottom:12}}>
+    {kitu.reply&&<div style={{background:'#F6F8F7',borderLeft:`3px solid ${G1}`,borderRadius:'0 12px 12px 0',padding:'10px 13px',marginBottom:12}}>
       <div style={{fontSize:10,fontWeight:800,color:G1,letterSpacing:'.08em'}}>JIBU</div>
-      <div style={{fontSize:12.5,color:INK,marginTop:3,whiteSpace:'pre-wrap',lineHeight:1.6}}>{t.reply}</div>
+      <div style={{fontSize:12.5,color:INK,marginTop:3,whiteSpace:'pre-wrap',lineHeight:1.6}}>{kitu.reply}</div>
     </div>}
 
     {/* ===== MAZUNGUMZO ===== */}
@@ -283,29 +285,27 @@ export function TiketiMazungumzo({t,niMteja=false}){
             <div style={{display:'flex',gap:6,alignItems:'baseline',marginBottom:3,
               flexDirection:wangu?'row-reverse':'row'}}>
               <span style={{fontSize:10.5,fontWeight:800,color:m.ni_ndani?'#92400E':kazi?G1:MUT}}>
-                {m.sender_name||(kazi?'DukaLangu':'Mteja')}
+                {m.sender_name||(kazi?'DukaLangu':t('Mteja'))}
               </span>
               <span style={{fontSize:9.5,color:'#9AA5A0'}}>{tanguLini(m.created_at)}</span>
             </div>
             <div style={{background:m.ni_ndani?'#FFF8E6':wangu?SOFT:'#F4F7F5',
               border:m.ni_ndani?'1px dashed #E0B646':'none',
               borderRadius:wangu?'14px 4px 14px 14px':'4px 14px 14px 14px',padding:'9px 13px'}}>
-              {m.ni_ndani&&<div style={{fontSize:9.5,fontWeight:800,color:'#92400E',letterSpacing:'.06em',marginBottom:3}}>
-                MAELEZO YA NDANI
-              </div>}
+              {m.ni_ndani&&<div style={{fontSize:9.5,fontWeight:800,color:'#92400E',letterSpacing:'.06em',marginBottom:3}}>{t('MAELEZO YA NDANI')}</div>}
               <div style={{fontSize:13,color:INK,whiteSpace:'pre-wrap',lineHeight:1.6}}>{m.body}</div>
             </div>
           </div>
         </div>;
       })}
       {!msgs.length&&<div style={{fontSize:12,color:MUT,textAlign:'center',padding:'16px 0'}}>
-        {niMteja?'Bado hakuna jibu. Tutakujulisha kwa SMS.':'Hakuna mazungumzo bado.'}
+        {niMteja?'Bado hakuna jibu. Tutakujulisha kwa SMS.':t('Hakuna mazungumzo bado.')}
       </div>}
     </div>
 
-    {t.status==='closed'
+    {kitu.status==='closed'
       ?<div style={{background:SOFT,borderRadius:12,padding:'11px 14px',fontSize:12.5,color:G2,fontWeight:600,textAlign:'center'}}>
-         {niMteja?'Tiketi hii imekamilika. Likijirudia, tuma tiketi mpya.':'Tiketi imefungwa.'}
+         {niMteja?'Tiketi hii imekamilika. Likijirudia, tuma tiketi mpya.':t('Tiketi imefungwa.')}
        </div>
       :<div>
         {!niMteja&&<label style={{display:'flex',alignItems:'center',gap:8,fontSize:11.5,color:ndani?'#92400E':MUT,
@@ -317,7 +317,7 @@ export function TiketiMazungumzo({t,niMteja=false}){
         {kosa&&<div style={{background:'#FBECE9',color:'#C2412D',fontSize:12,padding:'8px 11px',borderRadius:9,marginBottom:8,lineHeight:1.5}}>{kosa}</div>}
         <div style={{display:'flex',gap:8,alignItems:'flex-end'}}>
           <div style={{flex:1}}>
-            <Input placeholder={niMteja?'Ongeza maelezo…':ndani?'Maelezo ya ndani…':'Andika jibu kwa mteja…'}
+            <Input placeholder={niMteja?'Ongeza maelezo…':ndani?'Maelezo ya ndani…':t('Andika jibu kwa mteja…')}
               value={andika} onChange={e=>setAndika(e.target.value)}
               onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();tuma()}}}/>
           </div>

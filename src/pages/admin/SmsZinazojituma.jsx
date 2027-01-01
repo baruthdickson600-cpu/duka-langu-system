@@ -1,4 +1,5 @@
 import React,{useState,useEffect,useMemo} from 'react';
+import {useLugha} from '../../context/LughaContext';
 import {useApp} from '../../context/AppContext';
 import {
   SMS_ZA_MFUMO,WALENGWA,MIZUNGUKO,SIKU_ZA_WIKI,NAFASI,FOMU_MPYA,
@@ -32,6 +33,7 @@ const Lebo=({children})=>
   <div style={{fontSize:11,fontWeight:800,color:MUT,letterSpacing:'.07em',textTransform:'uppercase',marginBottom:7}}>{children}</div>;
 
 export default function SmsZinazojituma(){
+  const{t}=useLugha();
   const{supabase,businesses=[],user}=useApp();
   const[zangu,setZangu]=useState([]);
   const[inapakia,setInapakia]=useState(true);
@@ -76,7 +78,7 @@ export default function SmsZinazojituma(){
       else        await supabase.from('sms_otomatiki').insert({...safu,imeundwa_na:user?.id||null});
       setJibu({ok:true,text:fomu.id?'Imesasishwa.':'Imehifadhiwa. Itatumwa kulingana na ratiba.'});
       setFomu(null); await pakua();
-    }catch(e){ setJibu({ok:false,text:'Imeshindikana: '+(e.message||'kosa la mfumo')}); }
+    }catch(e){ setJibu({ok:false,text:'Imeshindikana: '+(e.message||t('kosa la mfumo'))}); }
     setInahifadhi(false);
   };
 
@@ -84,13 +86,13 @@ export default function SmsZinazojituma(){
     try{
       await supabase.from('sms_otomatiki').update({hai:!s.hai}).eq('id',s.id);
       setZangu(z=>z.map(x=>x.id===s.id?{...x,hai:!x.hai}:x));
-    }catch(e){ setJibu({ok:false,text:'Imeshindikana kubadilisha hali.'}); }
+    }catch(e){ setJibu({ok:false,text:t('Imeshindikana kubadilisha hali.')}); }
   };
 
   const futa=async(s)=>{
     if(!window.confirm(`Futa "${s.jina}"? Haitatumwa tena.`))return;
     try{ await supabase.from('sms_otomatiki').delete().eq('id',s.id); await pakua(); }
-    catch(e){ setJibu({ok:false,text:'Imeshindikana kufuta.'}); }
+    catch(e){ setJibu({ok:false,text:t('Imeshindikana kufuta.')}); }
   };
 
   const ratibaKwaManeno=s=>{
@@ -121,7 +123,7 @@ export default function SmsZinazojituma(){
 
     {/* ---- FOMU ---- */}
     {fomu&&<Kadi style={{marginBottom:16,borderColor:G,borderWidth:2}}>
-      <Lebo>{fomu.id?'Hariri':'SMS mpya inayojituma'}</Lebo>
+      <Lebo>{fomu.id?'Hariri':t('SMS mpya inayojituma')}</Lebo>
 
       <input value={fomu.jina} onChange={e=>setFomu({...fomu,jina:e.target.value})}
         placeholder="Jina la ndani, mfano: Ukumbusho wa tarehe 25"
@@ -203,7 +205,7 @@ export default function SmsZinazojituma(){
           <b style={{color:INK}}>{kipimo.herufi} herufi · SMS {kipimo.vipande} · {kipimo.aina}</b>
         </div>
         <div style={{display:'flex',justifyContent:'space-between',flexWrap:'wrap',gap:8,fontSize:12.5,marginTop:5}}>
-          <span style={{color:MUT}}>Gharama kwa kila kutuma</span>
+          <span style={{color:MUT}}>{t('Gharama kwa kila kutuma')}</span>
           <b style={{color:G}}>TZS {gharama.toLocaleString()}</b>
         </div>
         {kipimo.aina==='UCS-2'&&<div style={{fontSize:11,color:'#92400E',marginTop:7,lineHeight:1.5}}>
@@ -221,14 +223,14 @@ export default function SmsZinazojituma(){
           style={{flex:1,minWidth:110,padding:'11px',borderRadius:10,border:`1px solid ${LINE}`,background:'#fff',color:MUT,fontWeight:700,fontSize:13,cursor:'pointer',fontFamily:'inherit'}}>Acha</button>
         <button onClick={hifadhi} disabled={inahifadhi}
           style={{flex:2,minWidth:140,padding:'11px',borderRadius:10,border:'none',background:G,color:'#fff',fontWeight:800,fontSize:13,cursor:inahifadhi?'default':'pointer',opacity:inahifadhi?.6:1,fontFamily:'inherit'}}>
-          {inahifadhi?'Inahifadhi…':(fomu.id?'Hifadhi mabadiliko':'Hifadhi')}
+          {inahifadhi?'Inahifadhi…':(fomu.id?'Hifadhi mabadiliko':t('Hifadhi'))}
         </button>
       </div>
     </Kadi>}
 
     {/* ---- ORODHA YANGU ---- */}
     {inapakia
-      ? <Kadi style={{marginBottom:20}}><div style={{fontSize:12.5,color:MUT}}>Inapakia…</div></Kadi>
+      ? <Kadi style={{marginBottom:20}}><div style={{fontSize:12.5,color:MUT}}>{t('Inapakia…')}</div></Kadi>
       : zangu.length===0&&!fomu
         ? <Kadi style={{marginBottom:20,textAlign:'center',padding:'26px 16px'}}>
             <div style={{fontSize:13,fontWeight:700,color:INK,marginBottom:4}}>Hujatengeneza SMS yoyote bado</div>
@@ -248,7 +250,7 @@ export default function SmsZinazojituma(){
                         background:s.hai?'#E6F2EC':'#F6F8F7',color:s.hai?G:MUT}}>
                         {s.hai?'INAFANYA KAZI':'IMEZIMWA'}
                       </span>
-                      {s.hai&&leo&&<span style={{fontSize:9.5,fontWeight:900,padding:'2px 7px',borderRadius:20,background:'#FFF8E6',color:'#92400E'}}>LEO</span>}
+                      {s.hai&&leo&&<span style={{fontSize:9.5,fontWeight:900,padding:'2px 7px',borderRadius:20,background:'#FFF8E6',color:'#92400E'}}>{t('LEO')}</span>}
                     </div>
                     <div style={{fontSize:11.5,color:MUT,marginTop:4,lineHeight:1.5}}>
                       {ratibaKwaManeno(s)} · {WALENGWA.find(w=>w.id===s.walengwa)?.jina||s.walengwa}
@@ -263,7 +265,7 @@ export default function SmsZinazojituma(){
                   <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
                     <button onClick={()=>badiliHali(s)} style={{padding:'6px 11px',borderRadius:8,border:`1px solid ${LINE}`,background:'#fff',color:MUT,fontSize:11.5,fontWeight:700,cursor:'pointer',fontFamily:'inherit'}}>{s.hai?'Zima':'Washa'}</button>
                     <button onClick={()=>{setFomu({...FOMU_MPYA,...s});setMakosa({})}} style={{padding:'6px 11px',borderRadius:8,border:`1px solid ${LINE}`,background:'#fff',color:G,fontSize:11.5,fontWeight:700,cursor:'pointer',fontFamily:'inherit'}}>Hariri</button>
-                    <button onClick={()=>futa(s)} style={{padding:'6px 11px',borderRadius:8,border:'1px solid #F0D9D4',background:'#fff',color:'#C2412D',fontSize:11.5,fontWeight:700,cursor:'pointer',fontFamily:'inherit'}}>Futa</button>
+                    <button onClick={()=>futa(s)} style={{padding:'6px 11px',borderRadius:8,border:'1px solid #F0D9D4',background:'#fff',color:'#C2412D',fontSize:11.5,fontWeight:700,cursor:'pointer',fontFamily:'inherit'}}>{t('Futa')}</button>
                   </div>
                 </div>
               </Kadi>;
@@ -272,7 +274,7 @@ export default function SmsZinazojituma(){
 
     {/* ====================== ZA MFUMO ====================== */}
     <div style={{marginBottom:10}}>
-      <h3 style={{fontSize:16,fontWeight:900,color:INK,margin:'0 0 2px'}}>Zinazotumwa na mfumo</h3>
+      <h3 style={{fontSize:16,fontWeight:900,color:INK,margin:'0 0 2px'}}>{t('Zinazotumwa na mfumo')}</h3>
       <p style={{fontSize:11.5,color:MUT,margin:0,lineHeight:1.55}}>
         Hizi zimejengwa ndani ya msimbo. Hapa unaziona zote mahali pamoja — saa zake ni za Tanzania.
       </p>
@@ -291,7 +293,7 @@ export default function SmsZinazojituma(){
             </div>
             <span style={{alignSelf:'flex-start',fontSize:9.5,fontWeight:900,padding:'3px 8px',borderRadius:20,whiteSpace:'nowrap',
               background:s.inazimika?'#E6F2EC':'#F6F8F7',color:s.inazimika?G:MUT}}>
-              {s.inazimika?'INAZIMIKA':'YA MSINGI'}
+              {s.inazimika?'INAZIMIKA':t('YA MSINGI')}
             </span>
           </div>
         </Kadi>)}

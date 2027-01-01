@@ -1,4 +1,5 @@
 import React,{useState,useEffect} from 'react';
+import {useLugha} from '../../context/LughaContext';
 import { API_BASE, ombiLaMalipo } from '../../config/api';
 import {useApp} from '../../context/AppContext';
 import {Empty,Modal} from '../../components/UI';
@@ -10,6 +11,7 @@ const chName=c=>CH[c]||c||'—';
 
 // Ukurasa wa idhini ya kutoa pesa — kwa Admin na Marketing
 export default function PayoutApprovals(){
+  const{t}=useLugha();
   const{user,supabase}=useApp();
   const role=user?.role; // admin | marketing
   const[list,setList]=useState([]);
@@ -118,12 +120,12 @@ export default function PayoutApprovals(){
           </div>}
         </div>
       ))}
-    </div>:<Empty icon="✅" text={tab==='pending'?'Hakuna maombi yanayosubiri idhini':'Hakuna historia bado'}/>}
+    </div>:<Empty icon="✅" text={tab==='pending'?'Hakuna maombi yanayosubiri idhini':t('Hakuna historia bado')}/>}
 
     {/* Modal ya kukataa */}
     <Modal open={!!rejectFor} onClose={()=>setRejectFor(null)} title="❌ Kataa Ombi">
       <div>
-        <div style={{fontSize:13,color:'#5C6A62',marginBottom:12}}>Unakataa ombi la <b>{rejectFor?fm(rejectFor.amount):''}</b>. Andika sababu (mhasibu ataiona):</div>
+        <div style={{fontSize:13,color:'#5C6A62',marginBottom:12}}>{t('Unakataa ombi la')}<b>{rejectFor?fm(rejectFor.amount):''}</b>. Andika sababu (mhasibu ataiona):</div>
         <textarea value={rejectReason} onChange={e=>setRejectReason(e.target.value)} rows={3} placeholder="Mf: Sababu haijakamilika, hakiki tena..." style={{width:'100%',padding:'10px 12px',borderRadius:10,border:'1px solid #D6E2DB',fontSize:13,fontFamily:'inherit',resize:'vertical',boxSizing:'border-box'}}/>
         <div style={{display:'flex',gap:8,marginTop:14}}>
           <button onClick={()=>setRejectFor(null)} style={{flex:1,padding:12,background:'#F6F8F7',color:'#5C6A62',border:'none',borderRadius:12,fontWeight:700,fontSize:14,cursor:'pointer'}}>Ghairi</button>

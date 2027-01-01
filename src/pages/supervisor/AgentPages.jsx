@@ -1,4 +1,5 @@
 import React,{useState,useMemo} from 'react';
+import {useLugha} from '../../context/LughaContext';
 import PhoneNameInput from '../../components/PhoneNameInput';
 import {useApp} from '../../context/AppContext';
 import {IC,Input,Btn,Stat,Modal,Badge,Empty} from '../../components/UI';
@@ -27,6 +28,7 @@ const daysLeft=(b)=>{const end=b.token_active?b.token_expiry:b.trial_end;if(!end
 
 // ===== AGENT DASHBOARD =====
 export function AgentDashboard({onNav}){
+  const{t}=useLugha();
   const{user,businesses,AGENT_TIERS,settings,agentLeaderboard}=useApp();
   const niSup=niSupervisor(user);
   const myCode=user?.promo_code;
@@ -47,10 +49,10 @@ export function AgentDashboard({onNav}){
   const revenue=active.length*price;
   const commission=revenue*(user?.commission_rate||10)/100;
   const hour=new Date().getHours();
-  const greet=hour<12?'Habari za asubuhi':hour<16?'Habari za mchana':hour<19?'Habari za jioni':'Habari za usiku';
+  const greet=hour<12?'Habari za asubuhi':hour<16?'Habari za mchana':hour<19?'Habari za jioni':t('Habari za usiku');
   const QA=niSup
-    ?[{p:'pipeline',i:'👥',l:'Wateja'},{p:'visits',i:'📋',l:'Ufuatiliaji'},{p:'tickets',i:'🎧',l:'Tiketi'},{p:'tools',i:'🧰',l:'Ripoti'}]
-    :[{p:'register',i:'➕',l:'Sajili'},{p:'mycustomers',i:'🏪',l:'Wateja'},{p:'visits',i:'📋',l:'Ufuatiliaji'},{p:'tiers',i:'🏆',l:'Madaraja'}];
+    ?[{p:'pipeline',i:'👥',l:t('Wateja')},{p:'visits',i:'📋',l:t('Ufuatiliaji')},{p:'tickets',i:'🎧',l:t('Tiketi')},{p:'tools',i:'🧰',l:t('Ripoti')}]
+    :[{p:'register',i:'➕',l:'Sajili'},{p:'mycustomers',i:'🏪',l:t('Wateja')},{p:'visits',i:'📋',l:t('Ufuatiliaji')},{p:'tiers',i:'🏆',l:t('Madaraja')}];
 
   // Mchanganuo wa wakala — supevaiza pekee
   const mawakala=useMemo(()=>niSup?(agentLeaderboard||[]).slice(0,8):[],[niSup,agentLeaderboard]);
@@ -73,14 +75,14 @@ export function AgentDashboard({onNav}){
     ?<div style={{background:'linear-gradient(140deg,#06502F,#0A6E47)',borderRadius:22,padding:'22px',marginBottom:14,color:'#fff',boxShadow:'0 14px 34px rgba(10,110,71,.28)',position:'relative',overflow:'hidden'}}>
       <div style={{position:'absolute',right:-30,top:-30,width:150,height:150,borderRadius:'50%',background:'rgba(242,183,5,.12)'}}/>
       <div style={{position:'relative'}}>
-        <div style={{fontSize:11,fontWeight:700,opacity:.85,letterSpacing:1}}>WATEJA WOTE UNAOWASIMAMIA</div>
+        <div style={{fontSize:11,fontWeight:700,opacity:.85,letterSpacing:1}}>{t('WATEJA WOTE UNAOWASIMAMIA')}</div>
         <div style={{fontSize:38,fontWeight:900,letterSpacing:'-1.5px',lineHeight:1.15,margin:'2px 0 2px'}}>{myBiz.length}</div>
-        <div style={{fontSize:11.5,opacity:.85}}>Si wa code yako — ni wa mfumo mzima</div>
+        <div style={{fontSize:11.5,opacity:.85}}>{t('Si wa code yako — ni wa mfumo mzima')}</div>
         <div style={{display:'flex',gap:10,marginTop:16,paddingTop:14,borderTop:'1px solid rgba(255,255,255,.18)',flexWrap:'wrap'}}>
           <div style={{flex:'1 1 70px',minWidth:0}}><div style={{fontSize:9.5,opacity:.8,fontWeight:700}}>WANAOLIPA</div><div style={{fontSize:15.5,fontWeight:800}}>{active.length}</div></div>
           <div style={{flex:'1 1 70px',minWidth:0}}><div style={{fontSize:9.5,opacity:.8,fontWeight:700}}>TRIAL</div><div style={{fontSize:15.5,fontWeight:800,color:'#FDE68A'}}>{trial.length}</div></div>
           <div style={{flex:'1 1 70px',minWidth:0}}><div style={{fontSize:9.5,opacity:.8,fontWeight:700}}>WAMEISHIWA</div><div style={{fontSize:15.5,fontWeight:800,color:'#FCA5A5'}}>{expired.length}</div></div>
-          <div style={{flex:'1 1 70px',minWidth:0}}><div style={{fontSize:9.5,opacity:.8,fontWeight:700}}>MAWAKALA</div><div style={{fontSize:15.5,fontWeight:800}}>{(agentLeaderboard||[]).length}</div></div>
+          <div style={{flex:'1 1 70px',minWidth:0}}><div style={{fontSize:9.5,opacity:.8,fontWeight:700}}>{t('MAWAKALA')}</div><div style={{fontSize:15.5,fontWeight:800}}>{(agentLeaderboard||[]).length}</div></div>
         </div>
       </div>
     </div>
@@ -89,7 +91,7 @@ export function AgentDashboard({onNav}){
     :<div style={{background:'linear-gradient(140deg,#06502F,#0A6E47)',borderRadius:22,padding:'22px',marginBottom:14,color:'#fff',boxShadow:'0 14px 34px rgba(10,110,71,.28)',position:'relative',overflow:'hidden'}}>
       <div style={{position:'absolute',right:-30,top:-30,width:150,height:150,borderRadius:'50%',background:'rgba(242,183,5,.12)'}}/>
       <div style={{position:'relative'}}>
-        <div style={{fontSize:11,fontWeight:700,opacity:.85,letterSpacing:1}}>WATEJA WANAOLIPA</div>
+        <div style={{fontSize:11,fontWeight:700,opacity:.85,letterSpacing:1}}>{t('WATEJA WANAOLIPA')}</div>
         <div style={{display:'flex',alignItems:'center',gap:10,margin:'2px 0 6px'}}>
           <span style={{fontSize:38,fontWeight:900,letterSpacing:'-1.5px',lineHeight:1.1}}>{active.length}</span>
           <span style={{fontSize:30}}>{currentTier.emoji}</span>
@@ -106,7 +108,7 @@ export function AgentDashboard({onNav}){
           <div style={{display:'flex',justifyContent:'space-between',fontSize:10.5,opacity:.8,marginTop:4}}><span>{active.length} active</span><span>{nextTier.min} kwa {nextTier.name}</span></div>
         </div>}
         <div style={{display:'flex',gap:10,marginTop:16,paddingTop:14,borderTop:'1px solid rgba(255,255,255,.18)'}}>
-          <div style={{flex:1,minWidth:0}}><div style={{fontSize:9.5,opacity:.8,fontWeight:700}}>WATEJA WOTE</div><div style={{fontSize:15.5,fontWeight:800}}>{myBiz.length}</div></div>
+          <div style={{flex:1,minWidth:0}}><div style={{fontSize:9.5,opacity:.8,fontWeight:700}}>{t('WATEJA WOTE')}</div><div style={{fontSize:15.5,fontWeight:800}}>{myBiz.length}</div></div>
           <div style={{flex:1,minWidth:0}}><div style={{fontSize:9.5,opacity:.8,fontWeight:700}}>TRIAL</div><div style={{fontSize:15.5,fontWeight:800,color:'#FDE68A'}}>{trial.length}</div></div>
           <div style={{flex:1,minWidth:0}}><div style={{fontSize:9.5,opacity:.8,fontWeight:700}}>KAMISHENI*</div><div style={{fontSize:15.5,fontWeight:800,whiteSpace:'nowrap'}}>{(commission||0).toLocaleString()}</div></div>
         </div>
@@ -175,8 +177,7 @@ export function AgentDashboard({onNav}){
         ))}
         {!mawakala.length&&<Empty icon="🤝" text="Hakuna wakala bado"/>}
         {wasioFuatiliwa>0&&<div style={{background:'#FFF8E6',color:'#92400E',fontSize:11,
-          padding:'8px 11px',borderRadius:9,marginTop:10,lineHeight:1.6}}>
-          Mawakala <b>{wasioFuatiliwa}</b> hawana mteja hata mmoja anayelipa. Wafuatilie.
+          padding:'8px 11px',borderRadius:9,marginTop:10,lineHeight:1.6}}>{t('Mawakala')}<b>{wasioFuatiliwa}</b> hawana mteja hata mmoja anayelipa. Wafuatilie.
         </div>}
       </div>}
 
@@ -223,7 +224,7 @@ export function AgentDashboard({onNav}){
             <Badge color={b.token_active?'#0A6E47':b.is_suspended?'#C2412D':'#F2B705'}>{b.token_active?'Active':'Trial'}</Badge>
           </div>
         ))}
-        {!myBiz.length&&<Empty icon="👥" text={niSup?'Hakuna mteja mfumoni bado':'Sajili mteja wako wa kwanza!'}/>}
+        {!myBiz.length&&<Empty icon="👥" text={niSup?'Hakuna mteja mfumoni bado':t('Sajili mteja wako wa kwanza!')}/>}
       </div>
     </div>
   </div>;
@@ -231,13 +232,14 @@ export function AgentDashboard({onNav}){
 
 // ===== REGISTER CUSTOMER =====
 export function AgentRegisterPage(){
+  const{t}=useLugha();
   const{registerCustomerByAgent,user}=useApp();
   const[f,setF]=useState({bizName:'',name:'',email:'',phone:''});
   const[loading,setLoading]=useState(false);
   const[result,setResult]=useState(null);
 
   const handleRegister=async()=>{
-    if(!f.bizName||!f.email)return alert('Jaza jina la biashara na email!');
+    if(!f.bizName||!f.email)return alert(t('Jaza jina la biashara na email!'));
     setLoading(true);
     const res=await registerCustomerByAgent(f.bizName,f.email,f.phone,f.name);
     setLoading(false);
@@ -254,7 +256,7 @@ export function AgentRegisterPage(){
 
     {result&&<div style={{background:'#E6F2EC',border:'1px solid #C2DED1',borderRadius:14,padding:20,marginBottom:20,textAlign:'center'}}>
       <div style={{fontSize:36,marginBottom:8}}>🎉</div>
-      <div style={{fontSize:18,fontWeight:800,color:'#0A6E47',marginBottom:6}}>Mteja Amesajiliwa!</div>
+      <div style={{fontSize:18,fontWeight:800,color:'#0A6E47',marginBottom:6}}>{t('Mteja Amesajiliwa!')}</div>
       <div style={{background:'#fff',borderRadius:10,padding:14,textAlign:'left',fontSize:13,lineHeight:1.8}}>
         <div><b>Biashara:</b> {result.bizName}</div>
         <div><b>Email:</b> {result.email}</div>
@@ -272,13 +274,12 @@ export function AgentRegisterPage(){
     </div>}
 
     {!result&&<div className="card">
-      <div style={{background:'#EFF6FF',borderRadius:10,padding:'10px 14px',marginBottom:16,fontSize:12,color:'#1E40AF'}}>
-        Mteja atasajiliwa na promo code yako: <b>{user?.promo_code}</b>. Utapata commission kwa kila mteja anayeelipa.
+      <div style={{background:'#EFF6FF',borderRadius:10,padding:'10px 14px',marginBottom:16,fontSize:12,color:'#1E40AF'}}>{t('Mteja atasajiliwa na promo code yako:')}<b>{user?.promo_code}</b>. Utapata commission kwa kila mteja anayeelipa.
       </div>
-      <Input label="Jina la Biashara *" value={f.bizName} onChange={e=>setF({...f,bizName:e.target.value})} placeholder="Mf: Duka la Mama Fatuma"/>
-      <PhoneNameInput label="Simu / WhatsApp" value={f.phone} onChange={e=>setF({...f,phone:e.target.value})} currentName={f.name} onName={n=>setF(p=>({...p,name:n}))}/>
-      <Input label="Jina la Mmiliki" value={f.name} onChange={e=>setF({...f,name:e.target.value})} placeholder="Mf: Fatuma Hassan"/>
-      <Input label="Email *" type="email" value={f.email} onChange={e=>setF({...f,email:e.target.value})} placeholder="email@mfano.com"/>
+      <Input label={t('Jina la Biashara *')} value={f.bizName} onChange={e=>setF({...f,bizName:e.target.value})} placeholder={t('Mf: Duka la Mama Fatuma')}/>
+      <PhoneNameInput label={t('Simu / WhatsApp')} value={f.phone} onChange={e=>setF({...f,phone:e.target.value})} currentName={f.name} onName={n=>setF(p=>({...p,name:n}))}/>
+      <Input label={t('Jina la Mmiliki')} value={f.name} onChange={e=>setF({...f,name:e.target.value})} placeholder="Mf: Fatuma Hassan"/>
+      <Input label={t('Email *')} type="email" value={f.email} onChange={e=>setF({...f,email:e.target.value})} placeholder="email@mfano.com"/>
       <button onClick={handleRegister} disabled={loading} style={{width:'100%',padding:14,background:loading?'#86EFAC':'#0A6E47',color:'#fff',border:'none',borderRadius:12,fontWeight:700,fontSize:15,cursor:loading?'not-allowed':'pointer',marginTop:8,display:'flex',alignItems:'center',justifyContent:'center',gap:8}}>
         {loading?'⏳ Inasajili...':'📝 Sajili Mteja'}
       </button>
@@ -288,6 +289,7 @@ export function AgentRegisterPage(){
 
 // ===== MY CUSTOMERS =====
 export function AgentCustomersPage(){
+  const{t}=useLugha();
   const{user,businesses}=useApp();
   const myCode=user?.promo_code;
   const[filter,setFilter]=useState('all');
@@ -310,7 +312,7 @@ export function AgentCustomersPage(){
 
   return <div className="page-enter">
     <div className="flex-wrap" style={{marginBottom:16}}>
-      <Stat icon={IC.store} label="Jumla" value={all.length} color="#0A6E47"/>
+      <Stat icon={IC.store} label={t('Jumla')} value={all.length} color="#0A6E47"/>
       <Stat icon={IC.ok} label="Wanaolipa" value={activeCount} color="#0A6E47"/>
       <Stat icon={IC.clock} label="Trial" value={trialCount} color="#F2B705"/>
     </div>
@@ -319,7 +321,7 @@ export function AgentCustomersPage(){
     <div style={{display:'flex',gap:8,marginBottom:14,flexWrap:'wrap'}}>
       <div style={{position:'relative',flex:'1 1 200px',maxWidth:300}}>
         <span style={{position:'absolute',left:10,top:'50%',transform:'translateY(-50%)',color:'#9AA5A0'}}>{IC.find}</span>
-        <input placeholder="Tafuta kwa jina, email, simu..." value={search} onChange={e=>setSearch(e.target.value)} style={{width:'100%',padding:'10px 10px 10px 36px',borderRadius:10,border:'1.5px solid #D6E2DB',fontSize:13,outline:'none',boxSizing:'border-box'}}/>
+        <input placeholder={t('Tafuta kwa jina, email, simu...')} value={search} onChange={e=>setSearch(e.target.value)} style={{width:'100%',padding:'10px 10px 10px 36px',borderRadius:10,border:'1.5px solid #D6E2DB',fontSize:13,outline:'none',boxSizing:'border-box'}}/>
       </div>
       {[{v:'all',l:`Wote (${all.length})`},{v:'active',l:`Wanaolipa (${activeCount})`},{v:'trial',l:`Trial (${trialCount})`},{v:'expired',l:'Wameisha'}].map(f=>
         <button key={f.v} onClick={()=>setFilter(f.v)} style={{padding:'8px 14px',borderRadius:8,border:filter===f.v?'2px solid #0A6E47':'1px solid #D6E2DB',background:filter===f.v?'#E6F2EC':'#fff',fontWeight:filter===f.v?700:500,fontSize:12,cursor:'pointer',color:filter===f.v?'#0A6E47':'#5C6A62'}}>{f.l}</button>
@@ -341,11 +343,11 @@ export function AgentCustomersPage(){
           {/* Contact Info */}
           <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:8}}>
             <div style={{background:'#F6F8F7',borderRadius:8,padding:'6px 10px'}}>
-              <div style={{fontSize:10,color:'#9AA5A0'}}>Simu</div>
+              <div style={{fontSize:10,color:'#9AA5A0'}}>{t('Simu')}</div>
               <div style={{fontWeight:600,fontSize:13}}>{b.phone||'—'}</div>
             </div>
             <div style={{background:'#F6F8F7',borderRadius:8,padding:'6px 10px'}}>
-              <div style={{fontSize:10,color:'#9AA5A0'}}>Siku</div>
+              <div style={{fontSize:10,color:'#9AA5A0'}}>{t('Siku')}</div>
               <div style={{fontWeight:700,fontSize:14,color:dl<=3?'#C2412D':dl<=7?'#F2B705':'#0A6E47'}}>{dl} zimebaki</div>
             </div>
           </div>
@@ -362,12 +364,13 @@ export function AgentCustomersPage(){
         </div>;
       })}
     </div>
-    {!myBiz.length&&<div className="card"><Empty icon="👥" text={search?'Hakuna matokeo':'Sajili mteja wako wa kwanza!'}/></div>}
+    {!myBiz.length&&<div className="card"><Empty icon="👥" text={search?'Hakuna matokeo':t('Sajili mteja wako wa kwanza!')}/></div>}
   </div>;
 }
 
 // ===== TIERS PAGE =====
 export function AgentTiersPage(){
+  const{t}=useLugha();
   const{user,businesses,AGENT_TIERS}=useApp();
   const myCode=user?.promo_code;
   const active=businesses.filter(b=>b.promo_code===myCode&&b.token_active).length;
@@ -382,7 +385,7 @@ export function AgentTiersPage(){
     <div style={{background:'linear-gradient(140deg,#06502F,#0A6E47)',borderRadius:16,padding:'20px 24px',marginBottom:20,color:'#fff',textAlign:'center'}}>
       <div style={{fontSize:40}}>{currentTier.emoji}</div>
       <div style={{fontSize:22,fontWeight:900,marginTop:4}}>{currentTier.name}</div>
-      <div style={{fontSize:16,opacity:.9,marginTop:4}}>Wateja Active: <b>{active}</b></div>
+      <div style={{fontSize:16,opacity:.9,marginTop:4}}>{t('Wateja Active:')}<b>{active}</b></div>
       <div style={{fontSize:18,fontWeight:800,marginTop:6}}>Bonus: TZS {(currentTier.bonus||0).toLocaleString()}</div>
     </div>
 
@@ -415,6 +418,7 @@ export function AgentTiersPage(){
 
 // ===== ZANA & RIPOTI YA WAKALA =====
 export function AgentToolsPage(){
+  const{t}=useLugha();
   const{user,businesses,settings}=useApp();
   const niSup=niSupervisor(user);
   const myBiz=useMemo(()=>watejaWake(user,businesses),[user,businesses]);
@@ -438,10 +442,10 @@ export function AgentToolsPage(){
         fmtDate(b.created_at),
       ]);
     rows.push(['','','','','','']);
-    rows.push(['','JUMLA YA WATEJA',String(myBiz.length),`Analipa: ${active.length}`,`Trial: ${trial.length}`,`Imeisha: ${expired.length}`]);
+    rows.push(['',t('JUMLA YA WATEJA'),String(myBiz.length),`Analipa: ${active.length}`,`Trial: ${trial.length}`,`Imeisha: ${expired.length}`]);
     exportToPDF(
       `Ripoti ya Wakala — ${user?.name||''} (Code: ${myCode||'—'})`,
-      ['#','Biashara','Simu','Hali','Plan','Alisajili'],
+      ['#',t('Biashara'),t('Simu'),t('Hali'),'Plan','Alisajili'],
       rows,
       `ripoti-wakala-${Date.now()}.pdf`
     );
@@ -449,10 +453,10 @@ export function AgentToolsPage(){
 
   const steps=[
     {icon:'1️⃣',t:'Msaidie kujisajili',d:'Mfungulie akaunti kwa kutumia ukurasa wa "Sajili Mteja", kisha mpe email na password zake. Mhakikishie anaweza kuingia.'},
-    {icon:'2️⃣',t:'Mwonyeshe kuweka bidhaa',d:'Msaidie kuongeza bidhaa zake za kwanza (jina, bei ya kununua, bei ya kuuza). Hii ndiyo msingi wa mfumo.'},
+    {icon:'2️⃣',t:t('Mwonyeshe kuweka bidhaa'),d:'Msaidie kuongeza bidhaa zake za kwanza (jina, bei ya kununua, bei ya kuuza). Hii ndiyo msingi wa mfumo.'},
     {icon:'3️⃣',t:'Mfundishe kuuza',d:'Mwonyeshe jinsi ya kufanya mauzo — kuchagua bidhaa, kupokea pesa, na kutoa risiti. Mfanye jaribio moja pamoja naye.'},
-    {icon:'4️⃣',t:'Mwonyeshe ripoti',d:'Mwambie aangalie ripoti zake za kila siku — mauzo, faida, na pesa mkononi. Hii humfanya aone thamani ya mfumo.'},
-    {icon:'5️⃣',t:'Fuatilia na kumbusha',d:'Rudi kumuangalia baada ya siku chache. Ukiona muda unakaribia kuisha, mkumbushe mapema kulipia.'},
+    {icon:'4️⃣',t:t('Mwonyeshe ripoti'),d:'Mwambie aangalie ripoti zake za kila siku — mauzo, faida, na pesa mkononi. Hii humfanya aone thamani ya mfumo.'},
+    {icon:'5️⃣',t:t('Fuatilia na kumbusha'),d:'Rudi kumuangalia baada ya siku chache. Ukiona muda unakaribia kuisha, mkumbushe mapema kulipia.'},
   ];
 
   return <div style={{paddingBottom:20}}>
@@ -463,7 +467,7 @@ export function AgentToolsPage(){
     <div style={{background:'linear-gradient(135deg,#0A6E47,#06502F)',borderRadius:18,padding:'20px 22px',marginBottom:16,color:'#fff'}}>
       <div style={{fontSize:11,fontWeight:700,opacity:0.8,letterSpacing:1,marginBottom:10}}>📊 MUHTASARI WAKO</div>
       <div style={{display:'flex',gap:18,flexWrap:'wrap',marginBottom:16}}>
-        <div><div style={{fontSize:10.5,opacity:0.8}}>Wateja Jumla</div><div style={{fontSize:22,fontWeight:900}}>{myBiz.length}</div></div>
+        <div><div style={{fontSize:10.5,opacity:0.8}}>{t('Wateja Jumla')}</div><div style={{fontSize:22,fontWeight:900}}>{myBiz.length}</div></div>
         <div><div style={{fontSize:10.5,opacity:0.8}}>Wanaolipa</div><div style={{fontSize:22,fontWeight:900}}>{active.length}</div></div>
         <div><div style={{fontSize:10.5,opacity:0.8}}>Trial</div><div style={{fontSize:22,fontWeight:900}}>{trial.length}</div></div>
         {niSup
@@ -498,6 +502,7 @@ export function AgentToolsPage(){
 // Taarifa zinaenda kama tiketi kwa Admin
 // =====================================================
 export function SupervisorVisitsPage(){
+  const{t}=useLugha();
   const{user,businesses,supabase}=useApp();
   const myCode=user?.promo_code;
   // Supevaiza anaona wateja WOTE wanaotumia mfumo (sio wake tu)
@@ -597,9 +602,9 @@ export function SupervisorVisitsPage(){
   };
   
   const submitVisit=async()=>{
-    if(!form.customer_name.trim())return alert('Weka jina la mteja!');
-    if(!form.visit_purpose.trim())return alert('Eleza lengo la ziara!');
-    if(form.has_issues&&!form.issues_description.trim())return alert('Eleza changamoto za mteja!');
+    if(!form.customer_name.trim())return alert(t('Weka jina la mteja!'));
+    if(!form.visit_purpose.trim())return alert(t('Eleza lengo la ziara!'));
+    if(form.has_issues&&!form.issues_description.trim())return alert(t('Eleza changamoto za mteja!'));
     
     try{
       const payload={
@@ -677,22 +682,21 @@ export function SupervisorVisitsPage(){
         boxShadow:'0 4px 15px rgba(11,122,59,0.3)',
         display:'flex',alignItems:'center',gap:6,
       }}>
-        <span style={{fontSize:18}}>+</span> Ziara Mpya
-      </button>
+        <span style={{fontSize:18}}>+</span>{t('Ziara Mpya')}</button>
     </div>
     
     {/* Stats */}
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(160px,100%),1fr))',gap:10,marginBottom:16}}>
       <div style={{background:'#fff',borderRadius:12,padding:14,borderLeft:'4px solid #0A6E47',boxShadow:'0 2px 8px rgba(0,0,0,0.04)'}}>
-        <div style={{fontSize:10,color:'#15803D',fontWeight:700,letterSpacing:0.5}}>JUMLA YA ZIARA</div>
+        <div style={{fontSize:10,color:'#15803D',fontWeight:700,letterSpacing:0.5}}>{t('JUMLA YA ZIARA')}</div>
         <div style={{fontSize:24,fontWeight:900,color:'#0A6E47',marginTop:4}}>{totalVisits}</div>
       </div>
       <div style={{background:'#fff',borderRadius:12,padding:14,borderLeft:'4px solid #F2B705',boxShadow:'0 2px 8px rgba(0,0,0,0.04)'}}>
-        <div style={{fontSize:10,color:'#B45309',fontWeight:700,letterSpacing:0.5}}>MPYA (HAZIJASHUGULIKIWA)</div>
+        <div style={{fontSize:10,color:'#B45309',fontWeight:700,letterSpacing:0.5}}>{t('MPYA (HAZIJASHUGULIKIWA)')}</div>
         <div style={{fontSize:24,fontWeight:900,color:'#F2B705',marginTop:4}}>{newVisits}</div>
       </div>
       <div style={{background:'#fff',borderRadius:12,padding:14,borderLeft:'4px solid #3B82F6',boxShadow:'0 2px 8px rgba(0,0,0,0.04)'}}>
-        <div style={{fontSize:10,color:'#1D4ED8',fontWeight:700,letterSpacing:0.5}}>ZINAFANYIWA KAZI</div>
+        <div style={{fontSize:10,color:'#1D4ED8',fontWeight:700,letterSpacing:0.5}}>{t('ZINAFANYIWA KAZI')}</div>
         <div style={{fontSize:24,fontWeight:900,color:'#3B82F6',marginTop:4}}>{inProgressVisits}</div>
       </div>
       <div style={{background:'#fff',borderRadius:12,padding:14,borderLeft:'4px solid #0A6E47',boxShadow:'0 2px 8px rgba(0,0,0,0.04)'}}>
@@ -724,7 +728,7 @@ export function SupervisorVisitsPage(){
       
       {loading?<div style={{textAlign:'center',padding:40,color:'#9AA5A0'}}>
         <div style={{fontSize:30,marginBottom:8}}>⏳</div>
-        <div>Inaleta ziara...</div>
+        <div>{t('Inaleta ziara...')}</div>
       </div>:filteredVisits.length>0?<div style={{display:'flex',flexDirection:'column',gap:10}}>
         {filteredVisits.map(v=><div key={v.id} onClick={()=>setViewing(v)} style={{
           padding:'14px 16px',
@@ -764,7 +768,7 @@ export function SupervisorVisitsPage(){
         </div>)}
       </div>:<div style={{textAlign:'center',padding:40,color:'#9AA5A0'}}>
         <div style={{fontSize:50,marginBottom:10}}>📋</div>
-        <div style={{fontWeight:700,color:'#5C6A62'}}>Hakuna ziara bado</div>
+        <div style={{fontWeight:700,color:'#5C6A62'}}>{t('Hakuna ziara bado')}</div>
         <div style={{fontSize:12,marginTop:4}}>Bonyeza "+ Ziara Mpya" kuanza</div>
       </div>}
     </div>
@@ -787,11 +791,11 @@ export function SupervisorVisitsPage(){
             value={custSearch}
             onChange={e=>{setCustSearch(e.target.value);setShowCustList(true)}}
             onFocus={()=>setShowCustList(true)}
-            placeholder={form.business_id?'Badilisha mteja...':'Andika jina, simu, au mahali...'}
+            placeholder={form.business_id?'Badilisha mteja...':t('Andika jina, simu, au mahali...')}
             style={{width:'100%',padding:'9px 12px',borderRadius:8,border:'1.5px solid #C2DED1',fontSize:13,background:'#fff',boxSizing:'border-box',outline:'none'}}
           />
           {showCustList&&<div style={{position:'absolute',left:12,right:12,background:'#fff',border:'1.5px solid #C2DED1',borderRadius:10,boxShadow:'0 8px 24px rgba(0,0,0,0.15)',zIndex:999,maxHeight:220,overflowY:'auto',marginTop:4}}>
-            {filteredCusts.length===0?<div style={{padding:'12px',textAlign:'center',color:'#9AA5A0',fontSize:12}}>Hakuna mteja anayepatikana</div>:
+            {filteredCusts.length===0?<div style={{padding:'12px',textAlign:'center',color:'#9AA5A0',fontSize:12}}>{t('Hakuna mteja anayepatikana')}</div>:
             filteredCusts.map(c=><div key={c.id} onMouseDown={()=>{onCustomerSelect(c.id);setCustSearch('');setShowCustList(false)}} style={{padding:'9px 12px',cursor:'pointer',borderBottom:'1px solid #E6F2EC',display:'flex',flexDirection:'column',gap:2}} onMouseEnter={e=>e.currentTarget.style.background='#E6F2EC'} onMouseLeave={e=>e.currentTarget.style.background='#fff'}>
               <span style={{fontSize:13,fontWeight:700,color:'#17231D'}}>{c.name}</span>
               <span style={{fontSize:11,color:'#5C6A62'}}>{[c.owner_name,c.phone,c.location||c.region].filter(Boolean).join(' · ')}</span>
@@ -803,20 +807,20 @@ export function SupervisorVisitsPage(){
         
         {/* Customer info */}
         <h4 style={{fontSize:13,fontWeight:800,color:'#0A6E47',margin:'0 0 8px'}}>👤 Taarifa za Mteja</h4>
-        <Input label="Jina la Mteja *" value={form.customer_name} onChange={e=>setForm({...form,customer_name:e.target.value})} placeholder="Mfano: Mama Grace"/>
-        <Input label="Jina la Biashara" value={form.customer_business} onChange={e=>setForm({...form,customer_business:e.target.value})} placeholder="Mfano: Duka la Sukari"/>
-        <Input label="Simu" value={form.customer_phone} onChange={e=>setForm({...form,customer_phone:e.target.value})} placeholder="0712345678"/>
+        <Input label={t('Jina la Mteja *')} value={form.customer_name} onChange={e=>setForm({...form,customer_name:e.target.value})} placeholder="Mfano: Mama Grace"/>
+        <Input label={t('Jina la Biashara')} value={form.customer_business} onChange={e=>setForm({...form,customer_business:e.target.value})} placeholder={t('Mfano: Duka la Sukari')}/>
+        <Input label={t('Simu')} value={form.customer_phone} onChange={e=>setForm({...form,customer_phone:e.target.value})} placeholder="0712345678"/>
         <Input label="Mahali (Mkoa/Wilaya)" value={form.customer_location} onChange={e=>setForm({...form,customer_location:e.target.value})} placeholder="Mfano: Mbeya, Kawetere"/>
         
         {/* Visit details */}
         <h4 style={{fontSize:13,fontWeight:800,color:'#0A6E47',margin:'14px 0 8px'}}>📅 Taarifa za Ziara</h4>
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:10}}>
           <div>
-            <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>Tarehe ya Ziara</label>
+            <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>{t('Tarehe ya Ziara')}</label>
             <input type="date" value={form.visit_date} onChange={e=>setForm({...form,visit_date:e.target.value})} style={{width:'100%',padding:'10px 12px',borderRadius:10,border:'1.5px solid #D6E2DB',fontSize:13,boxSizing:'border-box'}}/>
           </div>
           <div>
-            <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>Aina ya Ziara</label>
+            <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>{t('Aina ya Ziara')}</label>
             <select value={form.visit_type} onChange={e=>setForm({...form,visit_type:e.target.value})} style={{width:'100%',padding:'10px 12px',borderRadius:10,border:'1.5px solid #D6E2DB',fontSize:13,boxSizing:'border-box',background:'#fff'}}>
               <option value="follow_up">🔄 Ufuatiliaji</option>
               <option value="training">🎓 Mafunzo</option>
@@ -829,7 +833,7 @@ export function SupervisorVisitsPage(){
         </div>
         
         <div style={{marginBottom:10}}>
-          <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>Lengo la Ziara *</label>
+          <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>{t('Lengo la Ziara *')}</label>
           <textarea value={form.visit_purpose} onChange={e=>setForm({...form,visit_purpose:e.target.value})} rows="2" placeholder="Mfano: Kukagua matumizi ya mfumo na kusaidia mafunzo" style={{width:'100%',padding:'10px 12px',borderRadius:10,border:'1.5px solid #D6E2DB',fontSize:13,boxSizing:'border-box',fontFamily:'inherit',resize:'vertical'}}/>
         </div>
         
@@ -847,7 +851,7 @@ export function SupervisorVisitsPage(){
             </select>
           </div>
           <div>
-            <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>Anatumia Mfumo?</label>
+            <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>{t('Anatumia Mfumo?')}</label>
             <select value={form.is_using_system} onChange={e=>setForm({...form,is_using_system:e.target.value})} style={{width:'100%',padding:'10px 12px',borderRadius:10,border:'1.5px solid #D6E2DB',fontSize:13,boxSizing:'border-box',background:'#fff'}}>
               <option value="yes">✅ Ndio, Kila Siku</option>
               <option value="sometimes">⚠️ Mara Chache</option>
@@ -868,9 +872,9 @@ export function SupervisorVisitsPage(){
           {form.has_issues&&<>
             <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:10}}>
               <div>
-                <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>Aina ya Changamoto</label>
+                <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>{t('Aina ya Changamoto')}</label>
                 <select value={form.issue_category} onChange={e=>setForm({...form,issue_category:e.target.value})} style={{width:'100%',padding:'10px 12px',borderRadius:10,border:'1.5px solid #FCA5A5',fontSize:13,boxSizing:'border-box',background:'#fff'}}>
-                  <option value="">Chagua...</option>
+                  <option value="">{t('Chagua...')}</option>
                   <option value="technical">🔧 Technical (Mfumo)</option>
                   <option value="payment">💰 Malipo</option>
                   <option value="training">🎓 Mafunzo</option>
@@ -899,17 +903,17 @@ export function SupervisorVisitsPage(){
         {/* Customer needs & feedback */}
         <h4 style={{fontSize:13,fontWeight:800,color:'#0A6E47',margin:'14px 0 8px'}}>💬 Maoni na Mahitaji</h4>
         <div style={{marginBottom:10}}>
-          <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>Mteja Anahitaji Nini?</label>
+          <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>{t('Mteja Anahitaji Nini?')}</label>
           <textarea value={form.customer_needs} onChange={e=>setForm({...form,customer_needs:e.target.value})} rows="2" placeholder="Mfano: Anahitaji mafunzo ya kutumia ripoti..." style={{width:'100%',padding:'10px 12px',borderRadius:10,border:'1.5px solid #D6E2DB',fontSize:13,boxSizing:'border-box',fontFamily:'inherit',resize:'vertical'}}/>
         </div>
         
         <div style={{marginBottom:10}}>
-          <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>Maoni ya Mteja kuhusu Mfumo</label>
+          <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>{t('Maoni ya Mteja kuhusu Mfumo')}</label>
           <textarea value={form.feedback} onChange={e=>setForm({...form,feedback:e.target.value})} rows="2" placeholder="Mfano: Anasema mfumo ni mzuri lakini ungeongeza..." style={{width:'100%',padding:'10px 12px',borderRadius:10,border:'1.5px solid #D6E2DB',fontSize:13,boxSizing:'border-box',fontFamily:'inherit',resize:'vertical'}}/>
         </div>
         
         <div style={{marginBottom:10}}>
-          <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>Mapendekezo Yako (kama Supevaiza)</label>
+          <label style={{fontSize:11,fontWeight:700,color:'#475569',display:'block',marginBottom:5}}>{t('Mapendekezo Yako (kama Supevaiza)')}</label>
           <textarea value={form.recommendations} onChange={e=>setForm({...form,recommendations:e.target.value})} rows="2" placeholder="Mfano: Napendekeza Admin amfuate mteja huyu kwa mafunzo..." style={{width:'100%',padding:'10px 12px',borderRadius:10,border:'1.5px solid #D6E2DB',fontSize:13,boxSizing:'border-box',fontFamily:'inherit',resize:'vertical'}}/>
         </div>
         
@@ -952,7 +956,7 @@ export function SupervisorVisitsPage(){
         <div style={{background:'#F6F8F7',padding:'12px 14px',borderRadius:10,marginBottom:10}}>
           <div style={{fontSize:11,color:'#5C6A62',fontWeight:700,marginBottom:5}}>📅 ZIARA</div>
           <div style={{fontSize:12,color:'#475569'}}><b>Tarehe:</b> {new Date(viewing.visit_date||viewing.created_at).toLocaleDateString('sw-TZ')}</div>
-          <div style={{fontSize:12,color:'#475569'}}><b>Aina:</b> {viewing.visit_type}</div>
+          <div style={{fontSize:12,color:'#475569'}}><b>{t('Aina:')}</b> {viewing.visit_type}</div>
           {viewing.visit_purpose&&<div style={{fontSize:12,color:'#475569',marginTop:6}}><b>Lengo:</b><br/>{viewing.visit_purpose}</div>}
         </div>
         
@@ -966,7 +970,7 @@ export function SupervisorVisitsPage(){
         {/* Issues */}
         {viewing.has_issues&&<div style={{background:'#FBECE9',padding:'12px 14px',borderRadius:10,marginBottom:10,border:'1px solid #FCA5A5'}}>
           <div style={{fontSize:11,color:'#991B1B',fontWeight:700,marginBottom:5}}>⚠️ CHANGAMOTO</div>
-          {viewing.issue_category&&<div style={{fontSize:12,color:'#7F1D1D'}}><b>Aina:</b> {viewing.issue_category}</div>}
+          {viewing.issue_category&&<div style={{fontSize:12,color:'#7F1D1D'}}><b>{t('Aina:')}</b> {viewing.issue_category}</div>}
           <div style={{fontSize:12,color:'#7F1D1D',marginTop:6}}>{viewing.issues_description}</div>
         </div>}
         
@@ -992,7 +996,7 @@ export function SupervisorVisitsPage(){
         </div>}
         
         {viewing.next_visit_date&&<div style={{background:'#E6F2EC',padding:'10px 14px',borderRadius:10,marginBottom:10,fontSize:12,color:'#15803D'}}>
-          📅 <b>Ziara Ijayo:</b> {new Date(viewing.next_visit_date).toLocaleDateString('sw-TZ')}
+          📅 <b>{t('Ziara Ijayo:')}</b> {new Date(viewing.next_visit_date).toLocaleDateString('sw-TZ')}
         </div>}
       </div>
     </Modal>}

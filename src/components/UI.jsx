@@ -1,4 +1,5 @@
 import React from 'react';
+import {useLugha} from '../context/LughaContext';
 import {createPortal} from 'react-dom';
 const S = (d) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{d}</svg>;
 export const IC = {
@@ -45,12 +46,13 @@ export function Input({label,style,...p}){
 
 // ===== PASSWORD INPUT (na kitufe cha jicho) =====
 export function PasswordInput({label,style,...p}){
+  const{t}=useLugha();
   const [show,setShow]=React.useState(false);
   return <div style={{marginBottom:12}}>
     {label&&<label style={{display:'block',fontSize:12,fontWeight:600,color:'#475569',marginBottom:5}}>{label}</label>}
     <div style={{position:'relative'}}>
       <input {...p} type={show?'text':'password'} style={{width:'100%',padding:'11px 44px 11px 14px',borderRadius:12,border:'1.5px solid #D6E2DB',fontSize:14,outline:'none',background:'#FAFBFC',boxSizing:'border-box',transition:'all 0.3s cubic-bezier(.4,0,.2,1)',...style}}/>
-      <button type="button" onClick={()=>setShow(s=>!s)} tabIndex={-1} style={{position:'absolute',right:8,top:'50%',transform:'translateY(-50%)',background:'none',border:'none',cursor:'pointer',fontSize:18,padding:6,lineHeight:1,opacity:0.6}} title={show?'Ficha password':'Onyesha password'}>
+      <button type="button" onClick={()=>setShow(s=>!s)} tabIndex={-1} style={{position:'absolute',right:8,top:'50%',transform:'translateY(-50%)',background:'none',border:'none',cursor:'pointer',fontSize:18,padding:6,lineHeight:1,opacity:0.6}} title={show?'Ficha password':t('Onyesha password')}>
         {show?'🙈':'👁️'}
       </button>
     </div>

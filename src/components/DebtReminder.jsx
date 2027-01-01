@@ -1,4 +1,5 @@
 import React,{useState,useEffect,useMemo} from 'react';
+import {useLugha} from '../context/LughaContext';
 import { API_BASE } from '../config/api';
 import {useApp} from '../context/AppContext';
 import {Modal} from './UI';
@@ -11,6 +12,7 @@ const fm=n=>`TZS ${(+n||0).toLocaleString()}`;
 // ili lisikatike katikati.
 // ============================================================
 export default function DebtReminder({onDone}){
+  const{t}=useLugha();
   const{customers=[],biz,bizId,user}=useApp();
   const[open,setOpen]=useState(false);
   const[balance,setBalance]=useState(null);
@@ -40,10 +42,10 @@ export default function DebtReminder({onDone}){
   };
   useEffect(()=>{if(open){loadBalance();setSel(Object.fromEntries(debtors.map(c=>[c.id,true])));setResult(null);setErr('')}},[open]);
 
-  const msgFor=c=>`${(biz?.name||'DUKA').toUpperCase()}\n\nHabari ${c.name||''},\nUna deni la ${fm(c.credit_balance)}.\nTafadhali lipa ukipata nafasi.\n\nAsante kwa kununua kwetu.${biz?.phone?`\nMawasiliano: ${biz.phone}`:''}`;
+  const msgFor=c=>`${(biz?.name||t('DUKA')).toUpperCase()}\n\nHabari ${c.name||''},\nUna deni la ${fm(c.credit_balance)}.\nTafadhali lipa ukipata nafasi.\n\nAsante kwa kununua kwetu.${biz?.phone?`\nMawasiliano: ${biz.phone}`:''}`;
 
   const send=async()=>{
-    if(!need)return setErr('Chagua angalau mteja mmoja.');
+    if(!need)return setErr(t('Chagua angalau mteja mmoja.'));
     if(!enough)return setErr(`Una SMS ${balance} lakini unahitaji ${need}. Nunua bando au punguza wateja.`);
     setSending(true);setErr('');setProgress({done:0,total:need});
     let sent=0,failed=0,stopped=false;
@@ -95,13 +97,13 @@ export default function DebtReminder({onDone}){
               Salio la SMS limeisha katikati. Nunua bando ili kumalizia waliobaki.
             </div>}
             <div style={{fontSize:12.5,color:'#5C6A62',marginBottom:14}}>Salio lililobaki: <b>SMS {balance??'—'}</b></div>
-            <button onClick={()=>setOpen(false)} style={{width:'100%',padding:13,background:'linear-gradient(135deg,#0A6E47,#06502F)',color:'#fff',border:'none',borderRadius:12,fontWeight:800,fontSize:14,cursor:'pointer'}}>Sawa</button>
+            <button onClick={()=>setOpen(false)} style={{width:'100%',padding:13,background:'linear-gradient(135deg,#0A6E47,#06502F)',color:'#fff',border:'none',borderRadius:12,fontWeight:800,fontSize:14,cursor:'pointer'}}>{t('Sawa')}</button>
           </div>
         : <div>
             {/* Salio na gharama */}
             <div style={{background:enough?'#F6F8F7':'#FBECE9',borderRadius:12,padding:'12px 14px',marginBottom:12,fontSize:13}}>
               <div style={{display:'flex',justifyContent:'space-between',marginBottom:4}}>
-                <span style={{color:'#5C6A62'}}>Salio lako</span><b style={{color:'#17231D'}}>SMS {balance??'...'}</b>
+                <span style={{color:'#5C6A62'}}>{t('Salio lako')}</span><b style={{color:'#17231D'}}>SMS {balance??'...'}</b>
               </div>
               <div style={{display:'flex',justifyContent:'space-between'}}>
                 <span style={{color:'#5C6A62'}}>Zitakazotumika</span>
@@ -122,7 +124,7 @@ export default function DebtReminder({onDone}){
               <span style={{fontSize:11.5,fontWeight:800,color:'#5C6A62'}}>WADAIWA ({debtors.length})</span>
               <button onClick={()=>setSel(allOn?{}:Object.fromEntries(debtors.map(c=>[c.id,true])))}
                 style={{background:'none',border:'none',color:'#0A6E47',fontWeight:700,fontSize:11.5,cursor:'pointer'}}>
-                {allOn?'Ondoa wote':'Chagua wote'}
+                {allOn?'Ondoa wote':t('Chagua wote')}
               </button>
             </div>
             <div style={{maxHeight:230,overflowY:'auto',display:'flex',flexDirection:'column',gap:6,marginBottom:12}}>

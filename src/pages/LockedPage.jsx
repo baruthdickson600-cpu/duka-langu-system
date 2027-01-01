@@ -1,4 +1,5 @@
 import React,{useState,useEffect,useRef} from 'react';
+import {useLugha} from '../context/LughaContext';
 import {PLAN_LIST,getPlan} from '../config/plans';
 import {useApp} from '../context/AppContext';
 import {Input} from '../components/UI';
@@ -9,6 +10,7 @@ const BG_COUNT=13;
 const BG_INTERVAL=10000;
 
 export default function LockedPage(){
+  const{t}=useLugha();
   const{biz,user,settings,initiatePayment,checkPaymentStatus,paymentRequests,logout}=useApp();
   const[phone,setPhone]=useState(user?.phone||'');
   const[submitted,setSubmitted]=useState(false);
@@ -49,7 +51,7 @@ export default function LockedPage(){
     setAutoLoading(true);setErr('');setAutoMsg('');
     try{
       const res=await initiatePayment({amount:price,days:30,plan:planId,phone:ph});
-      if(!res?.success){setErr(res?.error||'Imeshindwa kuanzisha malipo.');setAutoLoading(false);return}
+      if(!res?.success){setErr(res?.error||t('Imeshindwa kuanzisha malipo.'));setAutoLoading(false);return}
       const ref=res.reference||'';
       setAutoRef(ref);
       setAutoMsg(res.message||'📲 Angalia simu yako — weka PIN kuthibitisha malipo. Mfumo utajifungua wenyewe.');
@@ -88,7 +90,7 @@ export default function LockedPage(){
           }
         },5000);
       }
-    }catch(e){setErr('Tatizo: '+(e.message||'Jaribu tena'))}
+    }catch(e){setErr('Tatizo: '+(e.message||t('Jaribu tena')))}
     setAutoLoading(false);
   };
 
@@ -97,9 +99,7 @@ export default function LockedPage(){
   if(risiti)return <div style={{minHeight:'100vh',background:'linear-gradient(170deg,#F6F8F7,#EAF3ED)',padding:'26px 16px 40px'}}>
     <Risiti r={risiti}/>
     <div className="dlr-hide" style={{maxWidth:680,margin:'18px auto 0'}}>
-      <button onClick={()=>window.location.reload()} style={{width:'100%',padding:15,borderRadius:14,border:'none',background:'linear-gradient(135deg,#1E7A3C,#0E5E2A)',color:'#fff',fontWeight:800,fontSize:14.5,cursor:'pointer',boxShadow:'0 10px 22px rgba(14,94,42,.25)'}}>
-        Ingia kwenye mfumo →
-      </button>
+      <button onClick={()=>window.location.reload()} style={{width:'100%',padding:15,borderRadius:14,border:'none',background:'linear-gradient(135deg,#1E7A3C,#0E5E2A)',color:'#fff',fontWeight:800,fontSize:14.5,cursor:'pointer',boxShadow:'0 10px 22px rgba(14,94,42,.25)'}}>{t('Ingia kwenye mfumo →')}</button>
       <div style={{textAlign:'center',fontSize:12,color:'#5B6B61',marginTop:10}}>
         Risiti hii imetumwa pia kwa SMS kwenye namba uliyolipia.
       </div>
@@ -132,11 +132,11 @@ export default function LockedPage(){
             <div style={{display:'flex',justifyContent:'center'}}>
             <div style={{display:'inline-flex',alignItems:'center',gap:8,background:'rgba(239,68,68,0.95)',padding:'8px 18px',borderRadius:30,boxShadow:'0 8px 30px rgba(239,68,68,0.4)',marginBottom:12,animation:'pulse 2s infinite'}}>
               <span style={{fontSize:18}}>🔒</span>
-              <span style={{fontSize:13,fontWeight:800,letterSpacing:1}}>MFUMO UMEFUNGWA</span>
+              <span style={{fontSize:13,fontWeight:800,letterSpacing:1}}>{t('MFUMO UMEFUNGWA')}</span>
             </div>
             </div>
-            <h1 style={{fontSize:24,fontWeight:900,margin:'4px 0',textShadow:'0 3px 15px rgba(0,0,0,0.5)'}}>{biz?.name||'Biashara'}</h1>
-            <p style={{fontSize:13,opacity:0.9,margin:0,textShadow:'0 2px 8px rgba(0,0,0,0.4)'}}>Lipa ili kuendelea kutumia mfumo</p>
+            <h1 style={{fontSize:24,fontWeight:900,margin:'4px 0',textShadow:'0 3px 15px rgba(0,0,0,0.5)'}}>{biz?.name||t('Biashara')}</h1>
+            <p style={{fontSize:13,opacity:0.9,margin:0,textShadow:'0 2px 8px rgba(0,0,0,0.4)'}}>{t('Lipa ili kuendelea kutumia mfumo')}</p>
           </div>
 
           {/* Pending Status */}
@@ -144,7 +144,7 @@ export default function LockedPage(){
             <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:8}}>
               <div style={{width:42,height:42,borderRadius:12,background:'#FFF7ED',display:'flex',alignItems:'center',justifyContent:'center',fontSize:22}}>⏳</div>
               <div>
-                <div style={{fontSize:14,fontWeight:800,color:'#17231D'}}>Ombi Linasubiri</div>
+                <div style={{fontSize:14,fontWeight:800,color:'#17231D'}}>{t('Ombi Linasubiri')}</div>
                 <div style={{fontSize:11,color:'#9AA5A0'}}>Admin atathibitisha hivi karibuni</div>
               </div>
             </div>
@@ -162,7 +162,7 @@ export default function LockedPage(){
           {/* Rejected Notice */}
           {!hasPending&&myRejected&&<div style={{background:'#FEF2F2',borderRadius:14,padding:'12px 16px',marginBottom:14,borderLeft:'4px solid #C2412D',boxShadow:'0 4px 15px rgba(239,68,68,0.15)'}}>
             <div style={{fontSize:12,fontWeight:800,color:'#B91C1C',marginBottom:4}}>❌ Ombi la awali lilikataliwa</div>
-            <div style={{fontSize:11,color:'#7F1D1D'}}>Sababu: {myRejected.reject_reason||'Transaction ID si sahihi'}</div>
+            <div style={{fontSize:11,color:'#7F1D1D'}}>Sababu: {myRejected.reject_reason||t('Transaction ID si sahihi')}</div>
           </div>}
 
           {/* Main Card */}
@@ -181,7 +181,7 @@ export default function LockedPage(){
 
             {/* Chagua kifurushi */}
             <div style={{padding:'14px 16px 0'}}>
-              <div style={{fontSize:11,fontWeight:800,color:'#5C6A62',letterSpacing:.5,marginBottom:8}}>CHAGUA KIFURUSHI</div>
+              <div style={{fontSize:11,fontWeight:800,color:'#5C6A62',letterSpacing:.5,marginBottom:8}}>{t('CHAGUA KIFURUSHI')}</div>
               <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:7}}>
                 {PLAN_LIST.map(pl=>{
                   const on=pl.id===planId;
@@ -206,11 +206,11 @@ export default function LockedPage(){
               <div style={{background:'linear-gradient(135deg,#0A6E47,#06502F)',borderRadius:16,padding:'20px',marginBottom:14,color:'#fff',boxShadow:'0 10px 28px rgba(10,110,71,0.3)'}}>
                 <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:8}}>
                   <span style={{fontSize:22}}>⚡</span>
-                  <span style={{fontWeight:800,fontSize:16}}>Lipa Sasa</span>
-                  <span style={{marginLeft:'auto',fontSize:9,fontWeight:800,background:'rgba(242,183,5,0.25)',color:'#F2B705',padding:'3px 9px',borderRadius:20}}>MFUMO HUJIFUNGUA</span>
+                  <span style={{fontWeight:800,fontSize:16}}>{t('Lipa Sasa')}</span>
+                  <span style={{marginLeft:'auto',fontSize:9,fontWeight:800,background:'rgba(242,183,5,0.25)',color:'#F2B705',padding:'3px 9px',borderRadius:20}}>{t('MFUMO HUJIFUNGUA')}</span>
                 </div>
                 <div style={{fontSize:12.5,opacity:0.92,lineHeight:1.55,marginBottom:14}}>
-                  Weka namba yako ya simu, bonyeza "Lipa Sasa", kisha weka PIN kwenye simu yako. Malipo yakithibitika, mfumo utajifungua wenyewe papo hapo.
+                  Weka namba yako ya simu, bonyeza t('Lipa Sasa'), kisha weka PIN kwenye simu yako. Malipo yakithibitika, mfumo utajifungua wenyewe papo hapo.
                 </div>
                 <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="📱 Namba yako (07XXXXXXXX)"
                   style={{width:'100%',padding:'13px 15px',borderRadius:11,border:'none',fontSize:15,fontWeight:600,marginBottom:11,boxSizing:'border-box'}}/>
@@ -235,16 +235,16 @@ export default function LockedPage(){
           {/* Success */}
           {submitted&&!hasPending&&<div style={{background:'#fff',borderRadius:20,padding:32,textAlign:'center',boxShadow:'0 25px 60px rgba(0,0,0,0.3)'}}>
             <div style={{fontSize:64,marginBottom:14,animation:'popIn 0.5s ease both'}}>✅</div>
-            <h2 style={{fontSize:22,fontWeight:900,color:'#0A6E47',margin:'0 0 6px'}}>Ombi Limetumwa!</h2>
+            <h2 style={{fontSize:22,fontWeight:900,color:'#0A6E47',margin:'0 0 6px'}}>{t('Ombi Limetumwa!')}</h2>
             <p style={{fontSize:13,color:'#5C6A62',marginBottom:16}}>Admin atathibitisha malipo yako ndani ya dakika chache</p>
 
             <div style={{background:'#F0FDF4',borderRadius:12,padding:'14px 16px',textAlign:'left',marginBottom:14,border:'1px solid #BBF7D0'}}>
               <div style={{fontSize:11,fontWeight:700,color:'#15803D',marginBottom:6}}>📋 HATUA ZIJAZO:</div>
               <ol style={{fontSize:12,color:'#166534',margin:0,paddingLeft:18,lineHeight:1.7}}>
-                <li>Admin atapokea taarifa</li>
-                <li>Atathibitisha malipo (dakika 5-30)</li>
-                <li>Mfumo utafunguka automatic</li>
-                <li>Utapata SMS na email ya kuthibitisha</li>
+                <li>{t('Admin atapokea taarifa')}</li>
+                <li>{t('Atathibitisha malipo (dakika 5-30)')}</li>
+                <li>{t('Mfumo utafunguka automatic')}</li>
+                <li>{t('Utapata SMS na email ya kuthibitisha')}</li>
               </ol>
             </div>
 
