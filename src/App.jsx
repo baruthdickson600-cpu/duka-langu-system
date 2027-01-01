@@ -10,6 +10,7 @@ import OfaYaMwaka from './components/OfaYaMwaka';
 import {useLugha} from './context/LughaContext';
 import ZawadiPage from './pages/admin/ZawadiPage';
 import UtendajiPage from './pages/admin/UtendajiPage';
+import MakundiPage from './pages/office/MakundiPage';
 import {PWAInstallPrompt,OnlineStatusBar} from './components/PWA';
 import {exportReceiptPDF,shareWhatsApp,fmtDate,fmtMoney} from './utils/helpers';
 import ThermalReceipt from './components/ThermalReceipt';
@@ -144,6 +145,7 @@ const MENUS={
   office:[
     {id:'dashboard',icon:IC.home,label:'Dashboard'},
     {id:'products',icon:IC.box,label:'Bidhaa'},
+    {id:'makundi',icon:IC.clock,label:'⏳ Makundi na Muda'},
     {id:'purchases',icon:IC.cart,label:'🛒 Manunuzi'},
     {id:'analytics',icon:IC.chart,label:'📊 Uchambuzi'},
     {id:'product_profit',icon:IC.chart,label:'💹 Faida kwa Bidhaa'},
@@ -489,6 +491,7 @@ export default function App(){
       case'expenses':return <ExpensesPage/>;
       case'employees':return role==='office'?<EmployeesPage/>:null;
       case'customers':return <CustomersPage/>;
+      case'makundi':return role==='office'?<MakundiPage/>:null;
       case'pakua':return <PakuaAppPage/>;
       case'sms':return role==='office'?<SmsBundlePage/>:null;   // kununua bando ni la mwenye duka
       case'analytics':return role==='office'?<ProductAnalyticsPage/>:null;

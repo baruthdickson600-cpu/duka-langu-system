@@ -1,4 +1,5 @@
 import React,{createContext,useContext,useState,useCallback,useEffect,useMemo,useRef} from 'react';
+import {gawaKwaFEFO} from '../utils/makundi';
 import {buildCostMap,withProfit,saleProfit} from '../utils/money';
 import {changeStock} from '../utils/stock';
 import {validateReturn,returnableUnits,fullyReturned} from '../utils/returns';
@@ -1081,12 +1082,22 @@ export function AppProvider({children}){
     }
     // Strip wholesale fields — ziongezwe tu kama DB ina columns hizo
     const{wholesale_price,wholesale_min_qty,...baseProduct}=p;
+    // Safu za barcode/dawa zinatoka kwenye pharmacy.sql. Kama code
+    // imesukumwa kabla SQL haijaendeshwa, insert ingeshindwa na
+    // mtu asingeweza kuongeza bidhaa HATA MOJA. Tunajaribu bila
+    // safu hizo badala ya kumkwamisha.
+    const{barcode,strength,dosage_form,requires_prescription,is_controlled,...bilaDawa}=p;
     // Jaribu na wholesale fields kwanza
     let d=await safeInsert('products',{...p,business_id:bizId,branch_id:activeBranch||null});
     // Kama imeshindwa kwa sababu ya wholesale columns — jaribu bila yao
     if(d?.__error){
       console.warn('[addProduct] Trying without wholesale fields...');
       d=await safeInsert('products',{...baseProduct,business_id:bizId,branch_id:activeBranch||null});
+    }
+    if(d?.__error){
+      console.warn('[addProduct] Trying without barcode/pharmacy fields — endesha pharmacy.sql');
+      const{wholesale_price:_w,wholesale_min_qty:_q,...msingi}=bilaDawa;
+      d=await safeInsert('products',{...msingi,business_id:bizId,branch_id:activeBranch||null});
     }
     if(d?.__error){
       return{success:false,error:`Tatizo la kuhifadhi: ${d.message}`};
@@ -1096,7 +1107,13 @@ export function AppProvider({children}){
     return{success:true,product:newProd};
   },[bizId,activeBranch,products]);
   const updateProduct=useCallback(async(pid,u)=>{
-    const r=await safeUpdate('products',{...u,updated_at:nowISO()},'id',pid);
+    let r=await safeUpdate('products',{...u,updated_at:nowISO()},'id',pid);
+    if(r&&r.ok===false&&('barcode'in u||'strength'in u||'is_controlled'in u)){
+      // Kama pharmacy.sql haijaendeshwa bado, usimzuie kuhariri kabisa.
+      console.warn('[updateProduct] Trying without barcode/pharmacy fields — endesha pharmacy.sql');
+      const{barcode,strength,dosage_form,requires_prescription,is_controlled,...msingi}=u;
+      r=await safeUpdate('products',{...msingi,updated_at:nowISO()},'id',pid);
+    }
     if(r&&r.ok===false)return{success:false,error:`Imeshindikana kuhifadhi: ${r.message}`};
     setProds(prev=>sortProducts(prev.map(p=>p.id===pid?{...p,...u}:p)));
     return{success:true};
@@ -1173,6 +1190,9 @@ export function AppProvider({children}){
       : cart.reduce((s,c)=>s+c.qty*(c.price-(c.buyPrice||0))*(c.fraction||1),0)-discount;
     const offlineId=genId();
     const sd={business_id:bizId,branch_id:activeBranch||null,seller_id:user?.id,seller_name:user?.name,items:cart,subtotal,discount,total,profit,payment_method:payMethod,payment_details:payDetails,customer_id:custId,customer_name:custName,is_synced:false,offline_id:offlineId,created_at:nowISO()};
+
+    // Makundi yanapungua kwa FEFO — linaloisha kwanza linatoka kwanza.
+    punguzaMakundi(cart).catch(()=>{});
 
     // Punguza stock kwenye React state SASA HIVI (kwa kasi, bila kusubiri DB)
     for(const item of cart){
@@ -2070,6 +2090,118 @@ export function AppProvider({children}){
       setSimuKumbukumbu(data||[]);
     }catch(e){console.warn('[simu]',e?.message||e);setSimuKumbukumbu([]);}
   },[]);
+
+  // ============================================================
+  // MAKUNDI YA BIDHAA (batches)
+  //
+  // Ni NYONGEZA juu ya products.quantity, si badala yake. Duka
+  // lisilotumia makundi halibadiliki hata kidogo: kazi hizi
+  // zinarudi mapema kama hakuna kundi lolote.
+  // ============================================================
+  const[makundi,setMakundi]=useState([]);
+  // completeSale ni useCallback yenye deps zake. Ikikumbuka toleo
+  // la kwanza la `punguzaMakundi`, lile nalo linakumbuka orodha
+  // tupu ya makundi — na mauzo yasingepunguza kundi lolote milele.
+  // Ref inasomwa wakati wa kuitwa, si wakati wa kutengenezwa.
+  const makundiRef=useRef([]);
+  useEffect(()=>{ makundiRef.current=makundi },[makundi]);
+
+  const pakuaMakundi=useCallback(async()=>{
+    const bid=biz?.id; if(!bid){setMakundi([]);return[]}
+    const z=await safeSelect('product_batches',{eq:{business_id:bid}});
+    setMakundi(z||[]);
+    return z||[];
+  },[biz?.id]);
+
+  const ongezaKundi=useCallback(async(kundi)=>{
+    const bid=biz?.id; if(!bid)return null;
+    const safu={
+      business_id:bid,
+      product_id:kundi.product_id,
+      branch_id:activeBranch||null,
+      batch_no:(kundi.batch_no||'').trim()||null,
+      expiry_date:kundi.expiry_date||null,
+      quantity:Math.max(0,Number(kundi.quantity)||0),
+      buy_price:kundi.buy_price!=null?Number(kundi.buy_price):null,
+      manufacturer:(kundi.manufacturer||'').trim()||null,
+      supplier:(kundi.supplier||'').trim()||null,
+      note:(kundi.note||'').trim()||null,
+      created_by:user?.id||null,
+    };
+    const hifadhi=await safeInsert('product_batches',safu);
+    const mpya=hifadhi||{...safu,id:genId(),created_at:nowISO()};
+    setMakundi(prev=>[...prev,mpya]);
+
+    // Jumla ya bidhaa inapanda kwa kiasi cha kundi — makundi
+    // yanaeleza stock iliyopo, hayaibadilishi kimya kimya.
+    const prod=products.find(p=>p.id===kundi.product_id);
+    if(prod&&safu.quantity>0){
+      const nq=(Number(prod.quantity)||0)+safu.quantity;
+      setProds(prev=>prev.map(p=>p.id===prod.id?{...p,quantity:nq}:p));
+      setStock(prod.id,nq,safu.quantity).catch(()=>{});
+    }
+    return mpya;
+  },[biz?.id,activeBranch,user?.id,products]);
+
+  const futaKundi=useCallback(async(id)=>{
+    const k=makundi.find(x=>x.id===id); if(!k)return false;
+    try{await supabase.from('product_batches').delete().eq('id',id)}catch{}
+    setMakundi(prev=>prev.filter(x=>x.id!==id));
+    const prod=products.find(p=>p.id===k.product_id);
+    const idadi=Number(k.quantity)||0;
+    if(prod&&idadi>0){
+      const nq=Math.max(0,(Number(prod.quantity)||0)-idadi);
+      setProds(prev=>prev.map(p=>p.id===prod.id?{...p,quantity:nq}:p));
+      setStock(prod.id,nq,-idadi).catch(()=>{});
+    }
+    return true;
+  },[makundi,products]);
+
+  const badilishaKundi=useCallback(async(id,mabadiliko)=>{
+    const k=makundi.find(x=>x.id===id); if(!k)return null;
+    const mpya={...k,...mabadiliko};
+    try{await supabase.from('product_batches').update({
+      batch_no:mpya.batch_no||null,expiry_date:mpya.expiry_date||null,
+      quantity:Math.max(0,Number(mpya.quantity)||0),
+      buy_price:mpya.buy_price!=null?Number(mpya.buy_price):null,
+      manufacturer:mpya.manufacturer||null,note:mpya.note||null,
+    }).eq('id',id)}catch{}
+    setMakundi(prev=>prev.map(x=>x.id===id?mpya:x));
+    return mpya;
+  },[makundi]);
+
+  /**
+   * Punguza makundi baada ya mauzo, kwa FEFO.
+   *
+   * HAIZUII MAUZO. Bidhaa isiyo na makundi inauzwa kama kawaida —
+   * ndivyo maduka mengi yanavyofanya kazi. Kazi hii inaweka tu
+   * kumbukumbu sahihi pale makundi yanapotumika.
+   */
+  const punguzaMakundi=useCallback(async(cart)=>{
+    const yote=makundiRef.current;
+    if(!yote.length||!Array.isArray(cart))return;
+    const mabadiliko=[];
+    for(const item of cart){
+      const yake=yote.filter(k=>k.product_id===item.productId&&(Number(k.quantity)||0)>0);
+      if(!yake.length)continue;
+      const kiasi=item.qty*(item.fraction||1);
+      // Kundi lililoisha muda linaruhusiwa HAPA pekee: bidhaa
+      // imeshauzwa, stock lazima ipungue mahali fulani. Kuikataa
+      // kungeacha hesabu haiendani na ukweli.
+      const{mgao}=gawaKwaFEFO({makundi:yake,kiasi,ruhusuZilizoisha:true});
+      for(const g of mgao)mabadiliko.push({id:g.batch_id,kiasi:g.kilichobaki});
+    }
+    if(!mabadiliko.length)return;
+    setMakundi(prev=>prev.map(k=>{
+      const m=mabadiliko.find(x=>x.id===k.id);
+      return m?{...k,quantity:m.kiasi}:k;
+    }));
+    for(const m of mabadiliko){
+      try{await supabase.from('product_batches').update({quantity:m.kiasi}).eq('id',m.id)}catch{}
+    }
+  },[]);
+
+  useEffect(()=>{ if(biz?.id)pakuaMakundi().catch(()=>{}) },[biz?.id,pakuaMakundi]);
 
   const kumbukaSimu=useCallback(async(businessId,phone,note=null)=>{
     if(!businessId)return null;
@@ -3641,6 +3773,7 @@ export function AppProvider({children}){
     autoReorderList:_visibleReorder,lowMarginProducts:_visibleLowMargin,
     promoPending,verifyPromoLogin,cancelPromoLogin,pendingSyncCount,triggerSync,
     simuKumbukumbu,pakuaSimu,kumbukaSimu,
+    makundi,pakuaMakundi,ongezaKundi,futaKundi,badilishaKundi,
     failedSyncCount,getFailedSales,getStuckSales,stockIssueCount,clearStockIssues:()=>setStockIssueCount(0),
     returnableUnits:sale=>returnableUnits(sale,returns),
     fullyReturned:sale=>fullyReturned(sale,returns),

@@ -16,6 +16,8 @@ import {useLugha} from '../../context/LughaContext';
 import {IC,Input,Sel,Btn,Stat,Modal,Badge,Tabs,Empty,EMOJIS,Area} from '../../components/UI';
 import {fmtMoney,fmtDate,isToday,isThisWeek,isThisMonth,exportToPDF,exportToCSV,exportReceiptPDF,exportStatementPDF,shareWhatsApp,todayStr,payLabel,computePeriodFinance,localDateStr,inDateRange,dateRangeList} from '../../utils/helpers';
 import {playSaleSuccess,playCreditSale,playError,unlockAudio} from '../../utils/sounds';
+import Kiskana from '../../components/Kiskana';
+import {kaguaBarcode,sanifishaBarcode,tafutaKwaBarcode,barcodeImeshatumika,niPharmacy,VIPIMO_VYA_DAWA,MAUMBO_YA_DAWA} from '../../utils/pharmacy';
 import {BarChart,Bar,XAxis,YAxis,Tooltip,ResponsiveContainer,PieChart,Pie,Cell} from 'recharts';
 import {MITANDAO} from '../../config/mitandao';
 const CL=['#0A6E47','#3B82F6','#F2B705','#C2412D','#8B5CF6','#EC4899','#14B8A6'];
@@ -737,7 +739,9 @@ export function OfficeDash({onReceipt,onNav}){
 // ===== POS / SALES =====
 export function SalesPage({onDone}){
   const{t}=useLugha();
-  const{products,completeSale,creditSale,customers,addCustomer,user,currency,activeBranch,hasWholesale,canUseBranches,createOrder,branches=[]}=useApp();
+  const{products,completeSale,creditSale,customers,addCustomer,user,currency,activeBranch,hasWholesale,canUseBranches,createOrder,branches=[],biz}=useApp();
+  const[skanaMauzo,setSkanaMauzo]=useState(false);
+  const[barcodeHaipo,setBarcodeHaipo]=useState('');
   // Mzuie mfanyakazi TU kama duka lina matawi kweli. Plan ya Premium
   // peke yake iliwasha matawi hata kwa duka lisilo na tawi lolote —
   // na wafanyakazi wa maduka hayo walishindwa kuuza kabisa.
@@ -821,7 +825,14 @@ export function SalesPage({onDone}){
     }catch(e){console.error(t('Sale error:'),e);playError();}
     finally{setProcessing(false)}
   };
-  const avail=products.filter(p=>p.quantity>0&&p.name?.toLowerCase().includes(search.toLowerCase())&&(!activeBranch||p.branch_id===activeBranch));
+  const zilizopo=products.filter(p=>p.quantity>0&&(!activeBranch||p.branch_id===activeBranch));
+  // Scanner (ya USB au kamera) inaandika barcode kisha Enter.
+  // Ikipatikana, bidhaa HIYO PEKEE inaonyeshwa — Enter
+  // inaiongeza moja kwa moja badala ya kuongeza ya kwanza
+  // kwenye orodha ya majina, ambayo ingekuwa bidhaa isiyo sahihi.
+  const kwaBarcode=tafutaKwaBarcode(zilizopo,search);
+  const avail=kwaBarcode?[kwaBarcode]
+    :zilizopo.filter(p=>p.name?.toLowerCase().includes(search.toLowerCase()));
   const selCust=customers.find(c=>c.id===custId);
 
   if(empNoBranch)return <div style={{padding:40,textAlign:'center',background:'#FFF8E6',borderRadius:14,border:'1.5px solid #F2D98B',maxWidth:500,margin:'40px auto'}}>
@@ -833,7 +844,21 @@ export function SalesPage({onDone}){
   return <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(300px,100%),1fr))',gap:16}}>
     <div className="card">
       <h3 style={{fontSize:16,fontWeight:800,margin:'0 0 12px',color:'#0A6E47'}}>🛍️ Chagua Bidhaa</h3>
-      <input placeholder="🔍 Tafuta au scan barcode... (Enter kuongeza)" value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!processing){const first=avail[0];if(first){addToCart(first,false);setSearch('');}}}} style={{width:'100%',padding:'12px 14px',borderRadius:12,border:'1.5px solid #D6E2DB',fontSize:14,marginBottom:12,outline:'none',boxSizing:'border-box',background:'#F6F8F7'}}/>
+      <div style={{display:'flex',gap:8,marginBottom:12}}>
+        <input placeholder={t('🔍 Tafuta au piga barcode... (Enter kuongeza)')} value={search} onChange={e=>{setSearch(e.target.value);setBarcodeHaipo('');}} onKeyDown={e=>{if(e.key==='Enter'&&!processing){const first=avail[0];if(first){addToCart(first,false);setSearch('');setBarcodeHaipo('');}}}} style={{flex:1,padding:'12px 14px',borderRadius:12,border:'1.5px solid #D6E2DB',fontSize:14,outline:'none',boxSizing:'border-box',background:'#F6F8F7'}}/>
+        <Btn v="ghost" onClick={()=>setSkanaMauzo(true)} style={{background:'#E6F2EC',color:'#0A6E47',whiteSpace:'nowrap'}} title={t('Piga barcode kwa kamera')}>📷</Btn>
+      </div>
+      {barcodeHaipo&&<div style={{background:'#FFF8E6',border:'1px solid #F2D98B',borderRadius:10,padding:'8px 12px',marginBottom:12,fontSize:12,color:'#92400E',fontWeight:600}}>
+        {t('Barcode')} {barcodeHaipo} — {t('hakuna bidhaa yenye namba hii, au stock imeisha. Iweke kwenye Bidhaa kwanza.')}
+      </div>}
+      <Kiskana wazi={skanaMauzo} funga={()=>setSkanaMauzo(false)} soma={(code)=>{
+        setSkanaMauzo(false);
+        const p=tafutaKwaBarcode(zilizopo,code);
+        // Ikipatikana, inaingia kwenye kikapu moja kwa moja —
+        // mtu yupo kaunta, hataki kubonyeza mara ya pili.
+        if(p){setBarcodeHaipo('');setSearch('');addToCart(p,false);}
+        else{setBarcodeHaipo(code);setSearch('');}
+      }}/>
       <div style={{maxHeight:460,overflowY:'auto',display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(104px,100%),1fr))',gap:10,paddingBottom:4}}>
         {avail.map(p=>(
           <div key={p.id} onClick={()=>!processing&&addToCart(p,false)} style={{
@@ -968,28 +993,75 @@ export function SalesPage({onDone}){
   </div>;
 }
 
-// ===== PRODUCTS =====
-export function ProductsPage(){
+// ===== FOMU YA BIDHAA =====
+// Ipo KWENYE MODULI, si ndani ya ProductsPage. Ikiwa ndani,
+// kila render ya ProductsPage inaunda function mpya, React
+// inaona aina tofauti, na inaiondoa fomu na kuijenga upya —
+// kila alichoandika mtu kinafutwa. Ilikuwa ikitokea kweli.
+function ProdForm({init={},onSave,niDawa,myProds,hasWholesale}){
   const{t}=useLugha();
-  const{products,addProduct,updateProduct,deleteProduct,bizId,activeBranch,hasWholesale,canUseBranches,getBranches,copyProductsToBranch}=useApp();
-  const[copyModal,setCopyModal]=useState(false);
-  const[copyTo,setCopyTo]=useState('');
-  const[copying,setCopying]=useState(false);
-  const myBranches=canUseBranches?getBranches():[];
-  const currentBranch=myBranches.find(b=>b.id===activeBranch);
-  const myProds=products.filter(p=>p.business_id===bizId&&(!activeBranch||p.branch_id===activeBranch));
-  const[search,setSearch]=useState('');const[modal,setModal]=useState({open:false,data:null});
-  const[dupErr,setDupErr]=useState('');
-  const filtered=myProds.filter(p=>p.name?.toLowerCase().includes(search.toLowerCase()));
-  const ProdForm=({init={},onSave})=>{
-    const[f,setF]=useState({name:init.name||'',unit:init.unit||'Piece',category:init.category||'Vyakula',image:init.image||'📦',buy_price:init.buy_price||'',sell_price:init.sell_price||'',wholesale_price:init.wholesale_price||'',wholesale_min_qty:init.wholesale_min_qty||'5',quantity:init.quantity||'',min_stock:init.min_stock||5,expiry_date:init.expiry_date||''});
+    // Pharmacy inaanza na 'Dawa' na 'Kidonge'. Bila hivi kila dawa
+    // ingehifadhiwa kama chakula na kipande, na ripoti za aina
+    // zingekuwa hazina maana kabisa.
+    const[f,setF]=useState({name:init.name||'',unit:init.unit||(niDawa?'Kidonge':'Piece'),category:init.category||(niDawa?'Dawa':'Vyakula'),image:init.image||'📦',buy_price:init.buy_price||'',sell_price:init.sell_price||'',wholesale_price:init.wholesale_price||'',wholesale_min_qty:init.wholesale_min_qty||'5',quantity:init.quantity||'',min_stock:init.min_stock||5,expiry_date:init.expiry_date||'',barcode:init.barcode||'',strength:init.strength||'',dosage_form:init.dosage_form||'',requires_prescription:!!init.requires_prescription,is_controlled:!!init.is_controlled});
+    const[skana,setSkana]=useState(false);
+    const[kosaLaBarcode,setKosaLaBarcode]=useState('');
+    // Barcode ikishasomwa: kagua check digit, kisha hakikisha
+    // haijachukuliwa na bidhaa nyingine ya duka hili.
+    const wekaBarcode=(mbichi)=>{
+      const code=sanifishaBarcode(mbichi);
+      setF(x=>({...x,barcode:code}));
+      setSkana(false);
+      if(!code){setKosaLaBarcode('');return;}
+      const r=kaguaBarcode(code);
+      if(!r.sawa){setKosaLaBarcode(r.sababu==='urefu'?t('Barcode ina tarakimu 8, 12, 13 au 14.'):t('Namba haiendani — kuna tarakimu iliyokosewa.'));return;}
+      const nyingine=barcodeImeshatumika(myProds,code,init.id);
+      setKosaLaBarcode(nyingine?`${t('Barcode hii tayari ni ya')} "${nyingine.name}"`:'');
+    };
     const margin=f.buy_price&&f.sell_price?((f.sell_price-f.buy_price)/f.sell_price*100).toFixed(1):null;
     const wMargin=f.buy_price&&f.wholesale_price?((f.wholesale_price-f.buy_price)/f.wholesale_price*100).toFixed(1):null;
     return <div className="page-enter">
       <div style={{marginBottom:12}}><label style={{display:'block',fontSize:12,fontWeight:600,color:'#475569',marginBottom:6}}>Emoji</label><div style={{display:'flex',flexWrap:'wrap',gap:5}}>{EMOJIS.map(e=><button key={e} onClick={()=>setF({...f,image:e})} style={{fontSize:20,padding:5,borderRadius:8,border:f.image===e?'2px solid #0A6E47':'1px solid #D6E2DB',background:f.image===e?'#E6F2EC':'#fff',cursor:'pointer'}}>{e}</button>)}</div></div>
-      <Input label={t('Jina')} value={f.name} onChange={e=>setF({...f,name:e.target.value})} placeholder="Sukari"/>
+      <Input label={t('Jina')} value={f.name} onChange={e=>setF({...f,name:e.target.value})} placeholder={niDawa?'Paracetamol':'Sukari'}/>
+
+      {/* === BARCODE === */}
+      <div style={{marginBottom:12}}>
+        <label style={{display:'block',fontSize:12,fontWeight:600,color:'#475569',marginBottom:6}}>{t('Barcode')} <span style={{fontWeight:400,color:'#9AA5A0'}}>({t('si lazima')})</span></label>
+        <div style={{display:'flex',gap:8}}>
+          <input value={f.barcode} onChange={e=>wekaBarcode(e.target.value)} inputMode="numeric" autoComplete="off" placeholder={t('Piga au andika')}
+            style={{flex:1,padding:'10px 12px',borderRadius:10,border:`1px solid ${kosaLaBarcode?'#C2412D':'#D6E2DB'}`,fontSize:14,fontVariantNumeric:'tabular-nums'}}/>
+          <Btn v="ghost" onClick={()=>setSkana(true)} style={{background:'#E6F2EC',color:'#0A6E47',whiteSpace:'nowrap'}}>📷 {t('Piga')}</Btn>
+        </div>
+        {kosaLaBarcode
+          ?<div style={{color:'#C2412D',fontSize:11,marginTop:5,fontWeight:600}}>{kosaLaBarcode}</div>
+          :f.barcode&&kaguaBarcode(f.barcode).sawa
+            ?<div style={{color:'#0A6E47',fontSize:11,marginTop:5,fontWeight:600}}>✓ {kaguaBarcode(f.barcode).aina}</div>
+            :<div style={{fontSize:10,color:'#9AA5A0',marginTop:4}}>💡 {t('Ukiweka barcode, utaweza kuipiga kwenye mauzo badala ya kutafuta jina')}</div>}
+      </div>
+      <Kiskana wazi={skana} funga={()=>setSkana(false)} soma={wekaBarcode}/>
+
+      {/* === DAWA — kwa pharmacy pekee === */}
+      {niDawa&&<div style={{background:'#F5F3FF',borderRadius:10,padding:'10px 12px',marginBottom:10,border:'1.5px solid #DDD6FE'}}>
+        <div style={{fontSize:11,fontWeight:700,color:'#6D28D9',marginBottom:8}}>💊 {t('MAELEZO YA DAWA')}</div>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
+          <Input label={t('Nguvu')} value={f.strength} onChange={e=>setF({...f,strength:e.target.value})} placeholder="500mg"/>
+          <Sel label={t('Umbo')} value={f.dosage_form} onChange={e=>setF({...f,dosage_form:e.target.value})} options={[{value:'',label:t('— Chagua —')},...MAUMBO_YA_DAWA]}/>
+        </div>
+        <label style={{display:'flex',alignItems:'center',gap:8,fontSize:13,marginTop:8,cursor:'pointer',color:'#17231D'}}>
+          <input type="checkbox" checked={f.requires_prescription} onChange={e=>setF({...f,requires_prescription:e.target.checked})} style={{width:16,height:16,accentColor:'#6D28D9'}}/>
+          {t('Inahitaji agizo la daktari')}
+        </label>
+        <label style={{display:'flex',alignItems:'center',gap:8,fontSize:13,marginTop:6,cursor:'pointer',color:'#17231D'}}>
+          <input type="checkbox" checked={f.is_controlled} onChange={e=>setF({...f,is_controlled:e.target.checked})} style={{width:16,height:16,accentColor:'#C2412D'}}/>
+          {t('Dawa inayodhibitiwa')}
+        </label>
+        {f.is_controlled&&<div style={{fontSize:10,color:'#92400E',marginTop:6,lineHeight:1.5}}>⚠️ {t('Sheria inataka daftari maalum la dawa zinazodhibitiwa kwa si chini ya miaka 5. Hakiki na TMDA.')}</div>}
+        <div style={{fontSize:10,color:'#7C6AA8',marginTop:8,lineHeight:1.5}}>{t('Tarehe ya kuisha ya kila kundi inawekwa kwenye')} <strong>{t('Bidhaa → Makundi na Muda')}</strong></div>
+      </div>}
+
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
         <Sel label="Kipimo" value={f.unit} onChange={e=>setF({...f,unit:e.target.value})} options={[
+          ...(niDawa?VIPIMO_VYA_DAWA:[]),
           {value:'Kipande',label:t('Kipande (Pcs)')},
           {value:'Robo',label:t('Robo (¼)')},
           {value:'Nusu',label:t('Nusu (½)')},
@@ -1104,9 +1176,24 @@ export function ProductsPage(){
         <Input label={t('Min Stock')} type="number" value={f.min_stock} onChange={e=>setF({...f,min_stock:e.target.value})}/>
       </div>
       <Input label={t('Expiry Date')} type="date" value={f.expiry_date} onChange={e=>setF({...f,expiry_date:e.target.value})}/>
-      <Btn onClick={()=>{if(!f.name||!f.buy_price||!f.sell_price)return alert('Jaza!');onSave({...f,buy_price:+f.buy_price,sell_price:+f.sell_price,wholesale_price:f.wholesale_price?+f.wholesale_price:null,wholesale_min_qty:f.wholesale_min_qty?+f.wholesale_min_qty:5,quantity:+f.quantity||0,min_stock:+f.min_stock||5,expiry_date:f.expiry_date||null})}} style={{width:'100%',justifyContent:'center',marginTop:8}}>{IC.ok} Hifadhi</Btn>
+      <Btn onClick={()=>{if(!f.name||!f.buy_price||!f.sell_price)return alert('Jaza!');if(kosaLaBarcode)return alert(kosaLaBarcode);onSave({...f,buy_price:+f.buy_price,sell_price:+f.sell_price,wholesale_price:f.wholesale_price?+f.wholesale_price:null,wholesale_min_qty:f.wholesale_min_qty?+f.wholesale_min_qty:5,quantity:+f.quantity||0,min_stock:+f.min_stock||5,expiry_date:f.expiry_date||null,barcode:sanifishaBarcode(f.barcode)||null,strength:f.strength||null,dosage_form:f.dosage_form||null,requires_prescription:!!f.requires_prescription,is_controlled:!!f.is_controlled})}} style={{width:'100%',justifyContent:'center',marginTop:8}}>{IC.ok} Hifadhi</Btn>
     </div>;
-  };
+}
+
+// ===== PRODUCTS =====
+export function ProductsPage(){
+  const{t}=useLugha();
+  const{products,addProduct,updateProduct,deleteProduct,bizId,biz,activeBranch,hasWholesale,canUseBranches,getBranches,copyProductsToBranch}=useApp();
+  const niDawa=niPharmacy(biz?.business_type);
+  const[copyModal,setCopyModal]=useState(false);
+  const[copyTo,setCopyTo]=useState('');
+  const[copying,setCopying]=useState(false);
+  const myBranches=canUseBranches?getBranches():[];
+  const currentBranch=myBranches.find(b=>b.id===activeBranch);
+  const myProds=products.filter(p=>p.business_id===bizId&&(!activeBranch||p.branch_id===activeBranch));
+  const[search,setSearch]=useState('');const[modal,setModal]=useState({open:false,data:null});
+  const[dupErr,setDupErr]=useState('');
+  const filtered=myProds.filter(p=>p.name?.toLowerCase().includes(search.toLowerCase()));
   return <div className="page-enter">
     {/* Branch indicator + onyo */}
     {canUseBranches&&<div style={{marginBottom:12}}>
@@ -1151,7 +1238,7 @@ export function ProductsPage(){
     {!filtered.length&&<Empty text={search?'Hakuna':t('Ongeza bidhaa')}/>}
     <Modal open={modal.open} onClose={()=>{setModal({open:false});setDupErr('')}} title={modal.data?'Hariri':t('Ongeza Bidhaa')}>
       {dupErr&&<div style={{background:'#FFF8E6',border:'2px solid #F2B705',borderRadius:10,padding:'10px 14px',marginBottom:12,fontSize:13,fontWeight:600,color:'#92400E'}}>⚠️ {dupErr}</div>}
-      <ProdForm init={modal.data||{}} onSave={async pr=>{
+      <ProdForm niDawa={niDawa} myProds={myProds} hasWholesale={hasWholesale} init={modal.data||{}} onSave={async pr=>{
         // KOSA LOLOTE lazima lionekane. Awali kila kosa lisilo la
         // jina kurudiwa lilifunga dirisha kimya kimya — mtumiaji
         // aliamini bidhaa imeingia wakati haikuingia.

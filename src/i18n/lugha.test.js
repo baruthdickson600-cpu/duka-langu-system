@@ -3,6 +3,7 @@ import {
   tafsiri, jaza, sanifishaLugha, lughaIliyohifadhiwa, hifadhiLugha, LUGHA,
 } from './lugha.js';
 import { EN } from './en.js';
+import fs from 'fs';
 
 function hifadhiFeki(mwanzo = {}) {
   const m = new Map(Object.entries(mwanzo));
@@ -166,6 +167,20 @@ describe('kamusi — afya yake', () => {
     const mbaya = Object.entries(EN)
       .filter(([, v]) => swNeno.test(bila(v)))
       .map(([k]) => k);
+    expect(mbaya).toEqual([]);
+  });
+
+  it('hakuna ufunguo uliojirudia', () => {
+    // JavaScript inanyamaza: ufunguo ukijirudia, wa pili unafuta
+    // wa kwanza bila onyo. Tunasoma maandishi ya faili yenyewe
+    // kwa sababu object iliyopakiwa tayari imeshapoteza wa kwanza.
+    const maandishi = fs.readFileSync('src/i18n/en.js', 'utf8')
+      .replace(/^[ \t]*\/\/.*$/gm, '');
+    const hesabu = new Map();
+    for (const m of maandishi.matchAll(/^\s*'((?:[^'\\]|\\.)*)':/gm)) {
+      hesabu.set(m[1], (hesabu.get(m[1]) || 0) + 1);
+    }
+    const mbaya = [...hesabu.entries()].filter(([, n]) => n > 1).map(([k]) => k);
     expect(mbaya).toEqual([]);
   });
 
