@@ -1,5 +1,6 @@
 import React,{useState,useMemo} from 'react';
 import {useApp} from '../../context/AppContext';
+import {niDuka} from '../../utils/watejaMaduka';
 import {fmtMoney,payLabel} from '../../utils/helpers';
 
 // ============================================================
@@ -20,7 +21,7 @@ const PAY_OPTS=[
 ];
 
 export default function OrdersPage(){
-  const{orders,addOrderPayment,cancelOrder,getOrderPayments,currency}=useApp();
+  const{orders,addOrderPayment,cancelOrder,getOrderPayments,currency,customers}=useApp();
   const[tab,setTab]=useState('active');
   const[search,setSearch]=useState('');
   const[payModal,setPayModal]=useState(null);
@@ -117,6 +118,8 @@ export default function OrdersPage(){
             <div style={{flex:1,minWidth:150}}>
               <div style={{display:'flex',alignItems:'center',gap:7,flexWrap:'wrap',marginBottom:3}}>
                 <b style={{fontSize:14,color:'#17231D'}}>{o.customer_name||'Mteja'}</b>
+                {niDuka((customers||[]).find(x=>x.id===o.customer_id))&&
+                  <span style={{fontSize:9.5,padding:'2px 8px',borderRadius:6,background:'#E6F2EC',color:'#0A6E47',border:'1px solid #C2DED1',fontWeight:800}}>🏪 JUMLA</span>}
                 <span style={{fontSize:9.5,padding:'2px 8px',borderRadius:6,background:st.bg,color:st.c,fontWeight:800}}>{st.l}</span>
               </div>
               <div style={{fontSize:11.5,color:'#98A2B3'}}>{o.order_number} • {(o.items||[]).length} bidhaa {o.customer_phone?`• ${o.customer_phone}`:''}</div>

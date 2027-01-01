@@ -780,7 +780,7 @@ export function AppProvider({children}){
       // safeInsert ikiondoa safu hizi (SQL ya 9 haijaendeshwa), tunagundua
       // chini na kumwambia mtumiaji badala ya kumwachia akaunti isiyo sahihi.
       const wakalaTu=akauntiAina==='uwakala';
-      const newBiz=await safeInsert('businesses',{name:businessName,email,phone,owner_id:uid,trial_end:trialEnd,promo_code:promoCode||null,referred_by_code:refCode||null,business_type:businessType||'retail',akaunti_aina:akauntiAina||'duka',...(wakalaTu?{wakala_enabled:true}:{})});
+      const newBiz=await safeInsert('businesses',{name:businessName,email,phone,owner_id:uid,trial_end:trialEnd,promo_code:promoCode||null,referred_by_code:refCode||null,business_type:businessType||'retail',akaunti_aina:akauntiAina||'duka',...(String(businessType||'').toLowerCase()==='pharmacy'?{wholesale_enabled:true}:{}),...(wakalaTu?{wakala_enabled:true}:{})});
       if(wakalaTu&&newBiz&&newBiz.akaunti_aina!=='uwakala'){
         return{success:false,error:'Mfumo haujaandaliwa kwa akaunti za uwakala bado. Wasiliana na msimamizi (wakala-9-akaunti.sql).'};
       }
@@ -891,7 +891,7 @@ export function AppProvider({children}){
       const ud=await safeInsert('users',uRow);
       if(ud&&ud.__error)await safeUpdate('users',uRow,'id',uid).catch(()=>{});
       // business
-      const newBiz=await safeInsert('businesses',{name:businessName.trim(),email,phone:phone||'',owner_id:uid,trial_end:trialEnd,business_type:businessType||'retail'});
+      const newBiz=await safeInsert('businesses',{name:businessName.trim(),email,phone:phone||'',owner_id:uid,trial_end:trialEnd,business_type:businessType||'retail',...(String(businessType||'').toLowerCase()==='pharmacy'?{wholesale_enabled:true}:{})});
       if(!newBiz||newBiz.__error){
         setLoading(false);
         // Sababu halisi inatoka kwenye database. Kuificha nyuma ya
@@ -1602,8 +1602,26 @@ export function AppProvider({children}){
   },[]);
 
   // ===== CUSTOMERS =====
-  const addCustomer=useCallback(async(c)=>{if(!bizId)return null;const d=await safeInsert('customers',{...c,business_id:bizId,credit_balance:0,total_spent:0});const f=d||{...c,id:genId(),business_id:bizId,credit_balance:0,total_spent:0,created_at:nowISO()};setCust(prev=>[...prev,f]);return f},[bizId]);
-  const updateCustomer=useCallback(async(cid,u)=>{await safeUpdate('customers',u,'id',cid);setCust(prev=>prev.map(c=>c.id===cid?{...c,...u}:c))},[]);
+  // customer_type/license_no zinatoka kwenye wateja-maduka.sql.
+  // Kama code imesukumwa kabla SQL haijaendeshwa, tunajaribu bila
+  // safu hizo badala ya kumzuia mtu kuongeza mteja kabisa.
+  const addCustomer=useCallback(async(c)=>{if(!bizId)return null;
+    let d=await safeInsert('customers',{...c,business_id:bizId,credit_balance:0,total_spent:0});
+    if(d?.__error&&('customer_type'in c||'license_no'in c)){
+      console.warn('[addCustomer] Trying without customer_type — endesha wateja-maduka.sql');
+      const{customer_type,license_no,...msingi}=c;
+      d=await safeInsert('customers',{...msingi,business_id:bizId,credit_balance:0,total_spent:0});
+    }
+    const f=(d&&!d.__error)?d:{...c,id:genId(),business_id:bizId,credit_balance:0,total_spent:0,created_at:nowISO()};
+    setCust(prev=>[...prev,f]);return f},[bizId]);
+  const updateCustomer=useCallback(async(cid,u)=>{
+    const r=await safeUpdate('customers',u,'id',cid);
+    if(r&&r.ok===false&&('customer_type'in u||'license_no'in u)){
+      console.warn('[updateCustomer] Trying without customer_type — endesha wateja-maduka.sql');
+      const{customer_type,license_no,...msingi}=u;
+      await safeUpdate('customers',msingi,'id',cid);
+    }
+    setCust(prev=>prev.map(c=>c.id===cid?{...c,...u}:c))},[]);
   const deleteCustomer=useCallback(async(cid)=>{await safeDelete('customers','id',cid);setCust(prev=>prev.filter(c=>c.id!==cid))},[]);
 
   // ===== CREDIT / DEBT MANAGEMENT (ADVANCED) =====
@@ -1873,7 +1891,12 @@ export function AppProvider({children}){
     const fromSettings=settings[`wholesale_biz_${bizId}`]==='true';
     const myBiz=Array.isArray(biz)?biz.find(b=>b.id===bizId):biz;
     const fromBiz=myBiz?.wholesale_enabled===true||myBiz?.wholesale_enabled==='true';
-    return fromSettings||fromBiz;
+    // Pharmacy inauza jumla kwa asili ya kazi yake — inauzia maduka
+    // mengine yanayohitaji dawa. Haipaswi kusubiri mtu awashie
+    // kwa mkono; mmiliki bado anaweza kuacha bei ya jumla tupu
+    // kwenye bidhaa asizotaka kuuza kwa jumla.
+    const niPharmacy=String(myBiz?.business_type||'').toLowerCase()==='pharmacy';
+    return fromSettings||fromBiz||niPharmacy;
   },[settings,bizId,user,biz]);
   // Max branches for this plan
   const maxBranches=useMemo(()=>{

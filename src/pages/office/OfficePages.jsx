@@ -18,6 +18,7 @@ import {fmtMoney,fmtDate,isToday,isThisWeek,isThisMonth,exportToPDF,exportToCSV,
 import {playSaleSuccess,playCreditSale,playError,unlockAudio} from '../../utils/sounds';
 import Kiskana from '../../components/Kiskana';
 import {kaguaBarcode,sanifishaBarcode,tafutaKwaBarcode,barcodeImeshatumika,niPharmacy,VIPIMO_VYA_DAWA,MAUMBO_YA_DAWA} from '../../utils/pharmacy';
+import {AINA_ZA_WATEJA,niDuka,alamaYaMteja,jumlaItumike,sababuKwaManeno} from '../../utils/watejaMaduka';
 import {BarChart,Bar,XAxis,YAxis,Tooltip,ResponsiveContainer,PieChart,Pie,Cell} from 'recharts';
 import {MITANDAO} from '../../config/mitandao';
 const CL=['#0A6E47','#3B82F6','#F2B705','#C2412D','#8B5CF6','#EC4899','#14B8A6'];
@@ -755,17 +756,42 @@ export function SalesPage({onDone}){
   const addToCart=(p,useWholesale=false)=>{
     if(processing)return;
     unlockAudio(); // Ruhusu sauti (browser autoplay policy)
-    const price=useWholesale&&p.wholesale_price?p.wholesale_price:p.sell_price;
-    const priceType=useWholesale&&p.wholesale_price?'jumla':'rejareja';
+    // Mteja-duka anapata bei ya jumla bila muuzaji kukumbuka
+    // kubonyeza. Muuzaji akibonyeza 'jumla' mwenyewe, hilo
+    // linashinda. Bei HAIPANDI kamwe — jumla ikiwa juu ya
+    // rejareja, rejareja ndiyo inatumika.
+    const mtejaSasa=customers.find(c=>c.id===custId)||null;
+    const uamuzi=jumlaItumike({bidhaa:p,mteja:mtejaSasa,kiasi:1,mkono:useWholesale});
+    const jumlaJuu=uamuzi.tumia&&Number(p.wholesale_price)>Number(p.sell_price)&&Number(p.sell_price)>0;
+    const tumiaJumla=uamuzi.tumia&&!jumlaJuu;
+    const price=tumiaJumla?p.wholesale_price:p.sell_price;
+    const priceType=tumiaJumla?'jumla':'rejareja';
     const ex=cart.find(c=>c.productId===p.id&&c.priceType===priceType);
     if(ex){
       if(ex.qty>=p.quantity)return alert(t('Stock haitoshi!'));
       setCart(cart.map(c=>c.productId===p.id&&c.priceType===priceType?{...c,qty:c.qty+1}:c));
     } else {
-      setCart([...cart,{productId:p.id,name:p.name,price,buyPrice:p.buy_price,qty:1,fraction:1,fractionLabel:'Nzima',image:p.image,priceType,wholesaleMinQty:p.wholesale_min_qty||5}]);
+      setCart([...cart,{productId:p.id,name:p.name,price,buyPrice:p.buy_price,qty:1,fraction:1,fractionLabel:'Nzima',image:p.image,priceType,mkono:!!useWholesale,wholesaleMinQty:p.wholesale_min_qty||5}]);
     }
   };
   
+  // Mteja akibadilika baada ya bidhaa kuwekwa kikapuni, bei
+  // zilizopo zinapangwa upya. Bila hii, muuzaji aliyeweka bidhaa
+  // kwanza kisha akamchagua duka angeliuza kwa bei ya rejareja
+  // bila kujua — na ndipo hasara inapotokea.
+  // Mstari alioubadilisha MWENYEWE haubadilishwi.
+  const badilishaBeiZaKikapu=(mteja)=>{
+    setCart(zamani=>zamani.map(c=>{
+      if(c.mkono)return c;
+      const p=products.find(x=>x.id===c.productId);
+      if(!p)return c;
+      const u=jumlaItumike({bidhaa:p,mteja,kiasi:c.qty||1});
+      const juu=u.tumia&&Number(p.wholesale_price)>Number(p.sell_price)&&Number(p.sell_price)>0;
+      const jumla=u.tumia&&!juu;
+      return{...c,price:jumla?p.wholesale_price:p.sell_price,priceType:jumla?'jumla':'rejareja'};
+    }));
+  };
+
   // Fraction options for selling
   const FRACTIONS=[
     {v:1,l:'1 (Nzima)',short:'1'},
@@ -848,6 +874,13 @@ export function SalesPage({onDone}){
         <input placeholder={t('🔍 Tafuta au piga barcode... (Enter kuongeza)')} value={search} onChange={e=>{setSearch(e.target.value);setBarcodeHaipo('');}} onKeyDown={e=>{if(e.key==='Enter'&&!processing){const first=avail[0];if(first){addToCart(first,false);setSearch('');setBarcodeHaipo('');}}}} style={{flex:1,padding:'12px 14px',borderRadius:12,border:'1.5px solid #D6E2DB',fontSize:14,outline:'none',boxSizing:'border-box',background:'#F6F8F7'}}/>
         <Btn v="ghost" onClick={()=>setSkanaMauzo(true)} style={{background:'#E6F2EC',color:'#0A6E47',whiteSpace:'nowrap'}} title={t('Piga barcode kwa kamera')}>📷</Btn>
       </div>
+      {/* Mteja ni duka — onyesha wazi KWA NINI bei zimebadilika */}
+      {niDuka(selCust)&&<div style={{background:'#E6F2EC',border:'1.5px solid #C2DED1',borderRadius:10,padding:'8px 12px',marginBottom:12,display:'flex',alignItems:'center',gap:8}}>
+        <span style={{fontSize:16}}>🏪</span>
+        <span style={{fontSize:12.5,fontWeight:700,color:'#0A6E47'}}>
+          {selCust.name} — {t('bei ya jumla inatumika')}
+        </span>
+      </div>}
       {barcodeHaipo&&<div style={{background:'#FFF8E6',border:'1px solid #F2D98B',borderRadius:10,padding:'8px 12px',marginBottom:12,fontSize:12,color:'#92400E',fontWeight:600}}>
         {t('Barcode')} {barcodeHaipo} — {t('hakuna bidhaa yenye namba hii, au stock imeisha. Iweke kwenye Bidhaa kwanza.')}
       </div>}
@@ -962,6 +995,18 @@ export function SalesPage({onDone}){
           </select>
           {selCust&&<div style={{fontSize:12,color:'#B91C1C',marginBottom:4}}>{t('Deni la sasa:')}<b>{fm(selCust.credit_balance||0)}</b> → Deni jipya: <b>{fm((selCust.credit_balance||0)+total)}</b></div>}
           <button onClick={()=>setNewCustModal(true)} style={{fontSize:11,color:'#3B82F6',background:'none',border:'none',cursor:'pointer',fontWeight:600,textDecoration:'underline'}}>+ Sajili Mteja Mpya</button>
+        </div>
+        :hasWholesale?<div style={{marginBottom:12}}>
+          {/* Duka linalouza jumla linahitaji kumtambua mnunuzi hata
+              kwenye taslimu — bila hivyo bei ya jumla isingewaka
+              kamwe, kwa sababu mteja alichaguliwa kwenye deni tu. */}
+          <label style={{display:'block',fontSize:12,fontWeight:600,color:'#475569',marginBottom:6}}>{t('Mteja (si lazima)')}</label>
+          <select value={custId} onChange={e=>{const v=e.target.value;setCustId(v);const c=customers.find(x=>x.id===v);setCustName(c?.name||'');badilishaBeiZaKikapu(c||null);}}
+            style={{width:'100%',padding:'10px 12px',borderRadius:10,border:niDuka(selCust)?'1.5px solid #0A6E47':'1.5px solid #D6E2DB',fontSize:13,outline:'none',background:'#fff',marginBottom:6}}>
+            <option value="">{t('— Mteja wa kawaida —')}</option>
+            {customers.map(c=><option key={c.id} value={c.id}>{niDuka(c)?'🏪 ':'👤 '}{c.name}</option>)}
+          </select>
+          {!custId&&<Input label="" value={custName} onChange={e=>setCustName(e.target.value)} placeholder={t('Au andika jina')}/>}
         </div>
         :<Input label={t('Mteja (si lazima)')} value={custName} onChange={e=>setCustName(e.target.value)} placeholder={t('Jina')}/>}
 
@@ -2562,7 +2607,7 @@ export function CustomersPage(){
   const[payModal,setPayModal]=useState({open:false,cust:null});
   const[histModal,setHistModal]=useState({open:false,cust:null});
   const[limitModal,setLimitModal]=useState({open:false,cust:null});
-  const[f,setF]=useState({name:'',phone:'',email:'',address:''});
+  const[f,setF]=useState({name:'',phone:'',email:'',address:'',customer_type:'mtu',license_no:''});
   const[payAmt,setPayAmt]=useState('');
   const[payNote,setPayNote]=useState('');
   const[payMethod,setPayMethod]=useState('cash');
@@ -2732,9 +2777,13 @@ export function CustomersPage(){
               <div style={{display:'flex',alignItems:'center',gap:10}}>
                 <div style={{width:44,height:44,borderRadius:'50%',background:overdue?'#FBECE9':hasDebt?'#FFF8E6':'#E6F2EC',display:'flex',alignItems:'center',justifyContent:'center',fontSize:18,fontWeight:700,color:overdue?'#C2412D':hasDebt?'#F2B705':'#0A6E47'}}>{c.name?.[0]?.toUpperCase()}</div>
                 <div>
-                  <div style={{fontWeight:700,fontSize:15}}>{c.name}</div>
+                  <div style={{fontWeight:700,fontSize:15,display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
+                    {c.name}
+                    {niDuka(c)&&<span style={{fontSize:10,fontWeight:800,background:'#E6F2EC',color:'#0A6E47',border:'1px solid #C2DED1',borderRadius:6,padding:'2px 6px'}}>🏪 {t('JUMLA')}</span>}
+                  </div>
                   <div style={{fontSize:12,color:'#5C6A62'}}>{c.phone||t('Hakuna simu')}</div>
                   {c.address&&<div style={{fontSize:11,color:'#9AA5A0'}}>{c.address}</div>}
+                  {niDuka(c)&&c.license_no&&<div style={{fontSize:11,color:'#9AA5A0'}}>{t('Leseni')}: {c.license_no}</div>}
                 </div>
               </div>
               <div style={{display:'flex',gap:3}}>
@@ -2789,13 +2838,34 @@ export function CustomersPage(){
     {/* ADD CUSTOMER MODAL */}
     <Modal open={modal} onClose={()=>setModal(false)} title={t('Ongeza Mteja Mpya')}>
       <PhoneNameInput label={t('Simu')} value={f.phone} onChange={e=>setF({...f,phone:e.target.value})} currentName={f.name} onName={n=>setF(p=>({...p,name:n}))}/>
-      <Input label={t('Jina Kamili *')} value={f.name} onChange={e=>setF({...f,name:e.target.value})} placeholder={t('Mf: Mama Fatuma')}/>
+      <Input label={t('Jina Kamili *')} value={f.name} onChange={e=>setF({...f,name:e.target.value})} placeholder={f.customer_type==='duka'?t('Mf: Pharmacy ya Mjini'):t('Mf: Mama Fatuma')}/>
+
+      {/* Aina ya mteja — duka linapata bei ya jumla yenyewe */}
+      <div style={{marginBottom:12}}>
+        <label style={{display:'block',fontSize:12,fontWeight:600,color:'#475569',marginBottom:6}}>{t('Aina ya mteja')}</label>
+        <div style={{display:'flex',gap:8}}>
+          {AINA_ZA_WATEJA.map(a=>(
+            <button key={a.value} type="button" onClick={()=>setF({...f,customer_type:a.value})}
+              style={{flex:1,padding:'10px 12px',borderRadius:10,cursor:'pointer',fontSize:13,fontWeight:700,
+                border:f.customer_type===a.value?'2px solid #0A6E47':'1.5px solid #D6E2DB',
+                background:f.customer_type===a.value?'#E6F2EC':'#fff',
+                color:f.customer_type===a.value?'#0A6E47':'#5C6A62'}}>
+              {a.ikoni} {t(a.label)}
+            </button>
+          ))}
+        </div>
+        {f.customer_type==='duka'&&<div style={{fontSize:11,color:'#0A6E47',marginTop:6,fontWeight:600}}>
+          {t('Atapata bei ya jumla yenyewe kila ununuzi — hata kwa kipande kimoja.')}
+        </div>}
+      </div>
+      {f.customer_type==='duka'&&<Input label={t('Namba ya leseni')} value={f.license_no} onChange={e=>setF({...f,license_no:e.target.value})} placeholder={t('si lazima')}/>}
+
       <Input label="Email" type="email" value={f.email} onChange={e=>setF({...f,email:e.target.value})} placeholder="email@mfano.com"/>
       <Input label="Anwani" value={f.address} onChange={e=>setF({...f,address:e.target.value})} placeholder={t('Mtaa, Kata')}/>
       <Btn onClick={async()=>{
         if(!f.name.trim())return alert(t('Weka jina la mteja!'));
-        await addCustomer({name:f.name.trim(),phone:f.phone.trim(),email:f.email.trim(),address:f.address.trim()});
-        setModal(false);setF({name:'',phone:'',email:'',address:''});
+        await addCustomer({name:f.name.trim(),phone:f.phone.trim(),email:f.email.trim(),address:f.address.trim(),customer_type:f.customer_type||'mtu',license_no:f.license_no?.trim()||null});
+        setModal(false);setF({name:'',phone:'',email:'',address:'',customer_type:'mtu',license_no:''});
       }} style={{width:'100%',justifyContent:'center',marginTop:8}}>{IC.ok} Hifadhi Mteja</Btn>
     </Modal>
 
@@ -2806,8 +2876,21 @@ export function CustomersPage(){
         <Input label={t('Simu')} value={editModal.cust.phone||''} onChange={e=>setEditModal({...editModal,cust:{...editModal.cust,phone:e.target.value}})}/>
         <Input label="Email" value={editModal.cust.email||''} onChange={e=>setEditModal({...editModal,cust:{...editModal.cust,email:e.target.value}})}/>
         <Input label="Anwani" value={editModal.cust.address||''} onChange={e=>setEditModal({...editModal,cust:{...editModal.cust,address:e.target.value}})}/>
+
+        <div style={{marginBottom:12}}>
+          <label style={{display:'block',fontSize:12,fontWeight:600,color:'#475569',marginBottom:6}}>{t('Aina ya mteja')}</label>
+          <div style={{display:'flex',gap:8}}>
+            {AINA_ZA_WATEJA.map(a=>{const ni=(editModal.cust.customer_type||'mtu')===a.value;return(
+              <button key={a.value} type="button" onClick={()=>setEditModal({...editModal,cust:{...editModal.cust,customer_type:a.value}})}
+                style={{flex:1,padding:'10px 12px',borderRadius:10,cursor:'pointer',fontSize:13,fontWeight:700,
+                  border:ni?'2px solid #0A6E47':'1.5px solid #D6E2DB',background:ni?'#E6F2EC':'#fff',
+                  color:ni?'#0A6E47':'#5C6A62'}}>{a.ikoni} {t(a.label)}</button>);})}
+          </div>
+        </div>
+        {(editModal.cust.customer_type||'mtu')==='duka'&&<Input label={t('Namba ya leseni')} value={editModal.cust.license_no||''} onChange={e=>setEditModal({...editModal,cust:{...editModal.cust,license_no:e.target.value}})} placeholder={t('si lazima')}/>}
+
         <Btn onClick={async()=>{
-          await updateCustomer(editModal.cust.id,{name:editModal.cust.name,phone:editModal.cust.phone,email:editModal.cust.email,address:editModal.cust.address});
+          await updateCustomer(editModal.cust.id,{name:editModal.cust.name,phone:editModal.cust.phone,email:editModal.cust.email,address:editModal.cust.address,customer_type:editModal.cust.customer_type||'mtu',license_no:editModal.cust.license_no||null});
           setEditModal({open:false,cust:null});
         }} style={{width:'100%',justifyContent:'center',marginTop:8}}>{IC.ok} Hifadhi</Btn>
       </>}

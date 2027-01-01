@@ -1739,6 +1739,18 @@ export const EN = {
     'The law requires a separate register for controlled medicines, kept for not less than 5 years. Confirm with TMDA.',
   'Tarehe ya kuisha ya kila kundi inawekwa kwenye': 'Each batch\u2019s expiry date is set under',
   'Bidhaa → Makundi na Muda': 'Products → Batches & Expiry',
+
+  // ===== MTEJA-DUKA (JUMLA) =====
+  'Aina ya mteja': 'Customer type',
+  'Mtu binafsi': 'Individual',
+  'Duka / biashara': 'Shop / business',
+  'Atapata bei ya jumla yenyewe kila ununuzi — hata kwa kipande kimoja.':
+    'They get the wholesale price automatically on every purchase — even for a single item.',
+  'Namba ya leseni': 'Licence number',
+  'Mf: Pharmacy ya Mjini': 'e.g. City Pharmacy',
+  'bei ya jumla inatumika': 'wholesale pricing in use',
+  'JUMLA': 'WHOLESALE',
+  'Leseni': 'Licence',
 };
 
 export default EN;
