@@ -6,6 +6,8 @@ import { smsTiketiKazi, wapokeajiWaTiketi } from '../src/utils/tiketi.js';
 import { smsLimelipwa, smsAsantePoMalipo, smsDeniJipya, wapokeajiWaArifa } from '../src/utils/madeni.js';
 import { ujumbeWaAsubuhi } from '../src/utils/asubuhi.js';
 import { kampeniYaLeo, wanaostahili, ujumbeWa } from '../src/utils/sikukuu.js';
+import { beiYaMwezi, sikuKutokaKiasi } from '../src/utils/malipoMuda.js';
+import { PLANS } from '../src/config/plans.js';
 import { kalendaYaEat, inatakiwaLeo, chaguaWalengwa, jazaNafasi } from '../src/utils/smsOtomatiki.js';
 import { simuSahihi } from '../src/utils/smsOtomatiki.js';
 
@@ -839,6 +841,27 @@ export default async function handler(req, res) {
   const action = (req.query?.action || '').toLowerCase();
   const supabase = db();
 
+  // ============================================================
+  // SIKU ZINAHESABIWA NA SEVA, SI NA KIVINJARI
+  //
+  // Zamani `days` ilitoka kwenye ombi la kivinjari na ikahifadhiwa
+  // kama ilivyo. Mtu angeweza kutuma kiasi cha mwezi mmoja na
+  // siku 3650. Sasa siku zinatokana na KIASI na BEI halisi
+  // iliyoko kwenye database — chochote kinachotumwa na kivinjari
+  // kinapuuzwa.
+  // ============================================================
+  const sikuHalisi = async ({ amount, plan }) => {
+    let settings = {};
+    try {
+      const { data } = await supabase.from('system_settings').select('key,value')
+        .in('key', ['system_price']);
+      (data || []).forEach(r => { settings[r.key] = r.value; });
+    } catch {}
+    const bei = beiYaMwezi({ plan, settings, plans: PLANS });
+    const r = sikuKutokaKiasi({ kiasi: amount, bei });
+    return { ...r, bei };
+  };
+
   try {
     // ===== 1. INITIATE =====
     if (action === 'initiate' && req.method === 'POST') {
@@ -861,6 +884,12 @@ export default async function handler(req, res) {
         return res.status(400).json({ success: false,
           error: 'Namba ya simu si sahihi. Tumia namba ya Tanzania inayoanza 06 au 07, mfano 0712345678.' });
       }
+      // Siku za kweli — kabla hatujamwomba mteja pesa.
+      const muda = await sikuHalisi({ amount, plan });
+      if (!muda.sawa) {
+        return res.status(400).json({ success: false, error: muda.kosa });
+      }
+
       const reference = 'DL-' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substr(2, 4).toUpperCase();
 
       if (!SNIPPE_KEY) return res.status(500).json({ success: false, error: 'Snippe API key haijawekwa kwenye server.' });
@@ -872,7 +901,8 @@ export default async function handler(req, res) {
       // Hifadhi muamala (pending) — provider_ref = reference ya Snippe (kwa webhook + polling)
       const { data: tx, error } = await supabase.from('payment_transactions').insert({
         business_id, business_name: business_name || null, user_email: user_email || null,
-        phone: simuYaMalipo, amount, plan: plan || 'basic', days: days || 30,
+        // `days` ya kivinjari inapuuzwa kwa makusudi — ona maelezo juu.
+        phone: simuYaMalipo, amount, plan: plan || 'basic', days: muda.siku,
         channel: channel || null, provider: 'snippe',
         provider_ref: gw.snippeRef, external_id: gw.snippeRef || null, status: 'pending',
       }).select().single();
@@ -889,11 +919,13 @@ export default async function handler(req, res) {
       const body = parseJSON(await readRawBody(req));
       const { business_id, business_name, user_email, phone, amount, plan, days } = body;
       if (!business_id) return res.status(400).json({ success: false, error: 'business_id inahitajika.' });
+      const mudaT = await sikuHalisi({ amount: amount || 0, plan });
       const reference = 'TEST-' + Date.now().toString(36).toUpperCase();
       // Tengeneza muamala tayari umelipwa
       const { data: tx, error } = await supabase.from('payment_transactions').insert({
         business_id, business_name: business_name || null, user_email: user_email || null,
-        phone: phone || null, amount: amount || 0, plan: plan || 'basic', days: days || 30,
+        phone: phone || null, amount: amount || 0, plan: plan || 'basic',
+        days: mudaT.sawa ? mudaT.siku : 30,
         provider: 'test', provider_ref: reference, status: 'paid', paid_at: new Date().toISOString(),
       }).select().single();
       if (error) return res.status(400).json({ success: false, error: 'DB: ' + kosaLaDb(error) });
@@ -1679,7 +1711,9 @@ export default async function handler(req, res) {
       const { data: bz } = await supabase.from('businesses')
         .select('akaunti_aina').eq('id', business_id).maybeSingle();
       const amt = beiYaUwakala(bz?.akaunti_aina);
-      const dys = Number(days) || 30;
+      // Siku nazo hazitoki kwa kivinjari. Bei ya uwakala ni ya mwezi
+      // mmoja, kwa hiyo siku ni 30 — hakuna la kujadili.
+      const dys = 30;
       const reference = 'WK-' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substr(2, 4).toUpperCase();
 
       const gw = await snippeInitiate({ amount: amt, phone, reference, email: user_email, name: business_name });

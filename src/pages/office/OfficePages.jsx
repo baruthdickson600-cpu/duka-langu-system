@@ -5,7 +5,8 @@ import {PageHead,GBtn,SumCard} from '../../components/Page';
 import {buildCostMap,unitCost,itemProfit,itemRevenue,returnProfit as retProfit,netProfit as calcNetProfit,margin} from '../../utils/money';
 import {cashReport,mineOnly} from '../../utils/cash';
 import {KAZI,kaziOf} from '../../utils/wakala';
-import {getPlan} from '../../config/plans';
+import {getPlan,PLANS} from '../../config/plans';
+import {beiYaMwezi,sikuKutokaKiasi,kiasiChaMiezi,tareheMpya,mudaKwaManeno} from '../../utils/malipoMuda';
 import Risiti from '../../components/Risiti';
 import {risitiKutoka,RISITI} from '../../utils/risiti';
 import {TiketiBar} from '../../components/Tiketi';
@@ -34,15 +35,36 @@ function SubscriptionMiniBar(){
   const[risiti,setRisiti]=React.useState(null);
   // Kuongeza siku kunabaki kwenye kifurushi cha duka — hakishushi kwenda Basic
   const myPlan=getPlan(biz?.plan);
-  const price=myPlan.id==='basic'?parseInt(settings?.system_price||myPlan.price):myPlan.price;
+  const bei=beiYaMwezi({plan:myPlan.id,settings,plans:PLANS});
+
+  // ===== MUDA WA KULIPIA =====
+  // Wateja waliouliza kulipa zaidi ya mwezi mmoja. Vitufe vya miezi
+  // ni kwa wengi; sanduku la kuandika ni kwa anayetaka kiasi chake
+  // mwenyewe (mfano 20,000 aliyobakiza mfukoni).
+  //
+  // Hesabu hapa ni ya KUONYESHA tu. Seva inahesabu upya siku
+  // kutokana na kiasi na bei yake — ona api/payments.js.
+  const[miezi,setMiezi]=React.useState(1);
+  const[kiasiChake,setKiasiChake]=React.useState('');
+  const[chakeWazi,setChakeWazi]=React.useState(false);
+
+  const hesabu=React.useMemo(()=>
+    chakeWazi
+      ? sikuKutokaKiasi({kiasi:kiasiChake,bei})
+      : sikuKutokaKiasi({kiasi:kiasiChaMiezi(miezi,bei),bei}),
+    [chakeWazi,kiasiChake,miezi,bei]);
+
+  const price=hesabu.sawa?hesabu.kiasi:bei;
+  const sikuZaKulipia=hesabu.sawa?hesabu.siku:30;
 
   // Lipa kwa Snippe (auto) — weka namba -> push -> mfumo unajifungua
   const payNow=async()=>{
     const ph=phone.trim();
     if(!ph||ph.replace(/\D/g,'').length<9)return setErrMsg('Weka namba sahihi ya simu (mf. 0712345678)!');
+    if(!hesabu.sawa)return setErrMsg(hesabu.kosa||'Kiasi si sahihi.');
     setSubmitting(true);setErrMsg('');setMsg('');
     try{
-      const res=await initiatePayment({amount:price,days:30,plan:myPlan.id,phone:ph});
+      const res=await initiatePayment({amount:price,days:sikuZaKulipia,plan:myPlan.id,phone:ph});
       if(!res?.success){setErrMsg(res?.error||'Imeshindwa kuanzisha malipo.');setSubmitting(false);return}
       const ref=res.reference||'';
       setMsg(res.message||'📲 Angalia simu yako — weka PIN kuthibitisha malipo. Mfumo utajifungua wenyewe.');
@@ -56,7 +78,7 @@ function SubscriptionMiniBar(){
             clearInterval(timer);setDone(true);setMsg('');
             if(!st.risiti_no){setTimeout(()=>window.location.reload(),1800);return}
             setRisiti(risitiKutoka({
-              risiti_no:st.risiti_no,amount:price,days:30,plan:myPlan.id,status:'paid',
+              risiti_no:st.risiti_no,amount:price,days:st.days||sikuZaKulipia,plan:myPlan.id,status:'paid',
               paid_at:st.paid_at||new Date().toISOString(),inaisha:st.inaisha,
               phone:ph,business_name:biz?.name,provider:'snippe',
               channel:st.channel,external_id:st.external_id,provider_ref:ref,aina:RISITI.duka,
@@ -70,7 +92,7 @@ function SubscriptionMiniBar(){
     setSubmitting(false);
   };
 
-  const closeAll=()=>{setModal(false);setDone(false);setMsg('');setErrMsg('');setPhone('');};
+  const closeAll=()=>{setModal(false);setDone(false);setMsg('');setErrMsg('');setPhone('');setMiezi(1);setKiasiChake('');setChakeWazi(false);};
   const days=typeof daysLeft==='function'?daysLeft():daysLeft;
   const planName=biz?.plan?biz.plan.charAt(0).toUpperCase()+biz.plan.slice(1):'Basic';
   const expiry=biz?.token_active?biz?.token_expiry:biz?.trial_end;
@@ -160,6 +182,61 @@ function SubscriptionMiniBar(){
         </div>
       ):(
         <div>
+          {/* ===== MUDA WA KULIPIA =====
+              Vitufe vya miezi kwa wengi; sanduku la kuandika kwa
+              anayetaka kiasi chake mwenyewe. Tarehe ya kuisha
+              inaonekana papo hapo — mteja ajue anachonunua kabla
+              ya kuweka PIN, si baada. */}
+          {!msg&&<div style={{background:'#F6F8F7',border:'1px solid #E3EBE7',borderRadius:14,padding:'13px 13px 14px',marginBottom:13}}>
+            <div style={{fontSize:9.5,fontWeight:800,color:'#5C6A62',letterSpacing:.6,textAlign:'center',marginBottom:10}}>UNALIPIA MUDA GANI?</div>
+
+            <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:6,marginBottom:9}}>
+              {[1,3,6,12].map(m=>{
+                const teule=!chakeWazi&&miezi===m;
+                return <button key={m} type="button" onClick={()=>{setChakeWazi(false);setMiezi(m);setErrMsg('')}} style={{
+                  padding:'9px 4px',borderRadius:10,cursor:'pointer',fontFamily:'inherit',
+                  border:teule?'2px solid #0A6E47':'1px solid #D6E2DB',
+                  background:teule?'#E6F2EC':'#fff',
+                  color:teule?'#0A6E47':'#5C6A62',lineHeight:1.25,
+                }}>
+                  <div style={{fontSize:14,fontWeight:900}}>{m}</div>
+                  <div style={{fontSize:9,fontWeight:700,letterSpacing:.3}}>{m===1?'MWEZI':'MIEZI'}</div>
+                </button>;
+              })}
+            </div>
+
+            <button type="button" onClick={()=>{setChakeWazi(!chakeWazi);setErrMsg('')}} style={{
+              width:'100%',padding:'9px 10px',borderRadius:10,cursor:'pointer',fontFamily:'inherit',
+              border:chakeWazi?'2px solid #0A6E47':'1px dashed #C9D6CE',
+              background:chakeWazi?'#E6F2EC':'#fff',
+              color:chakeWazi?'#0A6E47':'#5C6A62',fontWeight:800,fontSize:12,
+            }}>{chakeWazi?'✓ Naandika kiasi changu':'✎ Andika kiasi chako mwenyewe'}</button>
+
+            {chakeWazi&&<div style={{marginTop:10}}>
+              <div style={{position:'relative'}}>
+                <span style={{position:'absolute',left:13,top:'50%',transform:'translateY(-50%)',
+                  fontSize:12.5,fontWeight:800,color:'#9AA5A0',pointerEvents:'none'}}>TZS</span>
+                <input
+                  value={kiasiChake}
+                  onChange={e=>{setKiasiChake(e.target.value);setErrMsg('')}}
+                  placeholder={String(bei*2)}
+                  inputMode="numeric"
+                  autoFocus
+                  style={{width:'100%',padding:'12px 13px 12px 46px',borderRadius:11,
+                    border:`1.5px solid ${kiasiChake&&!hesabu.sawa?'#E8B4AC':'#D6E2DB'}`,
+                    fontSize:17,fontWeight:800,color:'#17231D',fontFamily:'inherit',
+                    outline:'none',boxSizing:'border-box',background:'#fff'}}/>
+              </div>
+              <div style={{fontSize:10.5,color:'#9AA8A0',marginTop:6,lineHeight:1.5}}>
+                Kiasi cha chini TZS {bei.toLocaleString()} (mwezi mmoja). Ukiandika zaidi,
+                siku zinaongezeka kulingana na ulichoweka.
+              </div>
+              {kiasiChake&&!hesabu.sawa&&<div style={{fontSize:11.5,color:'#B45309',marginTop:6,lineHeight:1.5,fontWeight:700}}>
+                {hesabu.kosa}
+              </div>}
+            </div>}
+          </div>}
+
           {/* Kiasi */}
           <div className="dl-kiasi" style={{background:'linear-gradient(135deg,#0A6E47,#06502F)',borderRadius:16,padding:'20px 18px',marginBottom:16,color:'#fff',textAlign:'center'}}>
             <svg viewBox="0 0 120 120" width="120" height="120" style={{position:'absolute',right:-22,top:-22,opacity:.1}} aria-hidden="true">
@@ -167,8 +244,19 @@ function SubscriptionMiniBar(){
               <circle cx="60" cy="60" r="34" fill="none" stroke="#fff" strokeWidth="8"/>
             </svg>
             <div style={{fontSize:10.5,fontWeight:800,opacity:.85,letterSpacing:1.2}}>KIASI CHA KULIPA</div>
-            <div style={{fontSize:34,fontWeight:900,letterSpacing:-1.2,margin:'4px 0 2px'}}>TZS {price.toLocaleString()}</div>
-            <div style={{fontSize:12,opacity:.85}}>{planName} · siku 30</div>
+            <div style={{fontSize:34,fontWeight:900,letterSpacing:-1.2,margin:'4px 0 2px'}}>
+              {hesabu.sawa?`TZS ${price.toLocaleString()}`:'—'}
+            </div>
+            <div style={{fontSize:12,opacity:.85}}>
+              {planName} · {hesabu.sawa?mudaKwaManeno(sikuZaKulipia):'chagua muda'}
+            </div>
+            {hesabu.sawa&&<div style={{marginTop:11,paddingTop:10,borderTop:'1px solid rgba(255,255,255,.2)',
+              fontSize:11.5,opacity:.88,lineHeight:1.5}}>
+              Mfumo utafanya kazi hadi{' '}
+              <b>{tareheMpya({mwishoWaSasa:expiry,siku:sikuZaKulipia})
+                .toLocaleDateString('sw',{day:'numeric',month:'long',year:'numeric'})}</b>
+              {days>0&&<><br/>Siku {days} ulizobakiza hazipotei — zinaongezwa.</>}
+            </div>}
           </div>
 
           {/* ===== MITANDAO INAYOKUBALIKA =====
@@ -222,14 +310,14 @@ function SubscriptionMiniBar(){
               {phone&&!simuSawa&&<div style={{fontSize:11.5,color:'#B45309',marginTop:-6,marginBottom:10,lineHeight:1.5}}>
                 Namba za Tanzania zinaanza 06 au 07 na zina tarakimu kumi.
               </div>}
-              <button onClick={payNow} disabled={submitting||!simuSawa} className="dl-kitufe" style={{
+              <button onClick={payNow} disabled={submitting||!simuSawa||!hesabu.sawa} className="dl-kitufe" style={{
                 width:'100%',padding:14,marginTop:4,borderRadius:13,border:'none',
-                background:(submitting||!simuSawa)?'#C9D6CE':'linear-gradient(135deg,#0A6E47,#06502F)',
+                background:(submitting||!simuSawa||!hesabu.sawa)?'#C9D6CE':'linear-gradient(135deg,#0A6E47,#06502F)',
                 color:'#fff',fontWeight:800,fontSize:14.5,fontFamily:'inherit',
-                cursor:(submitting||!simuSawa)?'default':'pointer',
-                boxShadow:(submitting||!simuSawa)?'none':'0 8px 20px rgba(10,110,71,.3)',
+                cursor:(submitting||!simuSawa||!hesabu.sawa)?'default':'pointer',
+                boxShadow:(submitting||!simuSawa||!hesabu.sawa)?'none':'0 8px 20px rgba(10,110,71,.3)',
               }}>
-                {submitting?'Inatuma…':`Lipa TZS ${price.toLocaleString()}`}
+                {submitting?'Inatuma…':hesabu.sawa?`Lipa TZS ${price.toLocaleString()}`:'Chagua muda kwanza'}
               </button>
               <div style={{textAlign:'center',fontSize:11,color:'#9AA5A0',marginTop:10,lineHeight:1.5}}>
                 Malipo yanafanyika ndani ya mfumo. Hakuna namba ya kukumbuka.
