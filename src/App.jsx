@@ -9,6 +9,7 @@ import KaribuMwaka from './components/KaribuMwaka';
 import OfaYaMwaka from './components/OfaYaMwaka';
 import {useLugha} from './context/LughaContext';
 import ZawadiPage from './pages/admin/ZawadiPage';
+import UtendajiPage from './pages/admin/UtendajiPage';
 import {PWAInstallPrompt,OnlineStatusBar} from './components/PWA';
 import {exportReceiptPDF,shareWhatsApp,fmtDate,fmtMoney} from './utils/helpers';
 import ThermalReceipt from './components/ThermalReceipt';
@@ -97,6 +98,7 @@ const MENUS={
     ]},
     {group:'mfumo',label:'⚙️ Mfumo',icon:IC.gear,items:[
       {id:'wafanyakazi',icon:IC.people,label:'👤 Wafanyakazi'},
+      {id:'utendaji',icon:IC.chart,label:'📈 Utendaji wa Wafanyakazi'},
       {id:'tokens',icon:IC.key,label:'🔑 Tokens'},
       {id:'security',icon:IC.shield,label:'Security'},
       {id:'backup',icon:IC.dl,label:'💾 Backup'},
@@ -365,6 +367,7 @@ export default function App(){
       switch(page){
         case'stores':return <StoresPage/>;case'payments':return <PaymentsPage/>;
         case'zawadi_2027':return <ZawadiPage/>;
+        case'utendaji':return <UtendajiPage/>;
         case'payout_approvals':return <PayoutApprovals/>;
         case'promo':return <PromoPage/>;
         case'agent_visits':return <SupervisorVisitsAdminPage/>;

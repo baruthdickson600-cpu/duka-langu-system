@@ -98,8 +98,10 @@ describe('t() haitumiki nje ya component', () => {
         if (!/\bt\('/.test(blk)) continue;
         // Sehemu ya kwanza (kabla ya component yoyote) haipaswi kuwa na t()
         if (!jina || !/^[A-Z]/.test(jina[1]) || !/use(Lugha|App)/.test(blk)) {
-          // Inaruhusiwa ikiwa inapokea t kama parameter
+          // Inaruhusiwa ikiwa inapokea t kama parameter —
+          // ikiwa imeharibiwa ({t}) au ya kawaida (iso, t).
           if (/\(\s*\{[^}]*\bt\b[^}]*\}\s*\)/.test(blk)) continue;
+          if (/\([^)]*\bt\b[^)]*\)\s*=>/.test(blk)) continue;
           mbaya.push(jina ? jina[1] : '(juu ya faili)');
         }
       }
